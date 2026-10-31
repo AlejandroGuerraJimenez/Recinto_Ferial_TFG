@@ -14,9 +14,7 @@ namespace Fairground.View.Attractions.DuckFishing
         [SerializeField] float bobSpeed = 2.4f;
 
         float _angle;
-        float _baseY;
         bool _caught;
-        Vector3 _center;
         Vector3 _restScale;
         Transform _ring;
         Collider _collider;
@@ -34,13 +32,11 @@ namespace Fairground.View.Attractions.DuckFishing
                 _collider = ringCollider;
         }
 
-        public void Configure(Vector3 center, float angle, float radius, float speed)
+        public void Configure(float angle, float radius, float speed)
         {
-            _center = center;
             _angle = angle;
             pathRadius = radius;
             pathSpeed = speed;
-            _baseY = transform.position.y;
             ApplyOrbitPose(0f);
         }
 
@@ -49,8 +45,6 @@ namespace Fairground.View.Attractions.DuckFishing
             _renderers = GetComponentsInChildren<Renderer>(true);
             _restScale = transform.localScale;
             _collider = GetComponent<Collider>();
-            _center = transform.position;
-            _baseY = transform.position.y;
         }
 
         void Update()
@@ -95,17 +89,21 @@ namespace Fairground.View.Attractions.DuckFishing
             ClearTint();
         }
 
+        /// <summary>
+        /// Circles the parent, which sits on the pond, so the ducks stay in the water
+        /// when the booth turns toward the square.
+        /// </summary>
         void ApplyOrbitPose(float deltaTime)
         {
             _angle += pathSpeed * deltaTime;
-            float x = _center.x + Mathf.Cos(_angle) * pathRadius;
-            float z = _center.z + Mathf.Sin(_angle) * pathRadius;
-            float y = _baseY + Mathf.Sin((Time.time + _angle) * bobSpeed) * bobAmplitude;
-            transform.position = new Vector3(x, y, z);
+            float x = Mathf.Cos(_angle) * pathRadius;
+            float z = Mathf.Sin(_angle) * pathRadius;
+            float y = Mathf.Sin((Time.time + _angle) * bobSpeed) * bobAmplitude;
+            transform.localPosition = new Vector3(x, y, z);
 
             Vector3 tangent = new Vector3(-Mathf.Sin(_angle), 0f, Mathf.Cos(_angle));
             if (tangent.sqrMagnitude > 0.001f)
-                transform.rotation = Quaternion.LookRotation(tangent, Vector3.up);
+                transform.localRotation = Quaternion.LookRotation(tangent, Vector3.up);
         }
 
         void SetRenderersEnabled(bool enabled)

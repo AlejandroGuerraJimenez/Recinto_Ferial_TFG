@@ -17,6 +17,10 @@ namespace Fairground.View.Attractions.BalloonThrow
             BalloonThrowBoothBuilder booth = BoothModuleShell.Build(
                 context,
                 prefab => new BalloonThrowBoothBuilder(prefab));
+            new PhotorealisticBoothSiteFactory().Attach(
+                booth.XrOrigin,
+                booth.BoothSpaceRoots(),
+                BalloonThrowSiteLayout.Site);
             var go = new GameObject("BalloonThrowGame");
             var viewModel = new BalloonThrowViewModel();
             var host = go.AddComponent<BalloonThrowAttractionHost>();

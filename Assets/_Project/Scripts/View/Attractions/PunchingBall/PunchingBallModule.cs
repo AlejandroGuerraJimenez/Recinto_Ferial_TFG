@@ -17,6 +17,10 @@ namespace Fairground.View.Attractions.PunchingBall
             PunchingBallBoothBuilder booth = BoothModuleShell.Build(
                 context,
                 prefab => new PunchingBallBoothBuilder(prefab));
+            new PhotorealisticBoothSiteFactory().Attach(
+                booth.XrOrigin,
+                booth.BoothSpaceRoots(),
+                PunchingBallSiteLayout.Site);
             var go = new GameObject("PunchingBallGame");
             var viewModel = new PunchingBallViewModel();
             var host = go.AddComponent<PunchingBallAttractionHost>();

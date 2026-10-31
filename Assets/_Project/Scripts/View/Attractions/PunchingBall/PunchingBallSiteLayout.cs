@@ -1,31 +1,48 @@
 namespace Fairground.View.Attractions.PunchingBall
 {
     /// <summary>
-    /// Viewpoint on West Madison Street, south of the United Center.
-    /// Google Photorealistic 3D Tiles are the outside of the building. The court is not in the mesh.
+    /// Viewpoint on General Araneta Avenue, 45 m south of the Smart Araneta Coliseum.
+    /// The player looks north, so the dome is the backdrop and the street stays around the machine.
     /// </summary>
     public static class PunchingBallSiteLayout
     {
-        /// <summary>OpenStreetMap centre of the United Center.</summary>
-        public const double ArenaLatitude = 41.8806831;
-        public const double ArenaLongitude = -87.6741851;
+        /// <summary>OpenStreetMap node of the Smart Araneta Coliseum.</summary>
+        public const double ArenaLatitude = 14.6207157;
+        public const double ArenaLongitude = 121.0533557;
 
         /// <summary>
-        /// 85 m south of that centre, past the south wall (about 63 m from the centre).
-        /// The player looks north, so the facade is the backdrop.
+        /// 45 m due south, on General Araneta Avenue in front of the dome.
+        /// The previous point sat by the parking garage, so the surroundings read as a flat roof.
         /// </summary>
-        public const double Latitude = 41.8799195;
-        public const double Longitude = -87.6741851;
+        public const double Latitude = 14.6203115;
+        public const double Longitude = 121.0533557;
 
         /// <summary>
-        /// Ellipsoid height of the street. SRTM is about 194 m here, and GEOID18 is -33.6 m.
+        /// Ellipsoid height of the avenue. Open-meteo elevation is 48 m here, and EGM2008 is +43.9 m.
         /// </summary>
-        public const double GroundHeightMeters = 160.4;
+        public const double GroundHeightMeters = 91.9;
 
-        public const long GooglePhotorealisticAssetId = 2275207;
-        public const float EditorMaximumScreenSpaceError = 16f;
-        public const float QuestMaximumScreenSpaceError = 32f;
-        public const long EditorMaximumCachedBytes = 512L * 1024L * 1024L;
-        public const long QuestMaximumCachedBytes = 128L * 1024L * 1024L;
+        /// <summary>The dome is due north of this avenue point.</summary>
+        public const float YawDegrees = 0f;
+
+        /// <summary>
+        /// Unity plane is 10 m at scale 1. 0.6 leaves a 6 m pad under the machine
+        /// so the street and the dome stay visible around it.
+        /// </summary>
+        public const float GroundScale = 0.6f;
+
+        public static readonly BoothSite Site = new BoothSite(
+            PunchingBallBoothLayout.LogTag,
+            "Araneta Coliseum",
+            Latitude,
+            Longitude,
+            GroundHeightMeters,
+            YawDegrees,
+            0f,
+            GroundScale,
+            0f,
+            0f,
+            0f,
+            "BoothBack");
     }
 }

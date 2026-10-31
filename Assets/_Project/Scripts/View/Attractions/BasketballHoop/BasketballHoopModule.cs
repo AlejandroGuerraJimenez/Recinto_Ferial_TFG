@@ -17,6 +17,10 @@ namespace Fairground.View.Attractions.BasketballHoop
             BasketballHoopBoothBuilder booth = BoothModuleShell.Build(
                 context,
                 prefab => new BasketballHoopBoothBuilder(prefab));
+            new PhotorealisticBoothSiteFactory().Attach(
+                booth.XrOrigin,
+                booth.BoothSpaceRoots(),
+                BasketballHoopSiteLayout.Site);
             var go = new GameObject("BasketballHoopGame");
             var viewModel = new BasketballHoopViewModel();
             var host = go.AddComponent<BasketballHoopAttractionHost>();

@@ -1,4 +1,5 @@
 using System.Collections;
+using CesiumForUnity;
 using UnityEngine;
 using UnityEngine.InputSystem;
 #if UNITY_EDITOR
@@ -124,6 +125,11 @@ namespace Fairground.View.Attractions
 
         void PlaceCamera()
         {
+            // London leaves the camera where the georeference put it. Snapping to a world
+            // pose drops the eyes onto the flat booth floor and hides the city.
+            if (_cameraTransform != null && _cameraTransform.GetComponentInParent<CesiumGeoreference>() != null)
+                return;
+
             if (_profile.UseCustomPlacement)
             {
                 _profile.Place?.Invoke(_cameraTransform);

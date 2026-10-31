@@ -17,6 +17,10 @@ namespace Fairground.View.Attractions.DuckFishing
             DuckFishingBoothBuilder booth = BoothModuleShell.Build(
                 context,
                 prefab => new DuckFishingBoothBuilder(prefab));
+            new PhotorealisticBoothSiteFactory().Attach(
+                booth.XrOrigin,
+                booth.BoothSpaceRoots(),
+                DuckFishingSiteLayout.Site);
             var go = new GameObject("DuckFishingGame");
             var viewModel = new DuckFishingViewModel();
             var host = go.AddComponent<DuckFishingAttractionHost>();
