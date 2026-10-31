@@ -9,12 +9,15 @@ namespace Fairground.View.Attractions.PunchingBall.Builders
     public sealed class PunchingBallBoothBuilder : BoothBuilder
     {
         readonly PunchPadFactory _padFactory = new PunchPadFactory();
-        readonly PunchPowerMeterFactory _meterFactory = new PunchPowerMeterFactory();
         readonly ControllerFistFactory _fistFactory = new ControllerFistFactory();
 
         public PunchPadView Pad { get; private set; }
 
         public PunchPowerMeterView Meter { get; private set; }
+
+        public PunchScoreScreenView Score { get; private set; }
+
+        public PunchStartButtonView Start { get; private set; }
 
         public PunchingBallBoothBuilder(GameObject xrOriginPrefab)
             : base(PunchingBallBoothLayout.Props(), xrOriginPrefab)
@@ -29,10 +32,10 @@ namespace Fairground.View.Attractions.PunchingBall.Builders
         protected override void BuildGameplay()
         {
             Pad = _padFactory.Create();
-            Track(Pad != null ? Pad.transform.root : null);
-
-            Meter = _meterFactory.Create();
-            Track(Meter != null ? Meter.transform.root : null);
+            Transform machine = Pad != null ? Pad.transform.root : null;
+            Score = machine != null ? machine.GetComponent<PunchScoreScreenView>() : null;
+            Start = machine != null ? machine.GetComponentInChildren<PunchStartButtonView>() : null;
+            Track(machine);
         }
     }
 }

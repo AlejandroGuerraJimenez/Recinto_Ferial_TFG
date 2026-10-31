@@ -12,10 +12,13 @@ namespace Fairground.View.Attractions.PunchingBall
     {
         [SerializeField] PunchPadView punchPad;
         [SerializeField] PunchPowerMeterView powerMeter;
+        [SerializeField] PunchScoreScreenView scoreScreen;
+        [SerializeField] PunchStartButtonView startButton;
         [SerializeField] BoothHudView hud;
 
         PunchingBallViewModel _viewModel;
         AttractionMatchControls _controls;
+        bool _armed;
 
         public AttractionId AttractionId => AttractionId.PunchingBall;
         public PunchingBallViewModel ViewModel => _viewModel;
@@ -24,13 +27,18 @@ namespace Fairground.View.Attractions.PunchingBall
         public void Configure(
             PunchPadView pad,
             PunchPowerMeterView meter,
+            PunchScoreScreenView score,
+            PunchStartButtonView start,
             BoothHudView hudView,
             PunchingBallViewModel viewModel)
         {
             punchPad = BoothWiring.Require(pad, "Punching ball", "a pad");
-            powerMeter = BoothWiring.Require(meter, "Punching ball", "a power meter");
+            powerMeter = meter;
+            scoreScreen = score;
+            startButton = BoothWiring.Require(start, "Punching ball", "a start button");
             hud = BoothWiring.Require(hudView, "Punching ball", "a HUD");
             _viewModel = BoothWiring.Require(viewModel, "Punching ball", "a match");
+            startButton.Pressed += OnStartPressed;
             OpenMatch();
         }
 
@@ -43,6 +51,8 @@ namespace Fairground.View.Attractions.PunchingBall
         void OnDestroy()
         {
             Unsubscribe();
+            if (startButton != null)
+                startButton.Pressed -= OnStartPressed;
             _controls?.Dispose();
             _controls = null;
         }
@@ -52,8 +62,12 @@ namespace Fairground.View.Attractions.PunchingBall
             BoothHudBinding.Attach(hud, _viewModel, () => PunchingBallHud.Lines(_viewModel));
             Subscribe();
             _viewModel.StartMatch();
-            UpdatePadAvailability();
+            _armed = false;
             powerMeter?.ResetMeter();
+            scoreScreen?.Show(0);
+            scoreScreen?.ShowBest(0);
+            scoreScreen?.ShowTarget(_viewModel.WinScoreThreshold);
+            UpdatePadAvailability();
         }
 
         void Subscribe()
@@ -77,6 +91,10 @@ namespace Fairground.View.Attractions.PunchingBall
                 return;
 
             powerMeter?.SetPower(_viewModel.LastPunchPower, _viewModel.MaxScore);
+            scoreScreen?.Show(_viewModel.LastPunchPower);
+            scoreScreen?.ShowBest(_viewModel.BestScore);
+            if (!_viewModel.IsPlaying)
+                _armed = false;
             UpdatePadAvailability();
         }
 
@@ -85,17 +103,41 @@ namespace Fairground.View.Attractions.PunchingBall
             if (punchPad == null || _viewModel == null)
                 return;
 
-            punchPad.SetAcceptingPunches(_viewModel.CanPunch);
+            punchPad.SetAcceptingPunches(_armed && _viewModel.CanPunch);
+            startButton?.SetArmed(_armed && _viewModel.IsPlaying);
         }
+
+        public void PressStart()
+        {
+            if (_viewModel == null)
+                return;
+
+            if (!_viewModel.IsPlaying)
+            {
+                _viewModel.Restart();
+                punchPad?.ResetVisual();
+                powerMeter?.ResetMeter();
+                scoreScreen?.Show(0);
+                scoreScreen?.ShowBest(0);
+            }
+
+            _armed = true;
+            UpdatePadAvailability();
+        }
+
+        void OnStartPressed() => PressStart();
 
         public void RestartMatch()
         {
             if (_viewModel == null)
                 return;
 
+            _armed = false;
             _viewModel.Restart();
             punchPad?.ResetVisual();
             powerMeter?.ResetMeter();
+            scoreScreen?.Show(0);
+            scoreScreen?.ShowBest(0);
             UpdatePadAvailability();
         }
     }

@@ -12,6 +12,7 @@ namespace Fairground.View.Attractions.PunchingBall
         bool _initialized;
 
         public float Speed => _speed;
+        public Vector3 Velocity { get; private set; }
 
         void LateUpdate()
         {
@@ -24,7 +25,8 @@ namespace Fairground.View.Attractions.PunchingBall
             }
 
             float dt = Time.deltaTime;
-            _speed = dt > 0f ? (position - _previousPosition).magnitude / dt : 0f;
+            Velocity = dt > 0f ? (position - _previousPosition) / dt : Vector3.zero;
+            _speed = Velocity.magnitude;
             _previousPosition = position;
         }
     }

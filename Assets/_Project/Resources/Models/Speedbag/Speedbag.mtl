@@ -1,0 +1,9 @@
+newmtl Leather
+Kd 0.720 0.060 0.050
+Ns 40
+newmtl Cap
+Kd 0.080 0.070 0.070
+Ns 20
+newmtl Swivel
+Kd 0.080 0.070 0.070
+Ns 20

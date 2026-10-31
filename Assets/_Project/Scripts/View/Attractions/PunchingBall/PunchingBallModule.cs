@@ -20,12 +20,12 @@ namespace Fairground.View.Attractions.PunchingBall
             var go = new GameObject("PunchingBallGame");
             var viewModel = new PunchingBallViewModel();
             var host = go.AddComponent<PunchingBallAttractionHost>();
-            host.Configure(booth.Pad, booth.Meter, booth.Hud, viewModel);
+            host.Configure(booth.Pad, booth.Meter, booth.Score, booth.Start, booth.Hud, viewModel);
             host.Receive(context.Visit);
             BoothModuleShell.AttachPlay(
                 booth.XrOrigin,
                 host.Input,
-                PunchingBallDesktopPlay.Profile(booth.Pad));
+                PunchingBallDesktopPlay.Profile(booth.Pad, booth.Start));
         }
     }
 }

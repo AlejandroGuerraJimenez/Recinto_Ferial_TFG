@@ -5,17 +5,17 @@ using UnityEngine;
 namespace Fairground.View.Attractions.PunchingBall.Factories
 {
     /// <summary>
-    /// Factory: builds the classic strength tower with rising puck.
+    /// Score column on the front of the boxer. The puck still rises with the punch.
     /// </summary>
     public sealed class PunchPowerMeterFactory
     {
-        const float MinY = 0.2f;
-        const float MaxY = 2.55f;
+        const float MinY = 0.72f;
+        const float MaxY = 1.85f;
 
         public PunchPowerMeterView Create()
         {
             var root = new GameObject("PowerMeter");
-            root.transform.position = new Vector3(1.1f, 0f, 3.2f);
+            root.transform.position = new Vector3(-0.72f, 0f, 2.7f);
 
             CreateBase(root.transform);
             CreateTower(root.transform);
@@ -32,9 +32,9 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
             var baseGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
             baseGo.name = "MeterBase";
             baseGo.transform.SetParent(parent, false);
-            baseGo.transform.localPosition = new Vector3(0f, 0.08f, 0f);
-            baseGo.transform.localScale = new Vector3(0.55f, 0.16f, 0.55f);
-            PrimitiveMaterialApplier.Apply(baseGo, new Color(0.2f, 0.2f, 0.22f, 1f));
+            baseGo.transform.localPosition = new Vector3(0f, 0.58f, 0f);
+            baseGo.transform.localScale = new Vector3(0.28f, 0.08f, 0.06f);
+            PrimitiveMaterialApplier.Apply(baseGo, new Color(0.1f, 0.1f, 0.12f, 1f));
             DestroyCollider(baseGo);
         }
 
@@ -43,9 +43,9 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
             var tower = GameObject.CreatePrimitive(PrimitiveType.Cube);
             tower.name = "Tower";
             tower.transform.SetParent(parent, false);
-            tower.transform.localPosition = new Vector3(0f, 1.4f, 0f);
-            tower.transform.localScale = new Vector3(0.18f, 2.6f, 0.18f);
-            PrimitiveMaterialApplier.Apply(tower, new Color(0.85f, 0.75f, 0.2f, 1f));
+            tower.transform.localPosition = new Vector3(0f, 1.28f, 0f);
+            tower.transform.localScale = new Vector3(0.16f, 1.35f, 0.05f);
+            PrimitiveMaterialApplier.Apply(tower, new Color(0.12f, 0.12f, 0.16f, 1f));
             DestroyCollider(tower);
         }
 
@@ -55,8 +55,8 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
             puck.name = "Puck";
             puck.transform.SetParent(parent, false);
             puck.transform.localPosition = new Vector3(0f, MinY, 0f);
-            puck.transform.localScale = new Vector3(0.32f, 0.06f, 0.32f);
-            PrimitiveMaterialApplier.Apply(puck, new Color(0.95f, 0.2f, 0.15f, 1f));
+            puck.transform.localScale = new Vector3(0.2f, 0.035f, 0.035f);
+            PrimitiveMaterialApplier.Apply(puck, new Color(0.95f, 0.78f, 0.12f, 1f));
             DestroyCollider(puck);
             return puck.transform;
         }
@@ -66,8 +66,8 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
             var bell = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             bell.name = "Bell";
             bell.transform.SetParent(parent, false);
-            bell.transform.localPosition = new Vector3(0f, MaxY + 0.15f, 0f);
-            bell.transform.localScale = Vector3.one * 0.22f;
+            bell.transform.localPosition = new Vector3(0f, MaxY + 0.08f, 0f);
+            bell.transform.localScale = Vector3.one * 0.1f;
             PrimitiveMaterialApplier.Apply(bell, new Color(0.9f, 0.85f, 0.25f, 1f));
             DestroyCollider(bell);
         }

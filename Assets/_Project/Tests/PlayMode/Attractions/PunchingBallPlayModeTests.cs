@@ -31,7 +31,6 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.Greater(vm.PunchesRemaining, 0);
             Assert.AreEqual(0, vm.BestScore);
             Assert.IsNotNull(Object.FindAnyObjectByType<PunchPadView>());
-            Assert.IsNotNull(Object.FindAnyObjectByType<PunchPowerMeterView>());
             Assert.IsNotNull(Object.FindAnyObjectByType<BoothHudView>());
         }
 
@@ -50,6 +49,7 @@ namespace Fairground.Tests.PlayMode.Attractions
             PunchingBallViewModel vm = controller.ViewModel;
             int punchesBefore = vm.PunchesRemaining;
 
+            controller.PressStart();
             Assert.IsTrue(pad.TryApplyImpact(8f), "Strong impact should be accepted by the pad.");
 
             yield return AttractionSceneTestHelper.WaitUntil(
@@ -75,6 +75,7 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             var pad = AttractionSceneTestHelper.Require<PunchPadView>();
             PunchingBallViewModel vm = controller.ViewModel;
+            controller.PressStart();
 
             while (vm.Phase == MatchPhase.Playing)
             {
