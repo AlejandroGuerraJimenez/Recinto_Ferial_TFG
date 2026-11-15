@@ -24,9 +24,6 @@ namespace Fairground.View.Attractions
             float yawDegrees,
             float liftMeters,
             float groundScale,
-            float cutoutHalfWidth,
-            float cutoutHalfDepth,
-            float cutoutCenterZ,
             params string[] hiddenPieces)
         {
             LogTag = logTag;
@@ -37,9 +34,6 @@ namespace Fairground.View.Attractions
             YawDegrees = yawDegrees;
             LiftMeters = liftMeters;
             GroundScale = groundScale;
-            CutoutHalfWidth = cutoutHalfWidth;
-            CutoutHalfDepth = cutoutHalfDepth;
-            CutoutCenterZ = cutoutCenterZ;
             HiddenPieces = hiddenPieces ?? new string[0];
         }
 
@@ -60,15 +54,6 @@ namespace Fairground.View.Attractions
 
         /// <summary>Uniform scale for the booth Ground plane. Zero leaves the authored size.</summary>
         public float GroundScale { get; }
-
-        /// <summary>Half-width, in metres, of the heading-aligned rectangle where tiles are not loaded. Zero keeps the city.</summary>
-        public float CutoutHalfWidth { get; }
-
-        /// <summary>Half-depth, in metres, of that rectangle along the booth facing.</summary>
-        public float CutoutHalfDepth { get; }
-
-        /// <summary>Centre of the rectangle along the booth facing, in metres. The player stands at zero.</summary>
-        public float CutoutCenterZ { get; }
 
         public string[] HiddenPieces { get; }
     }
@@ -101,7 +86,7 @@ namespace Fairground.View.Attractions
             // The tileset must see the play camera before it loads. Otherwise the Editor
             // scene camera, zoomed out, keeps the coarse aerial tile and the city stays flat.
             RegisterHeadsetCamera(georeference, xrOrigin);
-            CreateTileset(georeference.transform, site);
+            CreateTileset(georeference.transform, site, boothRoots);
         }
 
         static CesiumGeoreference CreateGeoreference(BoothSite site)
@@ -127,7 +112,7 @@ namespace Fairground.View.Attractions
             return heading.transform;
         }
 
-        static void CreateTileset(Transform parent, BoothSite site)
+        static void CreateTileset(Transform parent, BoothSite site, Transform[] boothRoots)
         {
             if (!CesiumIonToken.TryRead(out string token))
             {
@@ -154,25 +139,31 @@ namespace Fairground.View.Attractions
             tileset.maximumCachedBytes = quest
                 ? QuestMaximumCachedBytes
                 : EditorMaximumCachedBytes;
-            CutOutStage(tilesetObject, parent, site);
+            CutOutStage(tilesetObject, parent, site, boothRoots);
             tilesetObject.SetActive(true);
             var align = parent.gameObject.AddComponent<BoothPlaneAlign>();
             align.Begin(parent.GetComponent<CesiumGeoreference>(), tileset, site);
         }
 
+        const string StageName = "Ground";
+        const float StageMarginMeters = 0.15f;
+
         /// <summary>
-        /// Leaves the stage footprint out of the tileset, the same way the London Eye is cut out.
-        /// The rectangle follows the booth heading, so the city still loads around it.
+        /// Cuts the city to the stage pad, the same way the London Eye cut follows the wheel.
+        /// The pad fills the opening, and the city stops just outside its rim.
         /// </summary>
-        static void CutOutStage(GameObject tilesetObject, Transform georeference, BoothSite site)
+        static void CutOutStage(GameObject tilesetObject, Transform georeference, BoothSite site, Transform[] boothRoots)
         {
-            if (site.CutoutHalfWidth <= 0f || site.CutoutHalfDepth <= 0f)
+            if (!TryStageFootprint(boothRoots, georeference, out Vector3[] corners))
+            {
+                Debug.LogError(site.LogTag + " The booth has no Ground pad, so the city still loads under the stage.");
                 return;
+            }
 
             var cutout = new GameObject("StageCutout");
             cutout.transform.SetParent(georeference, false);
             var polygon = cutout.AddComponent<CesiumCartographicPolygon>();
-            WriteStageCutout(cutout.GetComponent<SplineContainer>(), site);
+            WriteStageCutout(cutout.GetComponent<SplineContainer>(), site, corners);
 
             var overlay = tilesetObject.AddComponent<CesiumPolygonRasterOverlay>();
             overlay.materialKey = "Clipping";
@@ -181,7 +172,63 @@ namespace Fairground.View.Attractions
             overlay.polygons = new List<CesiumCartographicPolygon> { polygon };
         }
 
-        static void WriteStageCutout(SplineContainer container, BoothSite site)
+        static bool TryStageFootprint(Transform[] roots, Transform georeference, out Vector3[] corners)
+        {
+            corners = null;
+            Transform stage = FindStage(roots);
+            if (stage == null || georeference == null)
+                return false;
+
+            MeshFilter filter = stage.GetComponent<MeshFilter>();
+            Bounds bounds = filter != null && filter.sharedMesh != null
+                ? filter.sharedMesh.bounds
+                : new Bounds(Vector3.zero, new Vector3(10f, 0f, 10f));
+            Vector3 extra = new Vector3(
+                StageMarginMeters / Mathf.Max(0.001f, stage.lossyScale.x),
+                0f,
+                StageMarginMeters / Mathf.Max(0.001f, stage.lossyScale.z));
+            Vector3 extents = bounds.extents + extra;
+            Vector3 center = bounds.center;
+            Vector3[] local =
+            {
+                center + new Vector3(-extents.x, 0f, -extents.z),
+                center + new Vector3(extents.x, 0f, -extents.z),
+                center + new Vector3(extents.x, 0f, extents.z),
+                center + new Vector3(-extents.x, 0f, extents.z),
+            };
+
+            corners = new Vector3[local.Length];
+            for (int i = 0; i < local.Length; i++)
+            {
+                Vector3 at = georeference.InverseTransformPoint(stage.TransformPoint(local[i]));
+                corners[i] = new Vector3(at.x, 0f, at.z);
+            }
+
+            return true;
+        }
+
+        static Transform FindStage(Transform[] roots)
+        {
+            if (roots == null)
+                return null;
+
+            for (int i = 0; i < roots.Length; i++)
+            {
+                if (roots[i] == null)
+                    continue;
+
+                Transform[] children = roots[i].GetComponentsInChildren<Transform>(true);
+                for (int c = 0; c < children.Length; c++)
+                {
+                    if (children[c].name == StageName)
+                        return children[c];
+                }
+            }
+
+            return null;
+        }
+
+        static void WriteStageCutout(SplineContainer container, BoothSite site, Vector3[] corners)
         {
             if (container == null)
             {
@@ -194,18 +241,6 @@ namespace Fairground.View.Attractions
                 leftover.Add(existing);
             for (int i = 0; i < leftover.Count; i++)
                 container.RemoveSpline(leftover[i]);
-
-            float halfWidth = site.CutoutHalfWidth;
-            float halfDepth = site.CutoutHalfDepth;
-            float centerZ = site.CutoutCenterZ;
-            Quaternion heading = Quaternion.Euler(0f, site.YawDegrees, 0f);
-            Vector3[] corners =
-            {
-                heading * new Vector3(-halfWidth, 0f, centerZ - halfDepth),
-                heading * new Vector3(halfWidth, 0f, centerZ - halfDepth),
-                heading * new Vector3(halfWidth, 0f, centerZ + halfDepth),
-                heading * new Vector3(-halfWidth, 0f, centerZ + halfDepth),
-            };
 
             var spline = new Spline { Closed = true };
             for (int i = 0; i < corners.Length; i++)

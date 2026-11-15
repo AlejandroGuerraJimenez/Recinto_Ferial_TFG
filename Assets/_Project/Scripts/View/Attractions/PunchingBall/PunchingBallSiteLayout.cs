@@ -40,9 +40,6 @@ namespace Fairground.View.Attractions.PunchingBall
             YawDegrees,
             0f,
             GroundScale,
-            0f,
-            0f,
-            0f,
             "BoothBack");
     }
 }
