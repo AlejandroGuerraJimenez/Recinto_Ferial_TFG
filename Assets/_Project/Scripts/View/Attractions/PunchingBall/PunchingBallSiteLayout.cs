@@ -25,6 +25,9 @@ namespace Fairground.View.Attractions.PunchingBall
         /// <summary>The dome is due north of this avenue point.</summary>
         public const float YawDegrees = 0f;
 
+        /// <summary>The machine sits half a metre above the sampled avenue. The map stays whole under it.</summary>
+        public const float LiftMeters = BoothSite.AboveMapMeters;
+
         /// <summary>
         /// Unity plane is 10 m at scale 1. 0.6 leaves a 6 m pad under the machine
         /// so the street and the dome stay visible around it.
@@ -38,7 +41,7 @@ namespace Fairground.View.Attractions.PunchingBall
             Longitude,
             GroundHeightMeters,
             YawDegrees,
-            0f,
+            LiftMeters,
             GroundScale,
             "BoothBack");
     }

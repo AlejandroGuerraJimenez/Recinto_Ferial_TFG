@@ -2,10 +2,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using CesiumForUnity;
-using Fairground.View.Attractions.FerrisWheel;
 using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.Splines;
 
 namespace Fairground.View.Attractions
 {
@@ -49,6 +47,11 @@ namespace Fairground.View.Attractions
 
         public float YawDegrees { get; }
 
+        /// <summary>
+        /// Metres the booth floor sits above the sampled street. The map stays whole underneath.
+        /// </summary>
+        public const float AboveMapMeters = 0.5f;
+
         /// <summary>Metres the booth sits above the sampled street.</summary>
         public float LiftMeters { get; }
 
@@ -86,7 +89,7 @@ namespace Fairground.View.Attractions
             // The tileset must see the play camera before it loads. Otherwise the Editor
             // scene camera, zoomed out, keeps the coarse aerial tile and the city stays flat.
             RegisterHeadsetCamera(georeference, xrOrigin);
-            CreateTileset(georeference.transform, site, boothRoots);
+            CreateTileset(georeference.transform, site);
         }
 
         static CesiumGeoreference CreateGeoreference(BoothSite site)
@@ -112,7 +115,7 @@ namespace Fairground.View.Attractions
             return heading.transform;
         }
 
-        static void CreateTileset(Transform parent, BoothSite site, Transform[] boothRoots)
+        static void CreateTileset(Transform parent, BoothSite site)
         {
             if (!CesiumIonToken.TryRead(out string token))
             {
@@ -139,117 +142,9 @@ namespace Fairground.View.Attractions
             tileset.maximumCachedBytes = quest
                 ? QuestMaximumCachedBytes
                 : EditorMaximumCachedBytes;
-            CutOutStage(tilesetObject, parent, site, boothRoots);
             tilesetObject.SetActive(true);
             var align = parent.gameObject.AddComponent<BoothPlaneAlign>();
             align.Begin(parent.GetComponent<CesiumGeoreference>(), tileset, site);
-        }
-
-        const string StageName = "Ground";
-        const float StageMarginMeters = 0.15f;
-
-        /// <summary>
-        /// Cuts the city to the stage pad, the same way the London Eye cut follows the wheel.
-        /// The pad fills the opening, and the city stops just outside its rim.
-        /// </summary>
-        static void CutOutStage(GameObject tilesetObject, Transform georeference, BoothSite site, Transform[] boothRoots)
-        {
-            if (!TryStageFootprint(boothRoots, georeference, out Vector3[] corners))
-            {
-                Debug.LogError(site.LogTag + " The booth has no Ground pad, so the city still loads under the stage.");
-                return;
-            }
-
-            var cutout = new GameObject("StageCutout");
-            cutout.transform.SetParent(georeference, false);
-            var polygon = cutout.AddComponent<CesiumCartographicPolygon>();
-            WriteStageCutout(cutout.GetComponent<SplineContainer>(), site, corners);
-
-            var overlay = tilesetObject.AddComponent<CesiumPolygonRasterOverlay>();
-            overlay.materialKey = "Clipping";
-            overlay.invertSelection = false;
-            overlay.excludeSelectedTiles = true;
-            overlay.polygons = new List<CesiumCartographicPolygon> { polygon };
-        }
-
-        static bool TryStageFootprint(Transform[] roots, Transform georeference, out Vector3[] corners)
-        {
-            corners = null;
-            Transform stage = FindStage(roots);
-            if (stage == null || georeference == null)
-                return false;
-
-            MeshFilter filter = stage.GetComponent<MeshFilter>();
-            Bounds bounds = filter != null && filter.sharedMesh != null
-                ? filter.sharedMesh.bounds
-                : new Bounds(Vector3.zero, new Vector3(10f, 0f, 10f));
-            Vector3 extra = new Vector3(
-                StageMarginMeters / Mathf.Max(0.001f, stage.lossyScale.x),
-                0f,
-                StageMarginMeters / Mathf.Max(0.001f, stage.lossyScale.z));
-            Vector3 extents = bounds.extents + extra;
-            Vector3 center = bounds.center;
-            Vector3[] local =
-            {
-                center + new Vector3(-extents.x, 0f, -extents.z),
-                center + new Vector3(extents.x, 0f, -extents.z),
-                center + new Vector3(extents.x, 0f, extents.z),
-                center + new Vector3(-extents.x, 0f, extents.z),
-            };
-
-            corners = new Vector3[local.Length];
-            for (int i = 0; i < local.Length; i++)
-            {
-                Vector3 at = georeference.InverseTransformPoint(stage.TransformPoint(local[i]));
-                corners[i] = new Vector3(at.x, 0f, at.z);
-            }
-
-            return true;
-        }
-
-        static Transform FindStage(Transform[] roots)
-        {
-            if (roots == null)
-                return null;
-
-            for (int i = 0; i < roots.Length; i++)
-            {
-                if (roots[i] == null)
-                    continue;
-
-                Transform[] children = roots[i].GetComponentsInChildren<Transform>(true);
-                for (int c = 0; c < children.Length; c++)
-                {
-                    if (children[c].name == StageName)
-                        return children[c];
-                }
-            }
-
-            return null;
-        }
-
-        static void WriteStageCutout(SplineContainer container, BoothSite site, Vector3[] corners)
-        {
-            if (container == null)
-            {
-                Debug.LogError(site.LogTag + " The stage cutout has no spline, so the city still loads under the booth.");
-                return;
-            }
-
-            var leftover = new List<Spline>();
-            foreach (Spline existing in container.Splines)
-                leftover.Add(existing);
-            for (int i = 0; i < leftover.Count; i++)
-                container.RemoveSpline(leftover[i]);
-
-            var spline = new Spline { Closed = true };
-            for (int i = 0; i < corners.Length; i++)
-            {
-                Vector3 corner = corners[i];
-                spline.Add(new BezierKnot(new float3(corner.x, 0f, corner.z)), TangentMode.Linear);
-            }
-
-            container.AddSpline(spline);
         }
 
         /// <summary>
@@ -370,8 +265,9 @@ namespace Fairground.View.Attractions
     }
 
     /// <summary>
-    /// Drops the photorealistic street onto the booth plane. The guessed ellipsoid height
-    /// leaves a gap; the tileset's own surface is the height the plane has to meet.
+    /// Seats the booth above the photorealistic street. The guessed ellipsoid height
+    /// leaves a gap; the tileset's own surface is the height the stage clears.
+    /// The map stays whole under the floor.
     /// </summary>
     public sealed class BoothPlaneAlign : MonoBehaviour
     {
@@ -417,11 +313,10 @@ namespace Fairground.View.Attractions
                 yield break;
             }
 
-            // Two centimetres under the booth plane, then the per-site lift.
             _georeference.SetOriginLongitudeLatitudeHeight(
                 _site.Longitude,
                 _site.Latitude,
-                street + 0.02 + _site.LiftMeters);
+                street + _site.LiftMeters);
         }
 
         static double3[] StreetProbes(double longitude, double latitude)

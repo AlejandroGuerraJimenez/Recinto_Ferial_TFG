@@ -26,8 +26,8 @@ namespace Fairground.View.Attractions.DuckFishing
         /// <summary>Degrees east of north. The sails sit up and to the west.</summary>
         public const float YawDegrees = -20.9f;
 
-        /// <summary>The stall sits three metres under the sampled pavement. The forecourt stays put.</summary>
-        public const float LiftMeters = -3f;
+        /// <summary>The stall sits half a metre above the sampled pavement. The map stays whole under it.</summary>
+        public const float LiftMeters = BoothSite.AboveMapMeters;
 
         /// <summary>
         /// Unity plane is 10 m at scale 1. 1.1 covers the pond and the player
