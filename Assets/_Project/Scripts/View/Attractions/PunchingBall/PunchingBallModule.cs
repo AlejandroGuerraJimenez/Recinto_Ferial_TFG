@@ -25,7 +25,6 @@ namespace Fairground.View.Attractions.PunchingBall
             var viewModel = new PunchingBallViewModel();
             var host = go.AddComponent<PunchingBallAttractionHost>();
             host.Configure(booth.Pad, booth.Meter, booth.Score, booth.Start, booth.Hud, viewModel);
-            host.Receive(context.Visit);
             BoothModuleShell.AttachPlay(
                 booth.XrOrigin,
                 host.Input,

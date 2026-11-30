@@ -25,12 +25,13 @@ namespace Fairground.Tests.EditMode.Fairground
         public void RememberPlane_ClearsThePendingAttraction()
         {
             var session = new FairgroundVisitState();
-            session.Remember(Plane("floor"), AttractionId.DuckFishing);
+            session.Remember(Plane("floor"), AttractionId.DuckFishing, AttractionDifficulty.Medium);
 
             session.Remember(Plane("floor"));
 
             Assert.AreEqual("floor", session.SelectedPlane?.Id);
             Assert.AreEqual(AttractionId.None, session.PendingAttraction);
+            Assert.AreEqual(AttractionDifficulty.None, session.PendingDifficulty);
         }
 
         [Test]
@@ -46,15 +47,32 @@ namespace Fairground.Tests.EditMode.Fairground
         }
 
         [Test]
+        public void Remember_KeepsTheDifficultyUntilLeave()
+        {
+            var session = new FairgroundVisitState();
+            session.Remember(Plane("floor"), AttractionId.BalloonThrow, AttractionDifficulty.Hard);
+
+            Assert.AreEqual(AttractionId.BalloonThrow, session.PendingAttraction);
+            Assert.AreEqual(AttractionDifficulty.Hard, session.PendingDifficulty);
+
+            session.LeaveAttraction();
+
+            Assert.AreEqual("floor", session.SelectedPlane?.Id);
+            Assert.AreEqual(AttractionId.None, session.PendingAttraction);
+            Assert.AreEqual(AttractionDifficulty.None, session.PendingDifficulty);
+        }
+
+        [Test]
         public void Clear_DropsFloorAndAttraction()
         {
             var session = new FairgroundVisitState();
-            session.Remember(Plane("floor"), AttractionId.BasketballHoop);
+            session.Remember(Plane("floor"), AttractionId.BasketballHoop, AttractionDifficulty.Easy);
 
             session.Clear();
 
             Assert.IsFalse(session.SelectedPlane.HasValue);
             Assert.AreEqual(AttractionId.None, session.PendingAttraction);
+            Assert.AreEqual(AttractionDifficulty.None, session.PendingDifficulty);
         }
 
         static DetectedPlane Plane(string id)

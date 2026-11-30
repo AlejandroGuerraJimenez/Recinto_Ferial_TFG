@@ -25,7 +25,7 @@ namespace Fairground.Editor.Attractions.FerrisWheel
             Build();
             EditorUtility.DisplayDialog(
                 "Ferris Wheel",
-                "London Eye ride is ready. Press Play to spin the capsule. B returns to the fairground.",
+                "London Eye ride is ready. Press Play to spin the capsule. The sign behind you leaves the ride.",
                 "OK");
         }
 

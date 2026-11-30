@@ -8,14 +8,14 @@ namespace Fairground.View
     /// </summary>
     public sealed class PlaneStatusText
     {
-        public const string QuitLine = "\nY del mando izquierdo cierra la app.";
+        public const string QuitLine = "\nY del mando izquierdo pregunta si cierras la app.";
 
         const string DeniedText =
             "Sin permiso de escena.\nPulsa B para volver a pedir el aviso.\nSi no sale: Ajustes, Aplicaciones, permisos, datos espaciales." + QuitLine;
         const string WaitingText =
             "Permiso de escena.\nSi sale el aviso, acéptalo. La búsqueda empieza igual." + QuitLine;
         const string LockedText =
-            "Plano fijado. El resto queda fuera.\nApunta una atracción del mapa y pulsa el gatillo.\nB suelta el plano." + QuitLine;
+            "Plano fijado. El resto queda fuera.\nElige la dificultad con el gatillo. En la noria basta apuntarla.\nB suelta el plano." + QuitLine;
         const string ChoosingLine = " planos. El marcado es la propuesta.\nGatillo: el apuntado, o esa si no apuntas.";
 
         enum StatusKind

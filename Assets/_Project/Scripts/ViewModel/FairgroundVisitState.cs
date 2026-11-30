@@ -13,24 +13,35 @@ namespace Fairground.ViewModel
 
         public AttractionId PendingAttraction { get; private set; } = AttractionId.None;
 
+        public AttractionDifficulty PendingDifficulty { get; private set; } = AttractionDifficulty.None;
+
         public void Remember(DetectedPlane plane) => Remember(plane, AttractionId.None);
 
         public void Remember(DetectedPlane plane, AttractionId attractionId)
+            => Remember(plane, attractionId, AttractionDifficulty.None);
+
+        public void Remember(DetectedPlane plane, AttractionId attractionId, AttractionDifficulty difficulty)
         {
             SelectedPlane = plane;
             PendingAttraction = attractionId;
+            PendingDifficulty = difficulty;
         }
 
         /// <summary>
         /// Drops the attraction that was entered and keeps the chosen floor,
         /// so the fairground can show the parcel menu again.
         /// </summary>
-        public void LeaveAttraction() => PendingAttraction = AttractionId.None;
+        public void LeaveAttraction()
+        {
+            PendingAttraction = AttractionId.None;
+            PendingDifficulty = AttractionDifficulty.None;
+        }
 
         public void Clear()
         {
             SelectedPlane = null;
             PendingAttraction = AttractionId.None;
+            PendingDifficulty = AttractionDifficulty.None;
         }
     }
 }

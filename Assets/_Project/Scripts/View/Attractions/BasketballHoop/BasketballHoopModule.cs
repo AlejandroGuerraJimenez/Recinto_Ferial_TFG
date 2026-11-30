@@ -25,7 +25,6 @@ namespace Fairground.View.Attractions.BasketballHoop
             var viewModel = new BasketballHoopViewModel();
             var host = go.AddComponent<BasketballHoopAttractionHost>();
             host.Configure(booth.Hoop, booth.Spawner, booth.Hud, viewModel);
-            host.Receive(context.Visit);
             BoothModuleShell.AttachPlay(
                 booth.XrOrigin,
                 host.Input,

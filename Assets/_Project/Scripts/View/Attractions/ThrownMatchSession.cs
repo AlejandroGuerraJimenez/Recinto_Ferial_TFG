@@ -1,5 +1,4 @@
 using System;
-using Fairground.ViewModel;
 using Fairground.ViewModel.Attractions;
 
 namespace Fairground.View.Attractions
@@ -38,8 +37,6 @@ namespace Fairground.View.Attractions
         }
 
         public void Tick() => _controls?.Tick();
-
-        public void Use(FairgroundVisitState visit) => _controls?.Use(visit);
 
         public void Open(
             BoothMatchViewModel viewModel,

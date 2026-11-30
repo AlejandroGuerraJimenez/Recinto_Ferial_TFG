@@ -29,10 +29,10 @@ namespace Fairground.View.Attractions.FerrisWheel
             var viewModel = new FerrisWheelViewModel();
             var host = go.AddComponent<FerrisWheelAttractionHost>();
             host.Configure(rig, FerrisWheelSiteLayout.CabinCount, viewModel);
-            host.Receive(context.Visit);
 
             AttractionSceneSupport.CreateVrCamera(xrOrigin);
             AttractionSceneSupport.CreateDesktopPlay(xrOrigin, host.Input, FerrisWheelDesktopPlay.Profile());
+            AttractionExitButton.Attach(xrOrigin);
         }
     }
 }

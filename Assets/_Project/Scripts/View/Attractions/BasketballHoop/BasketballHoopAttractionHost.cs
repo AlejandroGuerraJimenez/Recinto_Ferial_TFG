@@ -1,5 +1,4 @@
 using Fairground.Core.Attractions;
-using Fairground.ViewModel;
 using Fairground.ViewModel.Attractions.BasketballHoop;
 using UnityEngine;
 
@@ -33,8 +32,6 @@ namespace Fairground.View.Attractions.BasketballHoop
             _viewModel = BoothWiring.Require(viewModel, "Basketball hoop", "a match");
             OpenMatch();
         }
-
-        public void Receive(FairgroundVisitState visit) => _match?.Use(visit);
 
         void Awake()
         {

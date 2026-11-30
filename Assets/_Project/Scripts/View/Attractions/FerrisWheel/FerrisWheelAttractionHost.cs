@@ -1,5 +1,4 @@
 using Fairground.Core.Attractions;
-using Fairground.ViewModel;
 using Fairground.ViewModel.Attractions.FerrisWheel;
 using UnityEngine;
 
@@ -14,7 +13,6 @@ namespace Fairground.View.Attractions.FerrisWheel
 
         FerrisWheelViewModel _viewModel;
         AttractionInput _input;
-        FairgroundVisitState _visit;
 
         public AttractionId AttractionId => AttractionId.FerrisWheel;
         public FerrisWheelViewModel ViewModel => _viewModel;
@@ -39,8 +37,6 @@ namespace Fairground.View.Attractions.FerrisWheel
             rig?.ApplyAngle(_viewModel.AngleDegrees);
         }
 
-        public void Receive(FairgroundVisitState visit) => _visit = visit;
-
         void Awake()
         {
             _input = new AttractionInput(restart: false, play: false);
@@ -54,9 +50,6 @@ namespace Fairground.View.Attractions.FerrisWheel
 
             _viewModel.Advance(Time.deltaTime);
             rig?.ApplyAngle(_viewModel.AngleDegrees);
-
-            if (_input != null && _input.ReturnToFairgroundPressed)
-                AttractionExit.ReturnToFairground(_visit);
         }
 
         void OnDestroy()

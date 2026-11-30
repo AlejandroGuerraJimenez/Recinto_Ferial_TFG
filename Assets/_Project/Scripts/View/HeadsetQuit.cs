@@ -36,7 +36,7 @@ namespace Fairground.View
         void Update()
         {
             if (_quit != null && _quit.WasPressedThisFrame())
-                Quit();
+                ExitPrompt.ToggleQuit();
         }
 
         void OnDestroy()

@@ -1,16 +1,14 @@
 using System;
-using Fairground.ViewModel;
 
 namespace Fairground.View.Attractions
 {
     /// <summary>
-    /// Restart and return-to-fairground for a booth. The booth keeps its own play button.
+    /// Restart for a booth. Leaving is the sign behind the spawn. The booth keeps its own play button.
     /// </summary>
     public sealed class AttractionMatchControls : IDisposable
     {
         readonly AttractionInput _input;
         readonly Action _restart;
-        FairgroundVisitState _visit;
 
         public AttractionMatchControls(Action restart, bool headsetTriggers = false)
         {
@@ -21,15 +19,10 @@ namespace Fairground.View.Attractions
 
         public AttractionInput Input => _input;
 
-        public void Use(FairgroundVisitState visit) => _visit = visit;
-
         public void Tick()
         {
             if (_input.RestartPressed)
                 _restart();
-
-            if (_input.ReturnToFairgroundPressed)
-                AttractionExit.ReturnToFairground(_visit);
         }
 
         public void Dispose() => _input.Dispose();

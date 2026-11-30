@@ -41,11 +41,7 @@ namespace Fairground.View.Attractions.BalloonThrow
             OpenMatch();
         }
 
-        public void Receive(FairgroundVisitState visit)
-        {
-            _visit = visit;
-            _match?.Use(visit);
-        }
+        public void Receive(FairgroundVisitState visit) => _visit = visit;
 
         void Awake()
         {

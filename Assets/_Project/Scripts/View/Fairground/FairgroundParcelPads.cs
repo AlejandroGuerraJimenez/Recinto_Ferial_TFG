@@ -88,9 +88,10 @@ namespace Fairground.View
             Hide();
         }
 
-        public bool TryPick(Ray ray, out AttractionId attractionId)
+        public bool TryPick(Ray ray, out AttractionId attractionId, out AttractionDifficulty difficulty)
         {
             attractionId = AttractionId.None;
+            difficulty = AttractionDifficulty.None;
             if (!Physics.Raycast(ray, out var hit, 16f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 return false;
 
@@ -99,6 +100,9 @@ namespace Fairground.View
                 return false;
 
             attractionId = pad.AttractionId;
+            var button = hit.collider.GetComponentInParent<DifficultyButton>();
+            if (button != null)
+                difficulty = button.Difficulty;
             return true;
         }
 
@@ -270,11 +274,19 @@ namespace Fairground.View
         void Highlight(Ray? aim)
         {
             var aimed = AttractionId.None;
-            if (aim.HasValue && TryPick(aim.Value, out var hit))
+            var difficulty = AttractionDifficulty.None;
+            if (aim.HasValue && TryPick(aim.Value, out var hit, out var picked))
+            {
                 aimed = hit;
+                difficulty = picked;
+            }
 
             for (var i = 0; i < _pads.Count; i++)
-                _pads[i].SetAimed(_pads[i].AttractionId == aimed);
+            {
+                var pad = _pads[i];
+                bool on = pad.AttractionId == aimed;
+                pad.SetHovered(on, on ? difficulty : AttractionDifficulty.None);
+            }
         }
 
         static void Site(AttractionId attractionId, out double latitude, out double longitude)
@@ -346,6 +358,7 @@ namespace Fairground.View
         float _size = 1f;
         bool _aimed;
         Material _labelMaterial;
+        DifficultyPopup _popup;
 
         public AttractionId AttractionId { get; private set; }
 
@@ -368,7 +381,10 @@ namespace Fairground.View
             pad.Longitude = longitude;
             ParcelAvatarFactory.Create(attraction.Id, root.transform);
             pad.FitCollider();
-            pad.BuildLabel(attraction.DisplayName);
+            float top = pad.ContentTop();
+            pad.BuildLabel(attraction.DisplayName, top);
+            if (attraction.Id != AttractionId.FerrisWheel)
+                pad._popup = DifficultyPopup.Create(root.transform, top);
             return pad;
         }
 
@@ -378,13 +394,21 @@ namespace Fairground.View
             ApplyScale();
         }
 
-        public void SetAimed(bool aimed)
+        public void SetHovered(bool aimed, AttractionDifficulty difficulty)
         {
-            if (_aimed == aimed)
+            if (_aimed != aimed)
+            {
+                _aimed = aimed;
+                ApplyScale();
+            }
+
+            if (_popup == null)
                 return;
 
-            _aimed = aimed;
-            ApplyScale();
+            if (aimed)
+                _popup.Show(difficulty);
+            else
+                _popup.Hide();
         }
 
         void OnDestroy()
@@ -456,16 +480,20 @@ namespace Fairground.View
             return any;
         }
 
-        void BuildLabel(string displayName)
+        float ContentTop()
         {
-            var top = 1f;
             if (TryRendererBounds(out _, out Vector3 max))
-                top = max.y;
+                return max.y;
 
+            return 1f;
+        }
+
+        void BuildLabel(string displayName, float top)
+        {
             var label = new GameObject("Label");
             label.transform.SetParent(transform, false);
             label.transform.localPosition = new Vector3(0f, top + 0.12f, 0f);
-            label.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            label.transform.localRotation = Quaternion.Euler(90f, 0f, 0f) * Quaternion.Euler(0f, 180f, 0f);
             label.transform.localScale = Vector3.one * 0.22f;
 
             var text = label.AddComponent<TextMeshPro>();

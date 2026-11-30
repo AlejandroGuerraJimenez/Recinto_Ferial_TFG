@@ -1,5 +1,4 @@
 using Fairground.Core.Attractions;
-using Fairground.ViewModel;
 using Fairground.ViewModel.Attractions.PunchingBall;
 using UnityEngine;
 
@@ -41,8 +40,6 @@ namespace Fairground.View.Attractions.PunchingBall
             startButton.Pressed += OnStartPressed;
             OpenMatch();
         }
-
-        public void Receive(FairgroundVisitState visit) => _controls?.Use(visit);
 
         void Awake() => _controls = new AttractionMatchControls(RestartMatch);
 

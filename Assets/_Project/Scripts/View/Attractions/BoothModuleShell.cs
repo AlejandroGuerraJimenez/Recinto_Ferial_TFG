@@ -28,6 +28,7 @@ namespace Fairground.View.Attractions
         {
             AttractionSceneSupport.CreateDesktopPlay(xrOrigin, input, profile);
             AttractionSceneSupport.CreateVrCamera(xrOrigin);
+            AttractionExitButton.Attach(xrOrigin);
         }
     }
 }

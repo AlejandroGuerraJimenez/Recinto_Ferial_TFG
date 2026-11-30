@@ -7,7 +7,8 @@ using UnityEngine;
 namespace Fairground.View
 {
     /// <summary>
-    /// Keeps parcels on the confirmed flat surface, then loads the attraction the user aims at.
+    /// Keeps parcels on the confirmed flat surface. The wheel loads when aimed.
+    /// The other attractions load once the user picks a difficulty on the card.
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(50)]
@@ -66,12 +67,13 @@ namespace Fairground.View
         void HandleEnter()
         {
             AttractionId aimed = AttractionId.None;
-            bool hit = TryAimedParcel(out aimed);
-            if (!ParcelEntry.TryChoose(_locked.HasValue && hit, aimed, out AttractionId chosen))
+            AttractionDifficulty difficulty = AttractionDifficulty.None;
+            bool hit = TryAimedParcel(out aimed, out difficulty);
+            if (!ParcelEntry.TryChoose(_locked.HasValue && hit, aimed, difficulty, out AttractionId chosen))
                 return;
 
             var visit = EnsureVisit();
-            visit.Remember(_locked.Value, chosen);
+            visit.Remember(_locked.Value, chosen, difficulty);
             FairgroundVisit.Deliver(visit);
             AttractionExit.Enter(AttractionScenes.GetSceneName(chosen));
         }
@@ -91,12 +93,13 @@ namespace Fairground.View
             _parcels.Release();
         }
 
-        bool TryAimedParcel(out AttractionId attractionId)
+        bool TryAimedParcel(out AttractionId attractionId, out AttractionDifficulty difficulty)
         {
             attractionId = AttractionId.None;
+            difficulty = AttractionDifficulty.None;
             return planeSelection != null
                 && planeSelection.TryGetAim(out var ray)
-                && _parcels.TryPick(ray, out attractionId);
+                && _parcels.TryPick(ray, out attractionId, out difficulty);
         }
 
         FairgroundVisitState EnsureVisit()
