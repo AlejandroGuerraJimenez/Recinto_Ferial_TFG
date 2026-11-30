@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using CesiumForUnity;
+using Fairground.View.Attractions.FerrisWheel;
 using Unity.Mathematics;
 using UnityEngine;
 

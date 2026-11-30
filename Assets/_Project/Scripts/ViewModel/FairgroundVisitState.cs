@@ -28,6 +28,17 @@ namespace Fairground.ViewModel
         }
 
         /// <summary>
+        /// Stores the booth mode chosen on the stage panel. Only easy and hard stick.
+        /// </summary>
+        public void SetDifficulty(AttractionDifficulty difficulty)
+        {
+            if (difficulty != AttractionDifficulty.Easy && difficulty != AttractionDifficulty.Hard)
+                return;
+
+            PendingDifficulty = difficulty;
+        }
+
+        /// <summary>
         /// Drops the attraction that was entered and keeps the chosen floor,
         /// so the fairground can show the parcel menu again.
         /// </summary>

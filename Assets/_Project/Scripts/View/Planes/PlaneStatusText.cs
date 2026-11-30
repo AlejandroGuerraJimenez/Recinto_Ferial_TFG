@@ -15,7 +15,7 @@ namespace Fairground.View
         const string WaitingText =
             "Permiso de escena.\nSi sale el aviso, acéptalo. La búsqueda empieza igual." + QuitLine;
         const string LockedText =
-            "Plano fijado. El resto queda fuera.\nElige la dificultad con el gatillo. En la noria basta apuntarla.\nB suelta el plano." + QuitLine;
+            "Plano fijado. El resto queda fuera.\nApunta una atracción y confirma con Entrar. En la noria basta apuntarla.\nB suelta el plano." + QuitLine;
         const string ChoosingLine = " planos. El marcado es la propuesta.\nGatillo: el apuntado, o esa si no apuntas.";
 
         enum StatusKind

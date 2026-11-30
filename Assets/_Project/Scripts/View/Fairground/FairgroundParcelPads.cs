@@ -88,10 +88,10 @@ namespace Fairground.View
             Hide();
         }
 
-        public bool TryPick(Ray ray, out AttractionId attractionId, out AttractionDifficulty difficulty)
+        public bool TryPick(Ray ray, out AttractionId attractionId, out bool confirmed)
         {
             attractionId = AttractionId.None;
-            difficulty = AttractionDifficulty.None;
+            confirmed = false;
             if (!Physics.Raycast(ray, out var hit, 16f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 return false;
 
@@ -100,9 +100,7 @@ namespace Fairground.View
                 return false;
 
             attractionId = pad.AttractionId;
-            var button = hit.collider.GetComponentInParent<DifficultyButton>();
-            if (button != null)
-                difficulty = button.Difficulty;
+            confirmed = hit.collider.GetComponentInParent<EntryButton>() != null;
             return true;
         }
 
@@ -274,18 +272,18 @@ namespace Fairground.View
         void Highlight(Ray? aim)
         {
             var aimed = AttractionId.None;
-            var difficulty = AttractionDifficulty.None;
+            var confirmed = false;
             if (aim.HasValue && TryPick(aim.Value, out var hit, out var picked))
             {
                 aimed = hit;
-                difficulty = picked;
+                confirmed = picked;
             }
 
             for (var i = 0; i < _pads.Count; i++)
             {
                 var pad = _pads[i];
                 bool on = pad.AttractionId == aimed;
-                pad.SetHovered(on, on ? difficulty : AttractionDifficulty.None);
+                pad.SetHovered(on, on && confirmed);
             }
         }
 
@@ -358,7 +356,7 @@ namespace Fairground.View
         float _size = 1f;
         bool _aimed;
         Material _labelMaterial;
-        DifficultyPopup _popup;
+        EntryPopup _popup;
 
         public AttractionId AttractionId { get; private set; }
 
@@ -384,7 +382,7 @@ namespace Fairground.View
             float top = pad.ContentTop();
             pad.BuildLabel(attraction.DisplayName, top);
             if (attraction.Id != AttractionId.FerrisWheel)
-                pad._popup = DifficultyPopup.Create(root.transform, top);
+                pad._popup = EntryPopup.Create(root.transform, top);
             return pad;
         }
 
@@ -394,7 +392,7 @@ namespace Fairground.View
             ApplyScale();
         }
 
-        public void SetHovered(bool aimed, AttractionDifficulty difficulty)
+        public void SetHovered(bool aimed, bool confirmAimed)
         {
             if (_aimed != aimed)
             {
@@ -406,7 +404,7 @@ namespace Fairground.View
                 return;
 
             if (aimed)
-                _popup.Show(difficulty);
+                _popup.Show(confirmAimed);
             else
                 _popup.Hide();
         }

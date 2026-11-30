@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Fairground.Core.Attractions;
 using Fairground.View.Attractions.Rendering;
 using TMPro;
 using UnityEngine;
@@ -7,46 +6,44 @@ using UnityEngine;
 namespace Fairground.View
 {
     /// <summary>
-    /// Difficulty card laid flat above one parcel, same facing as the name label.
-    /// The lay-flat rotation points local +Z down, so the buttons sit on local -Z,
+    /// Entry card laid flat above one parcel, same facing as the name label.
+    /// The lay-flat rotation points local +Z down, so the button sits on local -Z,
     /// the side a reader sees when looking down at the map. Glyphs yaw 180 so that
     /// readable face points up instead of into the board.
     /// </summary>
-    sealed class DifficultyPopup : MonoBehaviour
+    sealed class EntryPopup : MonoBehaviour
     {
         const float CardScale = 0.24f;
         const float CardLift = 0.95f;
         const float AimScale = 1.1f;
 
-        static readonly Color EasyColor = new Color(0.18f, 0.55f, 0.28f, 1f);
-        static readonly Color MediumColor = new Color(0.85f, 0.62f, 0.16f, 1f);
-        static readonly Color HardColor = new Color(0.62f, 0.18f, 0.18f, 1f);
+        static readonly Color EnterColor = new Color(0.18f, 0.45f, 0.72f, 1f);
         static readonly Color BoardColor = new Color(0.08f, 0.1f, 0.16f, 1f);
 
         readonly List<Material> _fontMaterials = new List<Material>();
-        readonly List<Choice> _choices = new List<Choice>();
 
-        public static DifficultyPopup Create(Transform pad, float modelTop)
+        Transform _button;
+        Vector3 _buttonScale;
+
+        public static EntryPopup Create(Transform pad, float modelTop)
         {
-            var root = new GameObject("DifficultyPopup");
+            var root = new GameObject("EntryPopup");
             root.transform.SetParent(pad, false);
-            var popup = root.AddComponent<DifficultyPopup>();
+            var popup = root.AddComponent<EntryPopup>();
             popup.Build(modelTop);
             root.SetActive(false);
             return popup;
         }
 
-        public void Show(AttractionDifficulty aimed)
+        public void Show(bool aimedAtButton)
         {
             if (!gameObject.activeSelf)
                 gameObject.SetActive(true);
 
-            for (var i = 0; i < _choices.Count; i++)
-            {
-                var choice = _choices[i];
-                bool on = choice.Difficulty == aimed;
-                choice.Root.localScale = on ? choice.RestScale * AimScale : choice.RestScale;
-            }
+            if (_button == null)
+                return;
+
+            _button.localScale = aimedAtButton ? _buttonScale * AimScale : _buttonScale;
         }
 
         public void Hide()
@@ -74,10 +71,8 @@ namespace Fairground.View
             card.transform.localScale = Vector3.one * CardScale;
 
             Board(card.transform);
-            Label(card.transform, "Title", new Vector3(0f, 1.2f, -0.22f), new Vector2(8f, 1.15f), "Dificultad");
-            Button(card.transform, "Easy", "Fácil", new Vector3(-3.05f, -0.85f, -0.16f), EasyColor, AttractionDifficulty.Easy);
-            Button(card.transform, "Medium", "Media", new Vector3(0f, -0.85f, -0.16f), MediumColor, AttractionDifficulty.Medium);
-            Button(card.transform, "Hard", "Difícil", new Vector3(3.05f, -0.85f, -0.16f), HardColor, AttractionDifficulty.Hard);
+            Label(card.transform, "Title", new Vector3(0f, 0.95f, -0.22f), new Vector2(4.2f, 1.05f), "Entrar");
+            Button(card.transform);
             Bridge(modelTop, cardY);
         }
 
@@ -86,22 +81,22 @@ namespace Fairground.View
             var board = GameObject.CreatePrimitive(PrimitiveType.Cube);
             board.name = "Board";
             board.transform.SetParent(card, false);
-            board.transform.localScale = new Vector3(9.2f, 4.3f, 0.08f);
+            board.transform.localScale = new Vector3(4.4f, 3.4f, 0.08f);
             PrimitiveMaterialApplier.Apply(board, BoardColor);
         }
 
-        void Button(Transform card, string name, string caption, Vector3 localPosition, Color color, AttractionDifficulty difficulty)
+        void Button(Transform card)
         {
             var button = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            button.name = name;
+            button.name = "Enter";
             button.transform.SetParent(card, false);
-            button.transform.localPosition = localPosition;
-            button.transform.localScale = new Vector3(2.7f, 1.55f, 0.2f);
-            PrimitiveMaterialApplier.Apply(button, color);
-            var pick = button.AddComponent<DifficultyButton>();
-            pick.Difficulty = difficulty;
-            _choices.Add(new Choice(button.transform, button.transform.localScale, difficulty));
-            Label(card, name + "Label", localPosition + new Vector3(0f, 0f, -0.22f), new Vector2(2.5f, 1.2f), caption);
+            button.transform.localPosition = new Vector3(0f, -0.55f, -0.16f);
+            button.transform.localScale = new Vector3(2.8f, 1.35f, 0.2f);
+            PrimitiveMaterialApplier.Apply(button, EnterColor);
+            button.AddComponent<EntryButton>();
+            _button = button.transform;
+            _buttonScale = _button.localScale;
+            Label(card, "EnterLabel", _button.localPosition + new Vector3(0f, 0f, -0.22f), new Vector2(2.5f, 1.1f), "Entrar");
         }
 
         void Label(Transform parent, string name, Vector3 localPosition, Vector2 size, string value)
@@ -137,29 +132,12 @@ namespace Fairground.View
             box.center = new Vector3(0f, modelTop + height * 0.5f, 0f);
             box.size = new Vector3(0.85f, height, 0.85f);
         }
-
-        sealed class Choice
-        {
-            public Choice(Transform root, Vector3 restScale, AttractionDifficulty difficulty)
-            {
-                Root = root;
-                RestScale = restScale;
-                Difficulty = difficulty;
-            }
-
-            public Transform Root { get; }
-
-            public Vector3 RestScale { get; }
-
-            public AttractionDifficulty Difficulty { get; }
-        }
     }
 
     /// <summary>
-    /// Collider marker for one difficulty button. The parcel that owns it is the attraction.
+    /// Collider marker for the entry button. The parcel that owns it is the attraction.
     /// </summary>
-    sealed class DifficultyButton : MonoBehaviour
+    sealed class EntryButton : MonoBehaviour
     {
-        public AttractionDifficulty Difficulty;
     }
 }

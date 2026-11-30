@@ -63,6 +63,22 @@ namespace Fairground.Tests.EditMode.Fairground
         }
 
         [Test]
+        public void SetDifficulty_FlipsBetweenEasyAndHard()
+        {
+            var session = new FairgroundVisitState();
+            session.Remember(Plane("floor"), AttractionId.BalloonThrow, AttractionDifficulty.Easy);
+
+            session.SetDifficulty(AttractionDifficulty.Hard);
+            Assert.AreEqual(AttractionDifficulty.Hard, session.PendingDifficulty);
+
+            session.SetDifficulty(AttractionDifficulty.Easy);
+            Assert.AreEqual(AttractionDifficulty.Easy, session.PendingDifficulty);
+
+            session.SetDifficulty(AttractionDifficulty.Medium);
+            Assert.AreEqual(AttractionDifficulty.Easy, session.PendingDifficulty);
+        }
+
+        [Test]
         public void Clear_DropsFloorAndAttraction()
         {
             var session = new FairgroundVisitState();

@@ -8,7 +8,7 @@ namespace Fairground.View
 {
     /// <summary>
     /// Keeps parcels on the confirmed flat surface. The wheel loads when aimed.
-    /// The other attractions load once the user picks a difficulty on the card.
+    /// The other attractions load once the user confirms Entrar. They start on easy.
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(50)]
@@ -67,13 +67,16 @@ namespace Fairground.View
         void HandleEnter()
         {
             AttractionId aimed = AttractionId.None;
-            AttractionDifficulty difficulty = AttractionDifficulty.None;
-            bool hit = TryAimedParcel(out aimed, out difficulty);
-            if (!ParcelEntry.TryChoose(_locked.HasValue && hit, aimed, difficulty, out AttractionId chosen))
+            bool confirmed = false;
+            bool hit = TryAimedParcel(out aimed, out confirmed);
+            if (!ParcelEntry.TryChoose(_locked.HasValue && hit, aimed, confirmed, out AttractionId chosen))
                 return;
 
             var visit = EnsureVisit();
-            visit.Remember(_locked.Value, chosen, difficulty);
+            AttractionDifficulty mode = chosen == AttractionId.FerrisWheel
+                ? AttractionDifficulty.None
+                : AttractionDifficulty.Easy;
+            visit.Remember(_locked.Value, chosen, mode);
             FairgroundVisit.Deliver(visit);
             AttractionExit.Enter(AttractionScenes.GetSceneName(chosen));
         }
@@ -93,13 +96,13 @@ namespace Fairground.View
             _parcels.Release();
         }
 
-        bool TryAimedParcel(out AttractionId attractionId, out AttractionDifficulty difficulty)
+        bool TryAimedParcel(out AttractionId attractionId, out bool confirmed)
         {
             attractionId = AttractionId.None;
-            difficulty = AttractionDifficulty.None;
+            confirmed = false;
             return planeSelection != null
                 && planeSelection.TryGetAim(out var ray)
-                && _parcels.TryPick(ray, out attractionId, out difficulty);
+                && _parcels.TryPick(ray, out attractionId, out confirmed);
         }
 
         FairgroundVisitState EnsureVisit()

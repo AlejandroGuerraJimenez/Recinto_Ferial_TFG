@@ -9,31 +9,31 @@ namespace Fairground.Tests.EditMode.Fairground
         [Test]
         public void Miss_DoesNotChooseAnAttraction()
         {
-            Assert.IsFalse(ParcelEntry.TryChoose(false, AttractionId.BalloonThrow, AttractionDifficulty.Easy, out AttractionId missed));
+            Assert.IsFalse(ParcelEntry.TryChoose(false, AttractionId.BalloonThrow, true, out AttractionId missed));
             Assert.AreEqual(AttractionId.None, missed);
 
-            Assert.IsFalse(ParcelEntry.TryChoose(true, AttractionId.None, AttractionDifficulty.Easy, out AttractionId empty));
+            Assert.IsFalse(ParcelEntry.TryChoose(true, AttractionId.None, true, out AttractionId empty));
             Assert.AreEqual(AttractionId.None, empty);
         }
 
         [Test]
-        public void ModelWithoutDifficulty_DoesNotEnter()
+        public void ModelWithoutConfirm_DoesNotEnter()
         {
-            Assert.IsFalse(ParcelEntry.TryChoose(true, AttractionId.DuckFishing, AttractionDifficulty.None, out AttractionId bare));
+            Assert.IsFalse(ParcelEntry.TryChoose(true, AttractionId.DuckFishing, false, out AttractionId bare));
             Assert.AreEqual(AttractionId.None, bare);
         }
 
         [Test]
-        public void FerrisWheel_EntersWithoutADifficulty()
+        public void FerrisWheel_EntersWithoutAConfirm()
         {
-            Assert.IsTrue(ParcelEntry.TryChoose(true, AttractionId.FerrisWheel, AttractionDifficulty.None, out AttractionId chosen));
+            Assert.IsTrue(ParcelEntry.TryChoose(true, AttractionId.FerrisWheel, false, out AttractionId chosen));
             Assert.AreEqual(AttractionId.FerrisWheel, chosen);
         }
 
         [Test]
-        public void Hit_ChoosesTheAimedParcel()
+        public void Confirm_ChoosesTheAimedParcel()
         {
-            Assert.IsTrue(ParcelEntry.TryChoose(true, AttractionId.DuckFishing, AttractionDifficulty.Hard, out AttractionId chosen));
+            Assert.IsTrue(ParcelEntry.TryChoose(true, AttractionId.DuckFishing, true, out AttractionId chosen));
             Assert.AreEqual(AttractionId.DuckFishing, chosen);
         }
     }

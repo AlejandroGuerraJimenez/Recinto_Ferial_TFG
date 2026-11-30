@@ -4,8 +4,8 @@ namespace Fairground.ViewModel
 {
     /// <summary>
     /// Whether a locked floor and an aimed parcel are enough to enter.
-    /// The wheel has no difficulty card, so aiming it is enough.
-    /// Every other parcel stays closed until the pointer is on a difficulty button.
+    /// The wheel has no entry card, so aiming it is enough.
+    /// Every other parcel stays closed until the pointer is on Entrar.
     /// A miss does not choose a fallback attraction.
     /// </summary>
     public static class ParcelEntry
@@ -13,7 +13,7 @@ namespace Fairground.ViewModel
         public static bool TryChoose(
             bool planeLockedAndHit,
             AttractionId aimed,
-            AttractionDifficulty difficulty,
+            bool confirmed,
             out AttractionId chosen)
         {
             if (!planeLockedAndHit || aimed == AttractionId.None)
@@ -22,7 +22,7 @@ namespace Fairground.ViewModel
                 return false;
             }
 
-            if (aimed != AttractionId.FerrisWheel && difficulty == AttractionDifficulty.None)
+            if (aimed != AttractionId.FerrisWheel && !confirmed)
             {
                 chosen = AttractionId.None;
                 return false;
