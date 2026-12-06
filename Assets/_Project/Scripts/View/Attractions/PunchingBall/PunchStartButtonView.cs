@@ -8,8 +8,8 @@ namespace Fairground.View.Attractions.PunchingBall
     /// </summary>
     public sealed class PunchStartButtonView : MonoBehaviour
     {
-        static readonly Color Idle = new Color(0.75f, 0.12f, 0.1f, 1f);
-        static readonly Color Armed = new Color(0.2f, 0.75f, 0.28f, 1f);
+        static readonly Color Idle = new Color(0.35f, 0.86f, 1f, 1f);
+        static readonly Color Armed = new Color(0.18f, 0.55f, 0.28f, 1f);
 
         [SerializeField] Renderer capRenderer;
 

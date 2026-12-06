@@ -103,6 +103,7 @@ namespace Fairground.View.Attractions
         public Color Sky = new Color(0.55f, 0.6f, 0.7f, 1f);
         public Vector3 HudPosition = new Vector3(0f, 2.1f, 3.2f);
         public string[] HudLines = Array.Empty<string>();
+        public BoothHudStyle HudStyle;
         public BoothLighting Lighting = new BoothLighting();
         public BoothPiece[] Pieces = Array.Empty<BoothPiece>();
     }

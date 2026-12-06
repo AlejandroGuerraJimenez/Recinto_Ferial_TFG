@@ -1,5 +1,4 @@
 using Fairground.Core.Attractions;
-using Fairground.View.Attractions.Rendering;
 using Fairground.ViewModel;
 using TMPro;
 using UnityEngine;
@@ -8,7 +7,7 @@ using UnityEngine.InputSystem;
 namespace Fairground.View.Attractions
 {
     /// <summary>
-    /// Mode sign on the right edge of the stage.
+    /// Mode panel on the right edge of the stage.
     /// Aiming it and pressing the trigger flips easy and hard.
     /// </summary>
     [DisallowMultipleComponent]
@@ -17,9 +16,6 @@ namespace Fairground.View.Attractions
         const float SignHeightMeters = 1.2f;
         const float EdgeInsetMeters = 0.55f;
         const float ReachMeters = 24f;
-
-        static readonly Color EasyColor = new Color(0.18f, 0.55f, 0.28f, 1f);
-        static readonly Color HardColor = new Color(0.62f, 0.18f, 0.18f, 1f);
 
         Transform _rig;
         Transform _sign;
@@ -73,6 +69,7 @@ namespace Fairground.View.Attractions
 
             bool aimed = LooksAt(camera, _sign);
             _sign.localScale = aimed ? _signScale * 1.08f : _signScale;
+            HudSignPanel.SetAimed(_sign, aimed);
             if (!aimed || ExitPrompt.IsOpen || _select == null || !_select.WasPressedThisFrame())
                 return;
 
@@ -170,19 +167,7 @@ namespace Fairground.View.Attractions
 
         void Build()
         {
-            var post = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            post.name = "Post";
-            post.transform.SetParent(transform, false);
-            post.transform.localPosition = new Vector3(0f, -0.6f, 0f);
-            post.transform.localScale = new Vector3(0.08f, 1.2f, 0.08f);
-            StripCollider(post);
-            PrimitiveMaterialApplier.Apply(post, new Color(0.28f, 0.2f, 0.14f, 1f));
-
-            var sign = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            sign.name = "Sign";
-            sign.transform.SetParent(transform, false);
-            sign.transform.localScale = new Vector3(0.72f, 0.36f, 0.06f);
-            _sign = sign.transform;
+            _sign = HudSignPanel.Create(transform, new Vector2(0.86f, 0.46f));
             _signScale = _sign.localScale;
 
             var label = new GameObject("Label");
@@ -201,10 +186,8 @@ namespace Fairground.View.Attractions
 
         void Paint()
         {
-            bool hard = _mode == AttractionDifficulty.Hard;
-            PrimitiveMaterialApplier.Apply(_sign.gameObject, hard ? HardColor : EasyColor);
             if (_label != null)
-                _label.text = hard ? "Difícil" : "Fácil";
+                _label.text = _mode == AttractionDifficulty.Hard ? "Difícil" : "Fácil";
         }
 
         static Camera Headset()
@@ -219,18 +202,6 @@ namespace Fairground.View.Attractions
                 return false;
 
             return hit.transform == sign || hit.transform.IsChildOf(sign);
-        }
-
-        static void StripCollider(GameObject target)
-        {
-            Collider collider = target.GetComponent<Collider>();
-            if (collider == null)
-                return;
-
-            if (Application.isPlaying)
-                Destroy(collider);
-            else
-                DestroyImmediate(collider);
         }
     }
 }

@@ -1,4 +1,3 @@
-using Fairground.View.Attractions.Rendering;
 using Fairground.ViewModel;
 using TMPro;
 using UnityEngine;
@@ -7,7 +6,7 @@ using UnityEngine.InputSystem;
 namespace Fairground.View.Attractions
 {
     /// <summary>
-    /// Exit sign on the rear edge of the stage, behind the spawn.
+    /// Exit panel on the rear edge of the stage, behind the spawn.
     /// Turning around and pressing the trigger (or clicking it) asks before leaving.
     /// </summary>
     [DisallowMultipleComponent]
@@ -66,6 +65,7 @@ namespace Fairground.View.Attractions
 
             bool aimed = LooksAt(camera, _sign);
             _sign.localScale = aimed ? _signScale * 1.08f : _signScale;
+            HudSignPanel.SetAimed(_sign, aimed);
             if (!aimed || ExitPrompt.IsOpen || _select == null || !_select.WasPressedThisFrame())
                 return;
 
@@ -154,20 +154,7 @@ namespace Fairground.View.Attractions
 
         void Build()
         {
-            var post = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            post.name = "Post";
-            post.transform.SetParent(transform, false);
-            post.transform.localPosition = new Vector3(0f, -0.6f, 0f);
-            post.transform.localScale = new Vector3(0.08f, 1.2f, 0.08f);
-            StripCollider(post);
-            PrimitiveMaterialApplier.Apply(post, new Color(0.28f, 0.2f, 0.14f, 1f));
-
-            var sign = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            sign.name = "Sign";
-            sign.transform.SetParent(transform, false);
-            sign.transform.localScale = new Vector3(0.62f, 0.32f, 0.06f);
-            PrimitiveMaterialApplier.Apply(sign, new Color(0.62f, 0.16f, 0.16f, 1f));
-            _sign = sign.transform;
+            _sign = HudSignPanel.Create(transform, new Vector2(0.78f, 0.42f));
             _signScale = _sign.localScale;
 
             var label = new GameObject("Label");
@@ -196,18 +183,6 @@ namespace Fairground.View.Attractions
                 return false;
 
             return hit.transform == sign || hit.transform.IsChildOf(sign);
-        }
-
-        static void StripCollider(GameObject target)
-        {
-            Collider collider = target.GetComponent<Collider>();
-            if (collider == null)
-                return;
-
-            if (Application.isPlaying)
-                Destroy(collider);
-            else
-                DestroyImmediate(collider);
         }
     }
 }

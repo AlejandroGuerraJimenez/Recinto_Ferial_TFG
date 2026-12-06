@@ -44,7 +44,7 @@ namespace Fairground.View.Attractions
 
             _shell.BuildXrRig(OnRigReady);
             BuildGameplay();
-            Hud = _hudFactory.Create(Layout.HudPosition, Layout.HudLines);
+            Hud = _hudFactory.Create(Layout.HudPosition, Layout.HudLines, Layout.HudStyle);
             Track(Hud != null ? Hud.transform : null);
         }
 

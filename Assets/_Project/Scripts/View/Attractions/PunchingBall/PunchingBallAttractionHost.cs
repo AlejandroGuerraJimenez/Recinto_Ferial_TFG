@@ -15,8 +15,11 @@ namespace Fairground.View.Attractions.PunchingBall
         [SerializeField] PunchStartButtonView startButton;
         [SerializeField] BoothHudView hud;
 
+        const float RetractDelaySeconds = 1.2f;
+
         PunchingBallViewModel _viewModel;
         AttractionMatchControls _controls;
+        PunchArmView _arm;
         bool _armed;
 
         public AttractionId AttractionId => AttractionId.PunchingBall;
@@ -38,6 +41,9 @@ namespace Fairground.View.Attractions.PunchingBall
             hud = BoothWiring.Require(hudView, "Punching ball", "a HUD");
             _viewModel = BoothWiring.Require(viewModel, "Punching ball", "a match");
             startButton.Pressed += OnStartPressed;
+            _arm = punchPad.GetComponentInParent<PunchArmView>();
+            if (_arm != null)
+                _arm.Extended += UpdatePadAvailability;
             OpenMatch();
         }
 
@@ -50,6 +56,8 @@ namespace Fairground.View.Attractions.PunchingBall
             Unsubscribe();
             if (startButton != null)
                 startButton.Pressed -= OnStartPressed;
+            if (_arm != null)
+                _arm.Extended -= UpdatePadAvailability;
             _controls?.Dispose();
             _controls = null;
         }
@@ -93,6 +101,8 @@ namespace Fairground.View.Attractions.PunchingBall
             if (!_viewModel.IsPlaying)
                 _armed = false;
             UpdatePadAvailability();
+            if (!_armed)
+                _arm?.Retract(RetractDelaySeconds);
         }
 
         void UpdatePadAvailability()
@@ -100,7 +110,9 @@ namespace Fairground.View.Attractions.PunchingBall
             if (punchPad == null || _viewModel == null)
                 return;
 
-            punchPad.SetAcceptingPunches(_armed && _viewModel.CanPunch);
+            // Punches only count once the arm is out in front.
+            bool armReady = _arm == null || _arm.IsExtended;
+            punchPad.SetAcceptingPunches(_armed && armReady && _viewModel.CanPunch);
             startButton?.SetArmed(_armed && _viewModel.IsPlaying);
         }
 
@@ -119,6 +131,7 @@ namespace Fairground.View.Attractions.PunchingBall
             }
 
             _armed = true;
+            _arm?.Deploy();
             UpdatePadAvailability();
         }
 
@@ -130,6 +143,7 @@ namespace Fairground.View.Attractions.PunchingBall
                 return;
 
             _armed = false;
+            _arm?.Retract();
             _viewModel.Restart();
             punchPad?.ResetVisual();
             powerMeter?.ResetMeter();

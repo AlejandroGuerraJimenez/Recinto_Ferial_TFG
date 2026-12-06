@@ -1,136 +1,137 @@
-using Fairground.View;
 using Fairground.View.Attractions.Rendering;
-using TMPro;
 using UnityEngine;
 
 namespace Fairground.View.Attractions.PunchingBall.Factories
 {
     /// <summary>
-    /// Carnival boxer: tall cabinet and a flat hood whose front is a semicircle. The bag hangs under that curve.
+    /// Punch machine. The cabinet mesh carries the body. The match lines sit on the screen; the pad and start cap stay here.
+    /// Colors match <c>HudSignPanel</c>: navy body, blue-violet glass, cyan frame.
     /// </summary>
     public sealed class PunchPadFactory
     {
         const string BagResource = "Models/Speedbag/Speedbag";
+        const string PadResource = "Models/PunchingBall/Pad";
+        const string MachineResource = "Models/PunchingBall/Machine";
+        const string ArmUpperResource = "Models/PunchingBall/ArmUpper";
+        const string ArmForeResource = "Models/PunchingBall/ArmFore";
+        const string ArmHeadResource = "Models/PunchingBall/ArmHead";
         const float BagWidth = 0.32f;
-        const float BodyWidth = 0.92f;
-        const float BodyHeight = 2.4f;
-        const float BodyDepth = 0.46f;
-        const float BodyY = 1.2f;
-        const float BodyZ = 0.18f;
-        const float HoodThickness = 0.26f;
-        const float NoseZ = -0.58f;
+        const float PadWidth = 0.44f;
 
-        static readonly Color Cabinet = new Color(0.78f, 0.07f, 0.09f, 1f);
+        // Top of the impact pad. Keep this in sync with build_machine.py HANG.
+        static readonly Vector3 HangPoint = new Vector3(0.08f, 1.74f, -1.10f);
+
+        static readonly Color Body = new Color(0.05f, 0.08f, 0.18f, 1f);
+        static readonly Color Plinth = new Color(0.03f, 0.045f, 0.09f, 1f);
+        static readonly Color ScreenFill = new Color(0.10f, 0.07f, 0.32f, 1f);
+        static readonly Color Frame = new Color(0.35f, 0.86f, 1f, 1f);
         static readonly Color Leather = new Color(0.72f, 0.08f, 0.06f, 1f);
         static readonly Color Hardware = new Color(0.08f, 0.07f, 0.07f, 1f);
-        static readonly Color ScreenBezel = new Color(0.06f, 0.06f, 0.07f, 1f);
-        static readonly Color ScreenGlass = new Color(0.02f, 0.04f, 0.03f, 1f);
-        static readonly Color ScoreDigits = new Color(1f, 0.78f, 0.15f, 1f);
-        static readonly Color Caption = new Color(1f, 0.95f, 0.82f, 1f);
-        static readonly Color StartIdle = new Color(0.75f, 0.12f, 0.1f, 1f);
-
-        static float FrontFace => BodyZ - BodyDepth * 0.5f;
 
         public PunchPadView Create()
         {
             var root = new GameObject("PunchMachine");
             root.transform.position = new Vector3(0f, 0f, 2.65f);
 
-            BuildCabinet(root.transform);
-            var screen = root.AddComponent<PunchScoreScreenView>();
-            BuildScoreScreen(root.transform, screen);
+            AttachMachine(root.transform);
             BuildStartButton(root.transform);
-            return HangBag(root.transform, new Vector3(0f, CabinetTop - 0.22f, NoseZ));
+            PunchPadView pad = HangBag(root.transform, HangPoint);
+            AttachArm(root, pad != null ? pad.transform : null);
+            return pad;
         }
 
-        static void BuildCabinet(Transform root)
+        static void AttachMachine(Transform root)
         {
-            Block(root, "Cabinet", PrimitiveType.Cube, new Vector3(0f, BodyY, BodyZ), new Vector3(BodyWidth, BodyHeight, BodyDepth), Cabinet);
-            BuildArm(root);
+            SpawnPart(root, MachineResource, "Machine", Vector3.zero);
         }
 
-        static float CabinetTop => BodyY + BodyHeight * 0.5f;
-
-        static float CabinetBack => BodyZ + BodyDepth * 0.5f;
-
-        static void BuildArm(Transform root)
+        /// <summary>Static cabinet and arm pieces share one paint pass. Returns null when the mesh is missing.</summary>
+        static Transform SpawnPart(Transform root, string resource, string name, Vector3 position)
         {
-            float centerY = CabinetTop + HoodThickness * 0.5f;
-            float boxFront = NoseZ + 0.04f;
-            float boxBack = CabinetBack;
-            float depth = boxBack - boxFront;
-            float centerZ = (boxBack + boxFront) * 0.5f;
-            Block(root, "Hood", PrimitiveType.Cube, new Vector3(0f, centerY, centerZ), new Vector3(BodyWidth, HoodThickness, depth), Cabinet);
-            Block(root, "HoodNose", PrimitiveType.Cylinder, new Vector3(0f, centerY, NoseZ), new Vector3(BodyWidth, HoodThickness * 0.5f, BodyWidth), Cabinet);
+            GameObject source = Resources.Load<GameObject>(resource);
+            if (source == null)
+            {
+                Debug.LogError(PunchingBallBoothLayout.LogTag + " Punch machine mesh missing: " + resource);
+                return null;
+            }
 
-            var peg = new Vector3(0f, CabinetTop - 0.05f, NoseZ);
-            Block(root, "Swivel", PrimitiveType.Cylinder, peg, new Vector3(0.07f, 0.04f, 0.07f), Hardware);
+            GameObject visual = Object.Instantiate(source, root, false);
+            visual.name = name;
+            visual.transform.localPosition = position;
+            visual.transform.localRotation = Quaternion.identity;
+            visual.transform.localScale = Vector3.one;
+            Collider[] colliders = visual.GetComponentsInChildren<Collider>();
+            for (int i = 0; i < colliders.Length; i++)
+                Object.Destroy(colliders[i]);
+
+            PaintMachine(visual);
+            return visual.transform;
+        }
+
+        /// <summary>
+        /// Arm pieces authored with their pivot at the joint, in the lowered pose (pad at <see cref="HangPoint"/>).
+        /// <see cref="PunchArmView"/> keeps the pad raised while idle and lowers it on START.
+        /// </summary>
+        static void AttachArm(GameObject root, Transform pad)
+        {
+            Transform upper = SpawnPart(root.transform, ArmUpperResource, "ArmUpper", PunchArmView.Shoulder);
+            Transform fore = SpawnPart(root.transform, ArmForeResource, "ArmFore", PunchArmView.ElbowRest);
+            Transform head = SpawnPart(root.transform, ArmHeadResource, "ArmHead", HangPoint);
+            if (upper == null || fore == null)
+                return;
+
+            root.AddComponent<PunchArmView>().Configure(upper, fore, head, pad);
+        }
+
+        static void PaintMachine(GameObject visual)
+        {
+            Renderer[] renderers = visual.GetComponentsInChildren<Renderer>();
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Material[] slots = renderers[i].sharedMaterials;
+                var painted = new Material[slots.Length];
+                for (int slot = 0; slot < slots.Length; slot++)
+                {
+                    string materialName = slots[slot] != null ? slots[slot].name : string.Empty;
+                    string name = materialName.ToLowerInvariant();
+                    if (name.Contains("screen"))
+                        painted[slot] = Finish(ScreenFill, 0.35f, 0f, 0.6f);
+                    else if (name.Contains("frame"))
+                        painted[slot] = Finish(Frame, 0.55f, 0f, 1.4f);
+                    else if (name.Contains("plinth"))
+                        painted[slot] = Finish(Plinth, 0.3f, 0.3f);
+                    else if (name.Contains("hardware"))
+                        painted[slot] = Finish(Hardware, 0.25f, 0.8f);
+                    else if (name.Contains("warn"))
+                        painted[slot] = Finish(new Color(0.93f, 0.74f, 0.12f, 1f), 0.35f, 0f, 0.35f);
+                    else
+                        painted[slot] = Finish(Body, 0.4f, 0.4f);
+                }
+
+                renderers[i].sharedMaterials = painted;
+            }
         }
 
         static void BuildStartButton(Transform root)
         {
-            float hoodTop = CabinetTop + HoodThickness;
-            Vector3 seat = new Vector3(0.18f, hoodTop + 0.03f, NoseZ - BodyWidth * 0.28f);
-            Block(root, "StartBase", PrimitiveType.Cylinder, seat + new Vector3(0f, -0.02f, 0f), new Vector3(0.2f, 0.012f, 0.2f), Hardware);
+            // On the front of the left pedestal, above the reader. Local -Y presses into the cabinet.
+            var seat = new Vector3(-0.38f, 0.68f, -0.84f);
+            var facing = Quaternion.Euler(-90f, 0f, 0f);
+            Block(root, "StartBase", PrimitiveType.Cylinder, seat + new Vector3(0f, 0f, 0.02f), new Vector3(0.18f, 0.008f, 0.18f), Plinth, facing);
 
             var button = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             button.name = "StartButton";
             button.transform.SetParent(root, false);
             button.transform.localPosition = seat;
-            button.transform.localScale = new Vector3(0.14f, 0.022f, 0.14f);
-            PrimitiveMaterialApplier.Apply(button, StartIdle);
+            button.transform.localRotation = facing;
+            button.transform.localScale = new Vector3(0.14f, 0.02f, 0.14f);
+            PrimitiveMaterialApplier.Apply(button, Frame);
             var collider = button.GetComponent<Collider>();
             if (collider != null)
                 collider.isTrigger = true;
 
             var view = button.AddComponent<PunchStartButtonView>();
             view.Assign(button.GetComponent<Renderer>());
-        }
-
-        static void BuildScoreScreen(Transform root, PunchScoreScreenView screen)
-        {
-            float bezelZ = FrontFace - 0.02f;
-            float textZ = FrontFace - 0.07f;
-            Label(root, "ScoreCaption", new Vector3(0f, 2.05f, textZ), new Vector2(0.8f, 0.32f), "SCORE", 0.45f);
-            TextMeshPro score = Digits(root, "Score", new Vector3(0f, 1.62f, bezelZ), new Vector2(0.58f, 0.36f), 1.7f);
-            Label(root, "TargetCaption", new Vector3(-0.22f, 1.31f, textZ), new Vector2(0.4f, 0.18f), "WIN", 0.24f);
-            Label(root, "BestCaption", new Vector3(0.22f, 1.31f, textZ), new Vector2(0.48f, 0.18f), "HIGH SCORE", 0.18f);
-            TextMeshPro target = Digits(root, "Target", new Vector3(-0.18f, 1.08f, bezelZ), new Vector2(0.3f, 0.18f), 0.55f);
-            TextMeshPro best = Digits(root, "Best", new Vector3(0.18f, 1.08f, bezelZ), new Vector2(0.3f, 0.18f), 0.55f);
-            screen.Assign(score, target, best);
-        }
-
-        static TextMeshPro Digits(Transform root, string name, Vector3 bezelCenter, Vector2 size, float maxFont)
-        {
-            Block(root, name + "Bezel", PrimitiveType.Cube, bezelCenter, new Vector3(size.x, size.y, 0.036f), ScreenBezel);
-            Block(root, name + "Glass", PrimitiveType.Cube, bezelCenter + new Vector3(0f, 0f, -0.018f), new Vector3(size.x - 0.05f, size.y - 0.05f, 0.012f), ScreenGlass);
-            return Label(root, name + "Digits", bezelCenter + new Vector3(0f, 0f, -0.034f), size - new Vector2(0.08f, 0.06f), "000", maxFont, ScoreDigits);
-        }
-
-        static void Label(Transform root, string name, Vector3 position, Vector2 size, string value, float maxFont)
-        {
-            Label(root, name, position, size, value, maxFont, Caption);
-        }
-
-        static TextMeshPro Label(Transform root, string name, Vector3 position, Vector2 size, string value, float maxFont, Color color)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(root, false);
-            go.transform.localPosition = position;
-            go.transform.localRotation = Quaternion.identity;
-            var text = go.AddComponent<TextMeshPro>();
-            text.font = TmpFontResolver.Font();
-            text.text = value;
-            text.alignment = TextAlignmentOptions.Center;
-            text.fontStyle = FontStyles.Bold;
-            text.color = color;
-            text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.overflowMode = TextOverflowModes.Overflow;
-            text.rectTransform.sizeDelta = size;
-            text.enableAutoSizing = true;
-            text.fontSizeMin = 0.04f;
-            text.fontSizeMax = maxFont;
-            return text;
         }
 
         static PunchPadView HangBag(Transform root, Vector3 hangPoint)
@@ -146,7 +147,8 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
             body.isKinematic = true;
             body.useGravity = false;
 
-            if (!TryAttachModel(bag.transform, capsule))
+            if (!TryAttachResource(bag.transform, capsule, PadResource, PadWidth, roundPad: true)
+                && !TryAttachModel(bag.transform, capsule))
                 AttachFallback(bag.transform, capsule);
 
             return bag.AddComponent<PunchPadView>();
@@ -154,7 +156,12 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
 
         static bool TryAttachModel(Transform bag, CapsuleCollider capsule)
         {
-            GameObject source = Resources.Load<GameObject>(BagResource);
+            return TryAttachResource(bag, capsule, BagResource, BagWidth, roundPad: false);
+        }
+
+        static bool TryAttachResource(Transform bag, CapsuleCollider capsule, string resource, float targetWidth, bool roundPad)
+        {
+            GameObject source = Resources.Load<GameObject>(resource);
             MeshFilter[] meshes = source != null ? source.GetComponentsInChildren<MeshFilter>() : null;
             if (meshes == null || meshes.Length == 0 || meshes[0].sharedMesh == null)
                 return false;
@@ -174,12 +181,25 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
             GameObject visual = Object.Instantiate(source, bag, false);
             visual.name = "Speedbag";
             visual.transform.localRotation = Quaternion.identity;
-            float scale = width > 0.001f ? BagWidth / width : 1f;
+            float scale = width > 0.001f ? targetWidth / width : 1f;
             visual.transform.localScale = new Vector3(scale, scale, scale);
             visual.transform.localPosition = new Vector3(0f, -bounds.max.y * scale, 0f);
             Paint(visual);
-            FitCollider(capsule, bounds, scale);
+            if (roundPad)
+                FitRoundPad(capsule, bounds, scale);
+            else
+                FitCollider(capsule, bounds, scale);
             return true;
+        }
+
+        static void FitRoundPad(CapsuleCollider capsule, Bounds bounds, float scale)
+        {
+            float radius = Mathf.Max(bounds.size.x, bounds.size.z) * scale * 0.46f;
+            capsule.direction = 1;
+            capsule.radius = radius;
+            capsule.height = radius * 2f;
+            // The orb sits below the hang, so centre the trigger on the mesh instead of one radius down.
+            capsule.center = new Vector3(0f, (bounds.center.y - bounds.max.y) * scale, 0f);
         }
 
         static void FitCollider(CapsuleCollider capsule, Bounds bounds, float scale)
@@ -220,15 +240,26 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
                 {
                     string materialName = slots[slot] != null ? slots[slot].name : string.Empty;
                     string name = (materialName + " " + renderers[i].gameObject.name).ToLowerInvariant();
-                    bool leather = name.Contains("leather") || (slots.Length > 1 && slot == 0 && !name.Contains("cap") && !name.Contains("swivel"));
-                    painted[slot] = Finish(leather ? Leather : Hardware, leather ? 0.45f : 0.2f);
+                    if (name.Contains("frame"))
+                        painted[slot] = Finish(Frame, 0.55f, 0f, 1.4f);
+                    else if (name.Contains("screen"))
+                        painted[slot] = Finish(ScreenFill, 0.35f, 0f, 0.6f);
+                    else if (name.Contains("plinth"))
+                        painted[slot] = Finish(Plinth, 0.3f, 0.3f);
+                    else if (name.Contains("hardware"))
+                        painted[slot] = Finish(Hardware, 0.25f, 0.8f);
+                    else
+                    {
+                        bool leather = name.Contains("leather") || (slots.Length > 1 && slot == 0 && !name.Contains("cap") && !name.Contains("swivel"));
+                        painted[slot] = Finish(leather ? Leather : Hardware, leather ? 0.45f : 0.2f);
+                    }
                 }
 
                 renderers[i].sharedMaterials = painted;
             }
         }
 
-        static Material Finish(Color color, float smoothness)
+        static Material Finish(Color color, float smoothness, float metallic = 0f, float emission = 0f)
         {
             Material shared = PrimitiveMaterialApplier.Shared(color);
             if (shared == null)
@@ -237,16 +268,31 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
             var material = new Material(shared);
             if (material.HasProperty("_Smoothness"))
                 material.SetFloat("_Smoothness", smoothness);
+            if (material.HasProperty("_Metallic"))
+                material.SetFloat("_Metallic", metallic);
+            if (emission > 0f && material.HasProperty("_EmissionColor"))
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", color * emission);
+            }
 
             return material;
         }
 
-        static GameObject Block(Transform parent, string name, PrimitiveType type, Vector3 position, Vector3 scale, Color color)
+        static GameObject Block(
+            Transform parent,
+            string name,
+            PrimitiveType type,
+            Vector3 position,
+            Vector3 scale,
+            Color color,
+            Quaternion rotation)
         {
             var block = GameObject.CreatePrimitive(type);
             block.name = name;
             block.transform.SetParent(parent, false);
             block.transform.localPosition = position;
+            block.transform.localRotation = rotation;
             block.transform.localScale = scale;
             PrimitiveMaterialApplier.Apply(block, color);
             var collider = block.GetComponent<Collider>();

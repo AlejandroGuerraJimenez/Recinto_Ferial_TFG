@@ -1,5 +1,6 @@
 using Fairground.View.Attractions.Rendering;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Fairground.View.Attractions
 {
@@ -21,8 +22,21 @@ namespace Fairground.View.Attractions
             if (assigned != null)
                 return assigned;
 
-            var existing = GameObject.Find(BoothPropFactory.EnvironmentRootName);
-            return existing != null ? existing.transform : null;
+            GameObject named = GameObject.Find(BoothPropFactory.EnvironmentRootName);
+            if (named != null)
+                return named.transform;
+
+            // Scene overrides still name the instance after the prefab
+            // (BalloonThrowBoothEnvironment, …) when their fileIDs do not match the asset.
+            // Reuse that instance. Building another one draws the stage twice.
+            GameObject[] roots = SceneManager.GetActiveScene().GetRootGameObjects();
+            for (int i = 0; i < roots.Length; i++)
+            {
+                if (roots[i].name.EndsWith("BoothEnvironment"))
+                    return roots[i].transform;
+            }
+
+            return null;
         }
 
         public static Camera ResolveCamera(GameObject xrOrigin)
