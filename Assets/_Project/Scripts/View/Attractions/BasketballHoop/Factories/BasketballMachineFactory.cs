@@ -16,6 +16,11 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
     {
         const string Folder = "Models/BasketballMachine/";
 
+        // Share of a thrown ball's speed kept after it hits each surface (see BallReboundDamper).
+        const float BackboardKeep = 0.5f;
+        const float BackWallKeep = 0.5f;
+        const float RimKeep = 0.8f;
+
         static readonly Color Body = new Color(0.05f, 0.08f, 0.18f, 1f);
         static readonly Color Gunmetal = new Color(0.17f, 0.19f, 0.23f, 1f);
         static readonly Color Plinth = new Color(0.03f, 0.045f, 0.09f, 1f);
@@ -31,6 +36,7 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
         static readonly Color RimMetal = new Color(1f, 0.36f, 0.04f, 1f);
 
         readonly List<Material> _trim = new List<Material>();
+        BasketNetView _net;
         Material _startMaterial;
 
         /// <summary>The live controls of the last machine built by <see cref="Create"/>: START cap, gate, LEDs.</summary>
@@ -41,6 +47,7 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
         {
             _trim.Clear();
             _startMaterial = null;
+            _net = null;
 
             var root = new GameObject("BasketballMachine");
             root.transform.position = BasketballHoopLayout.MachinePosition;
@@ -56,6 +63,9 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
             BallGateView gate = BuildGate(root.transform);
 
             BasketDetectorView detector = BuildDetector(rim);
+            if (_net != null)
+                _net.Attach(detector);
+
             var view = root.AddComponent<BasketballMachineView>();
             view.Configure(detector, startButton != null ? _startMaterial : null, _trim);
             view.Attach(button, gate);
@@ -64,7 +74,7 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
         }
 
         /// <summary>
-        /// The machine's balls: a stock of live, grabbable balls parked behind the gate, reused for the whole round.
+        /// The machine's balls: a stock of four live, grabbable balls parked behind the gate. They are not brought back during the round.
         /// The root is a world-space object of its own, so the machine can be rebuilt without touching it.
         /// </summary>
         public BallMagazineView CreateMagazine(ThrownPropView template, BallGateView gate, Transform machine)
@@ -132,10 +142,14 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
                 {
                     var collider = filters[i].gameObject.AddComponent<MeshCollider>();
                     collider.sharedMesh = filters[i].sharedMesh;
+                    filters[i].gameObject.AddComponent<BallReboundDamper>().Configure(RimKeep);
                 }
             }
 
-            Spawn(rim, "Net", "Net", Vector3.zero);
+            Transform net = Spawn(rim, "Net", "Net", Vector3.zero);
+            if (net != null && withCollider)
+                _net = net.gameObject.AddComponent<BasketNetView>();
+
             return rim;
         }
 
@@ -171,7 +185,7 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
             panel.center = BasketballHoopLayout.GateColliderCenter;
             panel.size = BasketballHoopLayout.GateColliderSize;
             var view = gate.gameObject.AddComponent<BallGateView>();
-            view.Configure(BasketballHoopLayout.GateTravel);
+            view.Configure(BasketballHoopLayout.GateOpenDegrees);
             return view;
         }
 
@@ -290,14 +304,14 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
             // Front of the cabinet is the console at z -3.08, the plinth sticks out 0.1 m further.
             Box(holder, "Plinth", new Vector3(0f, 0.07f, -1.24f), new Vector3(1.72f, 0.14f, 3.88f));
             Box(holder, "LowerBody", new Vector3(0f, 0.51f, -1.22f), new Vector3(1.52f, 0.74f, 3.72f));
-            Box(holder, "BackWall", new Vector3(0f, 1.62f, 0.54f), new Vector3(1.2f, 1.56f, 0.2f));
-            Box(holder, "Hood", new Vector3(0f, 2.70f, 0.13f), new Vector3(1.52f, 0.60f, 1.02f));
-            Box(holder, "Backboard", BasketballHoopLayout.BackboardLocalCenter, BasketballHoopLayout.BackboardLocalSize);
+            Soften(Box(holder, "BackWall", new Vector3(0f, 1.62f, 0.54f), new Vector3(1.2f, 1.56f, 0.2f)), BackWallKeep);
+            Soften(Box(holder, "Hood", new Vector3(0f, 2.70f, 0.13f), new Vector3(1.52f, 0.60f, 1.02f)), BackWallKeep);
+            Soften(Box(holder, "Backboard", BasketballHoopLayout.BackboardLocalCenter, BasketballHoopLayout.BackboardLocalSize), BackboardKeep);
 
             for (int side = -1; side <= 1; side += 2)
             {
                 string tag = side < 0 ? "Left" : "Right";
-                Box(holder, "Cheek" + tag, new Vector3(side * 0.68f, 1.64f, 0.17f), new Vector3(0.16f, 1.52f, 0.94f));
+                Soften(Box(holder, "Cheek" + tag, new Vector3(side * 0.68f, 1.64f, 0.17f), new Vector3(0.16f, 1.52f, 0.94f)), BackWallKeep);
                 CheekSlope(holder, "CheekSlope" + tag, side * 0.68f, new Vector2(-0.78f, 1.14f), new Vector2(-0.30f, 1.80f));
                 float mouth = BasketballHoopLayout.RampZ0;
                 CheekSlope(holder, "CheekRunout" + tag, side * 0.68f, new Vector2(mouth + 0.10f, 1.07f), new Vector2(-0.78f, 1.14f));
@@ -338,18 +352,25 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
             Box(parent, name, centre, new Vector3(width, thickness, length), rotation);
         }
 
-        static void Box(Transform parent, string name, Vector3 centre, Vector3 size)
+        static Transform Box(Transform parent, string name, Vector3 centre, Vector3 size)
         {
-            Box(parent, name, centre, size, Quaternion.identity);
+            return Box(parent, name, centre, size, Quaternion.identity);
         }
 
-        static void Box(Transform parent, string name, Vector3 centre, Vector3 size, Quaternion rotation)
+        static Transform Box(Transform parent, string name, Vector3 centre, Vector3 size, Quaternion rotation)
         {
             var node = new GameObject(name).transform;
             node.SetParent(parent, false);
             node.localPosition = centre;
             node.localRotation = rotation;
             node.gameObject.AddComponent<BoxCollider>().size = size;
+            return node;
+        }
+
+        /// <summary>Makes a thrown ball keep only part of its speed when it hits this surface, so rebounds stay in the machine.</summary>
+        static void Soften(Transform surface, float keepSpeed)
+        {
+            surface.gameObject.AddComponent<BallReboundDamper>().Configure(keepSpeed);
         }
 
         /// <summary>Scoring zone: just inside the ring, a hand above and below its plane.</summary>

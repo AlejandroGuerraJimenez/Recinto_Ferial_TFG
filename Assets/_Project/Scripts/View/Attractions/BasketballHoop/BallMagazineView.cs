@@ -6,15 +6,16 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 namespace Fairground.View.Attractions.BasketballHoop
 {
     /// <summary>
-    /// The machine's fixed stock of balls. They wait on the ramp behind the closed gate; when a round starts
-    /// and the gate has sunk they roll down to the stop bar, where the player picks them up. A thrown ball
-    /// that is done comes back onto the top of the ramp and rolls down again, so the same few balls are
-    /// reused for the whole round.
+    /// The machine's four balls. They wait on the ramp behind the closed gate; when a round starts and the gate has
+    /// swung up they roll down to the stop bar, where the player picks them up. Nothing brings a ball back during
+    /// the round: a ball that is thrown, or that falls off the ramp, stays wherever it ends up, and the player is
+    /// left with the balls that remain. The next round puts all four behind the gate again.
     /// </summary>
     public sealed class BallMagazineView : MonoBehaviour, IBallSource
     {
-        const float RefillDelaySeconds = 0.6f;
-        const float ReleaseGateAmount = 0.8f;
+        /// <summary>The gate is practically flat: the balls may roll beneath it.</summary>
+        const float ReleaseGateAmount = 0.9f;
+
         const float LostBelowWorldY = 0.3f;
 
         sealed class Entry
@@ -23,8 +24,9 @@ namespace Fairground.View.Attractions.BasketballHoop
             public XRGrabInteractable Grab;
             public Rigidbody Body;
             public Vector3 StockLocal;
-            public int Lane;
-            public float RefillAt = -1f;
+
+            /// <summary>Thrown or fallen: the ball stays where it is and is no longer offered.</summary>
+            public bool Spent;
         }
 
         readonly List<Entry> _entries = new List<Entry>();
@@ -36,6 +38,22 @@ namespace Fairground.View.Attractions.BasketballHoop
         public event Action<IThrownProp> BallSpawned;
 
         public int Count => _entries.Count;
+
+        /// <summary>Balls still in play: not thrown yet and not fallen off the ramp.</summary>
+        public int Remaining
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 0; i < _entries.Count; i++)
+                {
+                    if (!_entries[i].Spent)
+                        count++;
+                }
+
+                return count;
+            }
+        }
 
         /// <summary>The unthrown ball nearest the stop bar. Null while the round is not running.</summary>
         public ThrownPropView CurrentBall
@@ -49,8 +67,9 @@ namespace Fairground.View.Attractions.BasketballHoop
                 float bestZ = float.MaxValue;
                 for (int i = 0; i < _entries.Count; i++)
                 {
-                    ThrownPropView ball = _entries[i].Ball;
-                    if (ball == null || !ball.gameObject.activeSelf || ball.IsThrown)
+                    Entry entry = _entries[i];
+                    ThrownPropView ball = entry.Ball;
+                    if (entry.Spent || ball == null || !ball.gameObject.activeSelf || ball.IsThrown)
                         continue;
 
                     float z = ball.transform.position.z;
@@ -82,9 +101,9 @@ namespace Fairground.View.Attractions.BasketballHoop
                     Grab = ball.GetComponent<XRGrabInteractable>(),
                     Body = ball.GetComponent<Rigidbody>(),
                     StockLocal = spots[i],
-                    Lane = i,
                 };
 
+                // A resolved throw does not send the ball anywhere: it just stops counting.
                 ball.UsePool(_ => OnBallDone(entry));
                 _entries.Add(entry);
                 Park(entry);
@@ -100,11 +119,12 @@ namespace Fairground.View.Attractions.BasketballHoop
             _released = false;
             if (!enabled)
             {
+                // The round is over: whatever is left stays where it lies, but can no longer be picked up.
                 for (int i = 0; i < _entries.Count; i++)
                 {
                     Entry entry = _entries[i];
-                    if (entry.Ball != null && !entry.Ball.IsThrown)
-                        Park(entry);
+                    if (entry.Ball != null && !entry.Ball.IsThrown && entry.Grab != null)
+                        entry.Grab.enabled = false;
                 }
 
                 return;
@@ -129,7 +149,7 @@ namespace Fairground.View.Attractions.BasketballHoop
             ball.Launch(velocity);
         }
 
-        /// <summary>Puts every ball back behind the gate and stops offering them.</summary>
+        /// <summary>Puts every ball back behind the gate and stops offering them. Called when a round (re)starts.</summary>
         public void Reset()
         {
             _enabled = false;
@@ -148,28 +168,19 @@ namespace Fairground.View.Attractions.BasketballHoop
 
             for (int i = 0; i < _entries.Count; i++)
             {
-                Entry entry = _entries[i];
-                if (entry.RefillAt > 0f)
-                {
-                    if (Time.time >= entry.RefillAt)
-                        Refill(entry);
-
-                    continue;
-                }
-
-                if (IsLost(entry))
-                    OnBallDone(entry);
+                if (IsLost(_entries[i]))
+                    OnBallDone(_entries[i]);
             }
         }
 
-        /// <summary>The gate is down: the stock rolls toward the player.</summary>
+        /// <summary>The gate is up: the stock rolls toward the player.</summary>
         void Release()
         {
             _released = true;
             for (int i = 0; i < _entries.Count; i++)
             {
                 Entry entry = _entries[i];
-                if (entry.Ball == null || entry.Ball.IsThrown || entry.RefillAt > 0f)
+                if (entry.Ball == null || entry.Ball.IsThrown || entry.Spent)
                     continue;
 
                 entry.Body.isKinematic = false;
@@ -179,47 +190,25 @@ namespace Fairground.View.Attractions.BasketballHoop
             }
         }
 
-        /// <summary>A ball resolved (or fell off the ramp): after a moment it returns to the top of the ramp.</summary>
+        /// <summary>The ball was thrown and resolved, or fell off the ramp: it stays put and leaves the stock.</summary>
         void OnBallDone(Entry entry)
         {
-            if (entry.Ball == null)
-                return;
-
-            if (!_enabled)
-            {
-                Park(entry);
-                return;
-            }
-
-            entry.Ball.gameObject.SetActive(false);
-            entry.RefillAt = Time.time + RefillDelaySeconds;
-        }
-
-        void Refill(Entry entry)
-        {
-            entry.RefillAt = -1f;
-            Vector3 position = _machine.TransformPoint(BasketballHoopLayout.BallRefillLocal(entry.Lane));
-            Rearm(entry, position);
-            Announce(entry);
+            // A resolved ball keeps calling back every frame (its despawn time has passed): only the first one counts.
+            entry.Spent = true;
         }
 
         void Park(Entry entry)
         {
-            entry.RefillAt = -1f;
-            Rearm(entry, _machine.TransformPoint(entry.StockLocal));
-
-            // Frozen and out of reach until the gate is down.
-            entry.Body.isKinematic = true;
-            if (entry.Grab != null)
-                entry.Grab.enabled = false;
-        }
-
-        void Rearm(Entry entry, Vector3 position)
-        {
-            entry.Ball.Rearm(position, Quaternion.identity);
+            entry.Spent = false;
+            entry.Ball.Rearm(_machine.TransformPoint(entry.StockLocal), Quaternion.identity);
             var ball = entry.Ball as BasketballBallView;
             if (ball != null)
                 ball.ResetShot();
+
+            // Frozen and out of reach until the gate is up.
+            entry.Body.isKinematic = true;
+            if (entry.Grab != null)
+                entry.Grab.enabled = false;
         }
 
         void Announce(Entry entry)
@@ -232,6 +221,7 @@ namespace Fairground.View.Attractions.BasketballHoop
         {
             ThrownPropView ball = entry.Ball;
             return ball != null
+                   && !entry.Spent
                    && ball.gameObject.activeSelf
                    && !ball.IsThrown
                    && !entry.Body.isKinematic

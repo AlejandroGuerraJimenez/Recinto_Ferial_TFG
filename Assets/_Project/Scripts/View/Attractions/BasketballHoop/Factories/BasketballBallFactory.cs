@@ -79,10 +79,12 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
         {
             var material = new PhysicsMaterial("Basketball")
             {
-                bounciness = 0.55f,
+                // Average, not Maximum: the machine's ramp and the ground have no bounce of their own, so a ball
+                // that drops out of the net settles on the ramp instead of hopping over the rails.
+                bounciness = 0.5f,
                 dynamicFriction = 0.45f,
                 staticFriction = 0.45f,
-                bounceCombine = PhysicsMaterialCombine.Maximum,
+                bounceCombine = PhysicsMaterialCombine.Average,
                 frictionCombine = PhysicsMaterialCombine.Average,
             };
             collider.material = material;

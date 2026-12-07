@@ -14,9 +14,15 @@ namespace Fairground.View.Attractions.BasketballHoop
 
         public event Action<BasketballBallView> Scored;
 
+        /// <summary>Any thrown ball reaching the mouth of the ring, scoring or not. Drives the net's shake.</summary>
+        public event Action<BasketballBallView> BallEntered;
+
         void OnTriggerEnter(Collider other)
         {
             var ball = other.GetComponentInParent<BasketballBallView>();
+            if (ball != null && ball.IsThrown)
+                BallEntered?.Invoke(ball);
+
             if (!IsDownwardEntry(ball))
                 return;
 

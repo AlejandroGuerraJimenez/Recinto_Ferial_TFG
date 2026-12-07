@@ -34,7 +34,8 @@ namespace Fairground.View.Attractions.BasketballHoop
         public const float RampSlope = 0.13f;
         public const float RampBallRadius = 0.105f;
 
-        static readonly float[] RampRows = { -1.83f, -1.60f, -1.37f, -1.14f };
+        /// <summary>Two rows of two: the machine only has four balls.</summary>
+        static readonly float[] RampRows = { -1.83f, -1.60f };
         static readonly float[] RampLanes = { -0.15f, 0.15f };
 
         public static float RampHeight(float z) => RampY0 + RampSlope * (z - RampZ0);
@@ -54,30 +55,25 @@ namespace Fairground.View.Attractions.BasketballHoop
             return spots;
         }
 
-        /// <summary>Mesh gate across the ramp. The stock balls wait behind it until START sinks it into the ramp.</summary>
+        /// <summary>
+        /// Mesh gate across the ramp. The stock balls wait behind it (toward +Z) until START swings it up.
+        /// The panel hangs from a hinge along X at its top edge; opening turns it a quarter turn toward the
+        /// player until it lies flat on the two rest pads on top of the rails.
+        /// </summary>
         public const float GateZ = -2.00f;
 
-        /// <summary>How far the gate drops into its slot when it opens.</summary>
-        public const float GateTravel = 0.34f;
+        /// <summary>Panel height, ramp surface to hinge. Also how high the rest pads lift the open panel.</summary>
+        public const float GateHeight = 0.26f;
 
-        public static readonly Vector3 GateLocal = new Vector3(0f, RampHeight(GateZ), GateZ);
+        /// <summary>How far the gate turns when it opens, degrees about +X (the lower edge swings toward -Z, then up).</summary>
+        public const float GateOpenDegrees = 90f;
 
-        /// <summary>Gate panel size (x, y, z) and its centre above the pivot, for the collider.</summary>
-        public static readonly Vector3 GateColliderSize = new Vector3(0.68f, 0.34f, 0.05f);
-        public static readonly Vector3 GateColliderCenter = new Vector3(0f, 0.14f, 0f);
+        /// <summary>Hinge line: the mesh pivot, on the top edge of the panel.</summary>
+        public static readonly Vector3 GateLocal = new Vector3(0f, RampHeight(GateZ) + GateHeight, GateZ);
 
-        /// <summary>
-        /// Where a ball comes back onto the ramp after a throw: well behind the queue, on one of the two lanes.
-        /// It rolls down to the stop bar by itself.
-        /// </summary>
-        public const float RefillZ = -0.95f;
-
-        public static Vector3 BallRefillLocal(int lane)
-        {
-            float lift = RampBallRadius * Mathf.Sqrt(1f + RampSlope * RampSlope);
-            float x = RampLanes[Mathf.Abs(lane) % RampLanes.Length];
-            return new Vector3(x, RampHeight(RefillZ) + lift + 0.02f, RefillZ);
-        }
+        /// <summary>Gate panel size (x, y, z) and its centre relative to the hinge, for the collider.</summary>
+        public static readonly Vector3 GateColliderSize = new Vector3(0.68f, GateHeight, 0.05f);
+        public static readonly Vector3 GateColliderCenter = new Vector3(0f, -GateHeight * 0.5f, -0.015f);
         /// <summary>Centre of the scoreboard glass, a hair in front of it (glass face is at machine z = -0.30).</summary>
         public static readonly Vector3 HudPosition = new Vector3(0f, 2.67f, 3.12f);
     }

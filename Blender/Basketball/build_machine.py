@@ -12,8 +12,9 @@ Separate FBXs, so the moving and scripted pieces stay apart:
   Net          the net. Same pivot as the rim, no collider
   StartButton  the START cap. Pivot = where it seats on the console, press along local -Y
   BallStop     ball-stop bar at the foot of the ramp. Pivot = bar centre
-  Gate         steel mesh panel across the ramp. Pivot = ramp surface under the panel; Unity sinks it
-               into the ramp slot (local -Y) when START is pressed
+  Gate         steel mesh panel across the ramp. Pivot = its hinge, on the panel's top edge; Unity turns it
+               a quarter turn about local X when START is pressed, so it lies flat on the two rest pads
+               (part of Machine) on top of the rails
   RampBall     one metal ball, centre at the origin. Unity places the copies on the ramp
 
 Materials are repainted in Unity by lowercase name:
@@ -94,8 +95,9 @@ BALL_LANES = (-0.15, 0.15)
 
 STOP_Z = -0.665 + FZ + RAMP_TRIM
 GATE_Z = -2.00                  # mesh gate across the ramp; the balls wait behind it until START
-GATE_PIVOT = (0.0, ramp_y(GATE_Z), GATE_Z)
-BALL_ROWS = tuple(GATE_Z + 0.17 + 0.23 * i for i in range(4))
+GATE_H = 0.26                   # panel height, ramp surface to hinge (BasketballHoopLayout.GateHeight)
+GATE_PIVOT = (0.0, ramp_y(GATE_Z) + GATE_H, GATE_Z)
+BALL_ROWS = tuple(GATE_Z + 0.17 + 0.23 * i for i in range(2))   # the machine has four balls
 STOP_PIVOT = (0.0, ramp_y(STOP_Z) + 0.055, STOP_Z)
 
 CONSOLE_Y = 0.88
@@ -837,22 +839,31 @@ def build(m):
         stop.append(box_span("StopArm" + tag, x0, x1, ramp_y(pz) - 0.01, py + 0.03, pz - 0.022, pz + 0.022, gun))
     stop.append(box_span("StopSolenoid", 0.42, 0.52, ramp_y(pz) - 0.02, ramp_y(pz) + 0.09, pz - 0.05, pz + 0.05, hw))
 
-    # ---- ball gate: slot in the ramp plus the mesh panel that sinks into it
+    # ---- ball gate: a mesh panel hinged along its top edge. Opening turns it a quarter turn toward the player
+    # until it lies flat on two rest pads on top of the rails; the mesh pivot is the hinge line.
     gz = GATE_Z
-    gy = ramp_y(gz)
-    slot = [(gz - 0.035, ramp_y(gz - 0.035)), (gz - 0.035, ramp_y(gz - 0.035) + 0.005),
-            (gz + 0.035, ramp_y(gz + 0.035) + 0.005), (gz + 0.035, ramp_y(gz + 0.035))]
-    P(prism_yz("GateSlot", slot, -0.34, 0.34, plinth))
-    gate.append(box_span("GateBottom", -0.335, 0.335, gy - 0.02, gy + 0.012, gz - 0.015, gz + 0.015, hw))
-    gate.append(box_span("GateTop", -0.335, 0.335, gy + 0.272, gy + 0.30, gz - 0.015, gz + 0.015, hw))
+    hy = ramp_y(gz) + GATE_H
+    zb, zf = gz - 0.03, gz              # panel thickness; the front face is zb
+    zm = gz - 0.015
+    gate.append(box_span("GateTop", -0.41, 0.41, hy - 0.03, hy, zb, zf, hw))
+    gate.append(box_span("GateBottom", -0.40, 0.40, hy - GATE_H, hy - GATE_H + 0.03, zb, zf, hw))
     for sign, tag in ((-1, "L"), (1, "R")):
-        gate.append(box_span("GatePost" + tag, sign * 0.305, sign * 0.335, gy - 0.02, gy + 0.30, gz - 0.015, gz + 0.015, hw))
-    gate.append(box_span("GateStripe", -0.30, 0.30, gy + 0.278, gy + 0.294, gz - 0.019, gz - 0.015, warn))
+        px0, px1 = sorted((sign * 0.31, sign * 0.40))
+        gate.append(box_span("GatePost" + tag, px0, px1, hy - GATE_H, hy, zb, zf, hw))
+    gate.append(box_span("GateStripe", -0.30, 0.30, hy - GATE_H + 0.007, hy - GATE_H + 0.023, zb - 0.004, zb, warn))
     for index in range(-5, 6):
         x = index * 0.055
-        gate.append(tube("GateWireV%d" % (index + 5), (x, gy + 0.012, gz + 0.004), (x, gy + 0.272, gz + 0.004), 0.0045, m["mesh"], sides=6))
-    for index, y in enumerate((0.067, 0.122, 0.177, 0.232)):
-        gate.append(tube("GateWireH%d" % index, (-0.305, gy + y, gz - 0.004), (0.305, gy + y, gz - 0.004), 0.0045, m["mesh"], sides=6))
+        gate.append(tube("GateWireV%d" % (index + 5), (x, hy - GATE_H + 0.03, zm + 0.004), (x, hy - 0.03, zm + 0.004), 0.0045, m["mesh"], sides=6))
+    for index in range(1, 4):
+        y = hy - GATE_H + 0.03 + 0.05 * index
+        gate.append(tube("GateWireH%d" % index, (-0.31, y, zm - 0.004), (0.31, y, zm - 0.004), 0.0045, m["mesh"], sides=6))
+
+    # rest pads: raise the rails under the open panel so it lies flat on them, above the balls
+    pad_z0, pad_z1 = gz - GATE_H - 0.04, gz + 0.03
+    pad_low = ramp_y(pad_z0) + rail_h - 0.01
+    for sign, tag in ((-1, "L"), (1, "R")):
+        x0, x1 = sorted((sign * 0.34, sign * 0.42))
+        P(box_span("GatePad" + tag, x0, x1, pad_low, hy, pad_z0, pad_z1, gun))
 
     # ---- rim: ring, bracket, under-glow
     ring = torus("RimRing", RIM, (0.0, 1.0, 0.0), RIM_MAJOR, RIM_TUBE, RIM_TUBE, m["rim"], 40, 10)

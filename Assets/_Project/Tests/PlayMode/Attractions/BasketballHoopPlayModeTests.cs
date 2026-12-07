@@ -14,7 +14,7 @@ namespace Fairground.Tests.PlayMode.Attractions
 {
     public sealed class BasketballHoopPlayModeTests
     {
-        /// <summary>Scene loaded: the machine waits. START opens the gate, offers a ball and begins the round.</summary>
+        /// <summary>Scene loaded: the machine waits. START swings the gate up, offers a ball and begins the round.</summary>
         static IEnumerator StartRound(BasketballHoopAttractionHost controller)
         {
             yield return AttractionSceneTestHelper.WaitUntil(
@@ -45,6 +45,7 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.AreEqual(MatchPhase.NotStarted, vm.Phase);
             Assert.IsFalse(vm.CanThrow);
             Assert.IsNull(spawner.CurrentBall);
+            Assert.AreEqual(4, spawner.Count);
             Assert.AreEqual(BasketballHoopLayout.RampBallLocals().Length, spawner.Count);
             Assert.IsFalse(gate.IsOpen);
 
@@ -54,6 +55,31 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.AreEqual(MatchPhase.Playing, vm.Phase);
             Assert.IsTrue(gate.IsOpen);
             Assert.IsNotNull(spawner.CurrentBall);
+        }
+
+        [UnityTest]
+        public IEnumerator BasketballHoopScene_ThrownBallsAreNotBroughtBack()
+        {
+            yield return AttractionSceneTestHelper.LoadAttractionScene(AttractionCatalog.BasketballHoop.SceneName);
+
+            var controller = AttractionSceneTestHelper.Require<BasketballHoopAttractionHost>();
+            yield return StartRound(controller);
+
+            var spawner = AttractionSceneTestHelper.Require<BallMagazineView>();
+            for (int i = 0; i < spawner.Count; i++)
+            {
+                yield return AttractionSceneTestHelper.WaitUntil(
+                    () => spawner.CurrentBall != null,
+                    3f,
+                    "Ball " + i + " was not offered.");
+
+                spawner.LaunchCurrentBall(Vector3.forward * 2f);
+                yield return null;
+            }
+
+            yield return new WaitForSeconds(1.5f);
+
+            Assert.IsNull(spawner.CurrentBall, "A thrown ball came back during the round.");
         }
 
         [UnityTest]

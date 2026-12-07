@@ -33,7 +33,7 @@ namespace Fairground.View.Attractions.BasketballHoop.Builders
             Machine = _machineFactory.Machine;
             Track(Top(Hoop != null ? Hoop.transform : null));
 
-            // No pedestal: the machine's own balls wait behind the gate, roll down on START and come back after each throw.
+            // No pedestal: the machine's own four balls wait behind the gate and roll down on START; thrown ones stay where they land.
             Spawner = _machineFactory.CreateMagazine(_ballFactory.CreateTemplate(), Machine != null ? Machine.Gate : null, Machine.transform);
             Track(Spawner != null ? Spawner.transform : null);
         }

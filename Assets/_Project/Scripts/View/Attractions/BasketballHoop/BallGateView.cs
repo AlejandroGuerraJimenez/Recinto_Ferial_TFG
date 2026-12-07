@@ -3,29 +3,31 @@ using UnityEngine;
 namespace Fairground.View.Attractions.BasketballHoop
 {
     /// <summary>
-    /// Steel mesh gate across the ramp. Closed, it keeps the balls behind it; open, it sits sunk in its slot
-    /// and the collider is off. The mesh pivot is the ramp surface, so opening is a drop along local -Y.
+    /// Steel mesh gate across the ramp. Closed, it hangs from its hinge and keeps the balls behind it. Open, it has
+    /// turned a quarter turn about the hinge (along local X) and lies flat on the rest pads on top of the rails,
+    /// clear of the balls, with its collider off. Closing is the same turn the other way.
+    /// The mesh pivot is the hinge, so opening is a plain rotation of the transform.
     /// </summary>
     public sealed class BallGateView : MonoBehaviour
     {
-        const float MoveSeconds = 0.6f;
+        const float MoveSeconds = 0.8f;
+
+        /// <summary>The collider is off from this opening on; the panel is then above the balls.</summary>
         const float OpenThreshold = 0.75f;
 
-        float _travel = BasketballHoopLayout.GateTravel;
-        float _closedY;
+        float _openDegrees = BasketballHoopLayout.GateOpenDegrees;
         float _amount;
         bool _open;
         Collider[] _colliders = new Collider[0];
 
         public bool IsOpen => _open;
 
-        /// <summary>0 = closed, 1 = fully sunk.</summary>
+        /// <summary>0 = closed, 1 = lying flat on the rails.</summary>
         public float Amount => _amount;
 
-        public void Configure(float travel)
+        public void Configure(float openDegrees)
         {
-            _travel = travel;
-            _closedY = transform.localPosition.y;
+            _openDegrees = openDegrees;
             _colliders = GetComponentsInChildren<Collider>(true);
             Apply();
         }
@@ -40,8 +42,6 @@ namespace Fairground.View.Attractions.BasketballHoop
             Apply();
         }
 
-        void Awake() => _closedY = transform.localPosition.y;
-
         void Update()
         {
             float target = _open ? 1f : 0f;
@@ -54,11 +54,11 @@ namespace Fairground.View.Attractions.BasketballHoop
 
         void Apply()
         {
-            Vector3 position = transform.localPosition;
-            position.y = _closedY - _travel * _amount;
-            transform.localPosition = position;
+            // Smooth start and stop, so the panel settles onto the rails instead of slamming.
+            float eased = _amount * _amount * (3f - 2f * _amount);
+            transform.localRotation = Quaternion.AngleAxis(_openDegrees * eased, Vector3.right);
 
-            // The panel blocks until it has sunk below the balls' centres.
+            // The panel blocks until it has swung clear of the balls.
             bool blocking = _amount < OpenThreshold;
             for (int i = 0; i < _colliders.Length; i++)
             {
