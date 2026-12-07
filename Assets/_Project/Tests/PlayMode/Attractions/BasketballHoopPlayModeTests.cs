@@ -14,16 +14,55 @@ namespace Fairground.Tests.PlayMode.Attractions
 {
     public sealed class BasketballHoopPlayModeTests
     {
+        /// <summary>Scene loaded: the machine waits. START opens the gate, offers a ball and begins the round.</summary>
+        static IEnumerator StartRound(BasketballHoopAttractionHost controller)
+        {
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => controller.ViewModel != null,
+                3f,
+                "BasketballHoop ViewModel was not created.");
+
+            if (!controller.ViewModel.IsPlaying)
+                controller.PressStart();
+
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => controller.ViewModel.IsPlaying,
+                3f,
+                "BasketballHoop ViewModel did not enter Playing.");
+        }
+
+        [UnityTest]
+        public IEnumerator BasketballHoopScene_WaitsForStartWithTheGateShut()
+        {
+            yield return AttractionSceneTestHelper.LoadAttractionScene(AttractionCatalog.BasketballHoop.SceneName);
+
+            var controller = AttractionSceneTestHelper.Require<BasketballHoopAttractionHost>();
+            var spawner = AttractionSceneTestHelper.Require<BallMagazineView>();
+            var gate = AttractionSceneTestHelper.Require<BallGateView>();
+            yield return null;
+
+            BasketballHoopViewModel vm = controller.ViewModel;
+            Assert.AreEqual(MatchPhase.NotStarted, vm.Phase);
+            Assert.IsFalse(vm.CanThrow);
+            Assert.IsNull(spawner.CurrentBall);
+            Assert.AreEqual(BasketballHoopLayout.RampBallLocals().Length, spawner.Count);
+            Assert.IsFalse(gate.IsOpen);
+
+            controller.PressStart();
+            yield return null;
+
+            Assert.AreEqual(MatchPhase.Playing, vm.Phase);
+            Assert.IsTrue(gate.IsOpen);
+            Assert.IsNotNull(spawner.CurrentBall);
+        }
+
         [UnityTest]
         public IEnumerator BasketballHoopScene_LoadsAndStartsPlaying()
         {
             yield return AttractionSceneTestHelper.LoadAttractionScene(AttractionCatalog.BasketballHoop.SceneName);
 
             var controller = AttractionSceneTestHelper.Require<BasketballHoopAttractionHost>();
-            yield return AttractionSceneTestHelper.WaitUntil(
-                () => controller.ViewModel != null && controller.ViewModel.IsPlaying,
-                3f,
-                "BasketballHoop ViewModel did not enter Playing.");
+            yield return StartRound(controller);
 
             BasketballHoopViewModel vm = controller.ViewModel;
             Assert.AreEqual(AttractionId.BasketballHoop, controller.AttractionId);
@@ -31,7 +70,7 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.Greater(vm.SecondsLeft, 0);
             Assert.AreEqual(0, vm.Score);
             Assert.IsTrue(vm.CanThrow);
-            Assert.IsNotNull(Object.FindAnyObjectByType<BallSpawnerView>());
+            Assert.IsNotNull(Object.FindAnyObjectByType<BallMagazineView>());
             Assert.IsNotNull(Object.FindAnyObjectByType<BoothHudView>());
             Assert.IsNotNull(Object.FindAnyObjectByType<BasketDetectorView>());
         }
@@ -42,12 +81,9 @@ namespace Fairground.Tests.PlayMode.Attractions
             yield return AttractionSceneTestHelper.LoadAttractionScene(AttractionCatalog.BasketballHoop.SceneName);
 
             var controller = AttractionSceneTestHelper.Require<BasketballHoopAttractionHost>();
-            yield return AttractionSceneTestHelper.WaitUntil(
-                () => controller.ViewModel != null && controller.ViewModel.IsPlaying,
-                3f,
-                "BasketballHoop ViewModel did not enter Playing.");
+            yield return StartRound(controller);
 
-            var spawner = AttractionSceneTestHelper.Require<BallSpawnerView>();
+            var spawner = AttractionSceneTestHelper.Require<BallMagazineView>();
             yield return AttractionSceneTestHelper.WaitUntil(
                 () => spawner.CurrentBall != null,
                 3f,
@@ -102,12 +138,9 @@ namespace Fairground.Tests.PlayMode.Attractions
             yield return AttractionSceneTestHelper.LoadAttractionScene(AttractionCatalog.BasketballHoop.SceneName);
 
             var controller = AttractionSceneTestHelper.Require<BasketballHoopAttractionHost>();
-            yield return AttractionSceneTestHelper.WaitUntil(
-                () => controller.ViewModel != null && controller.ViewModel.IsPlaying,
-                3f,
-                "BasketballHoop ViewModel did not enter Playing.");
+            yield return StartRound(controller);
 
-            var spawner = AttractionSceneTestHelper.Require<BallSpawnerView>();
+            var spawner = AttractionSceneTestHelper.Require<BallMagazineView>();
             yield return AttractionSceneTestHelper.WaitUntil(
                 () => spawner.CurrentBall != null,
                 3f,

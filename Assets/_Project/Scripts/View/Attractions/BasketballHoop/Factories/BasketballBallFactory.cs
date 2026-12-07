@@ -26,7 +26,8 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
 
         static GameObject CreateSphere()
         {
-            GameObject source = Resources.Load<GameObject>("Models/Basketball/Ball");
+            // Same ball the machine's ramp is stocked with (RampBall.fbx), so the one you grab looks like the others.
+            GameObject source = Resources.Load<GameObject>("Models/BasketballMachine/RampBall");
             MeshFilter sourceMesh = source != null ? source.GetComponentInChildren<MeshFilter>() : null;
             if (sourceMesh == null || sourceMesh.sharedMesh == null)
                 return CreatePrimitiveBall();
@@ -42,37 +43,10 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
                 Object.Destroy(colliders[i]);
 
             var shell = root.AddComponent<SphereCollider>();
-            shell.radius = sourceMesh.sharedMesh.bounds.extents.x;
-            Paint(visual);
+            shell.radius = BasketballHoopLayout.RampBallRadius;
+            BasketballMachineFactory.PaintBall(visual);
             root.SetActive(false);
             return root;
-        }
-
-        static void Paint(GameObject visual)
-        {
-            Texture2D texture = Resources.Load<Texture2D>("Models/Basketball/BallAlbedo");
-            Material shared = PrimitiveMaterialApplier.Shared(texture != null ? Color.white : BallColor);
-            Renderer[] renderers = visual.GetComponentsInChildren<Renderer>();
-            for (int i = 0; i < renderers.Length; i++)
-            {
-                if (shared == null)
-                    continue;
-
-                var material = new Material(shared);
-                if (texture != null)
-                {
-                    material.SetTexture("_BaseMap", texture);
-                    material.SetTexture("_MainTex", texture);
-                    material.color = Color.white;
-                    if (material.HasProperty("_BaseColor"))
-                        material.SetColor("_BaseColor", Color.white);
-                }
-
-                if (material.HasProperty("_Smoothness"))
-                    material.SetFloat("_Smoothness", 0.28f);
-
-                renderers[i].sharedMaterial = material;
-            }
         }
 
         static GameObject CreatePrimitiveBall()

@@ -12,6 +12,9 @@ namespace Fairground.View.Attractions.BasketballHoop
 
         public bool AlreadyScored => _alreadyScored;
 
+        /// <summary>A ball that comes back from the machine's return is a fresh shot.</summary>
+        public void ResetShot() => _alreadyScored = false;
+
         /// <summary>
         /// Marks this ball as having scored. Further calls return false.
         /// </summary>

@@ -1,4 +1,5 @@
 using Fairground.Core.Attractions;
+using Fairground.View.Attractions.BasketballHoop.Factories;
 using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -11,10 +12,6 @@ namespace Fairground.View
     public static class ParcelAvatarFactory
     {
         const string BagResource = "Models/Speedbag/Speedbag";
-        const string RingResource = "Models/Basketball/Ring";
-        const string NetResource = "Models/Basketball/Net";
-        const string BallResource = "Models/Basketball/Ball";
-
         static readonly Color RimColor = new Color(0.82f, 0.12f, 0.16f, 1f);
         static readonly Color SpokeColor = new Color(0.93f, 0.9f, 0.84f, 1f);
         static readonly Color HubColor = new Color(0.95f, 0.78f, 0.18f, 1f);
@@ -195,41 +192,10 @@ namespace Fairground.View
         {
             var root = new GameObject("Hoop");
             root.transform.SetParent(parent, false);
-            bool ring = TryModel(root.transform, RingResource, Vector3.one, Quaternion.identity);
-            bool net = TryModel(root.transform, NetResource, Vector3.one, Quaternion.identity);
-            if (!ring || !net)
-            {
-                for (int i = root.transform.childCount - 1; i >= 0; i--)
-                    Object.DestroyImmediate(root.transform.GetChild(i).gameObject);
-
-                FallbackHoop(root.transform);
-            }
-
-            if (!TryModel(root.transform, BallResource, Vector3.one * 0.85f, Quaternion.identity))
-                Part(root.transform, "Ball", PrimitiveType.Sphere, new Vector3(0f, 0.05f, 0f), Quaternion.identity, Vector3.one * 0.16f, new Color(0.92f, 0.42f, 0.08f, 1f));
-
+            // Same arcade machine as the booth, just without physics.
+            Transform machine = new BasketballMachineFactory().CreateVisualOnly(root.transform);
+            Quiet(machine.gameObject);
             return root.transform;
-        }
-
-        static void FallbackHoop(Transform parent)
-        {
-            const int segments = 16;
-            const float radius = 0.26f;
-            float chord = 2f * radius * Mathf.Sin(Mathf.PI / segments);
-            for (int i = 0; i < segments; i++)
-            {
-                float angle = (Mathf.PI * 2f * i) / segments;
-                Vector3 radial = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-                Vector3 tangent = new Vector3(-radial.z, 0f, radial.x);
-                Part(
-                    parent,
-                    "Rim",
-                    PrimitiveType.Cube,
-                    radial * radius,
-                    Quaternion.FromToRotation(Vector3.up, tangent),
-                    new Vector3(0.028f, chord * 1.05f, 0.028f),
-                    new Color(0.9f, 0.32f, 0.08f, 1f));
-            }
         }
 
         static bool TryModel(Transform parent, string resource, Vector3 scale, Quaternion rotation)

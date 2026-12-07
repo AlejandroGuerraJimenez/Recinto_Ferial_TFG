@@ -24,11 +24,11 @@ namespace Fairground.View.Attractions.BasketballHoop
             var go = new GameObject("BasketballHoopGame");
             var viewModel = new BasketballHoopViewModel();
             var host = go.AddComponent<BasketballHoopAttractionHost>();
-            host.Configure(booth.Hoop, booth.Spawner, booth.Hud, viewModel);
+            host.Configure(booth.Hoop, booth.Spawner, booth.Hud, booth.Machine, viewModel);
             BoothModuleShell.AttachPlay(
                 booth.XrOrigin,
                 host.Input,
-                BasketballHoopDesktopPlay.Profile(booth.Spawner));
+                BasketballHoopDesktopPlay.Profile(booth.Spawner, host));
             booth.EnsureBallReady();
         }
     }

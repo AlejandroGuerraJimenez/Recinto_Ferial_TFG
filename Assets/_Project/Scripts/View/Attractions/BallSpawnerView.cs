@@ -8,7 +8,7 @@ namespace Fairground.View.Attractions
     /// <summary>
     /// Spawns the current throwable and replaces it after a throw. Balloon and basketball booths both use this.
     /// </summary>
-    public sealed class BallSpawnerView : MonoBehaviour
+    public sealed class BallSpawnerView : MonoBehaviour, IBallSource
     {
         [SerializeField] ThrownPropView ballPrefab;
         [SerializeField] Transform spawnPoint;

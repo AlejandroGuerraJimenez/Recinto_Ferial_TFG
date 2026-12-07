@@ -28,6 +28,12 @@ namespace Fairground.View.Attractions.BasketballHoop
         /// <summary>The lane sits half a metre above the sampled street. The map stays whole under it.</summary>
         public const float LiftMeters = BoothSite.AboveMapMeters;
 
+        /// <summary>
+        /// Unity plane is 10 m at scale 1. 0.9 gives a 9 m pad: the player at z = 0 and the machine at z = 2.3 to 4.2 stay on it,
+        /// and the plaza and the arena stay visible around it.
+        /// </summary>
+        public const float GroundScale = 0.9f;
+
         public static readonly BoothSite Site = new BoothSite(
             BasketballHoopBoothLayout.LogTag,
             "United Center",
@@ -36,7 +42,6 @@ namespace Fairground.View.Attractions.BasketballHoop
             GroundHeightMeters,
             YawDegrees,
             LiftMeters,
-            0f,
-            "BackStop");
+            GroundScale);
     }
 }

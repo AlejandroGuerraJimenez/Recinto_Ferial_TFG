@@ -10,12 +10,12 @@ namespace Fairground.View.Attractions
     public sealed class ThrownPropTracker
     {
         readonly HashSet<IThrownProp> _live = new HashSet<IThrownProp>();
-        BallSpawnerView _spawner;
+        IBallSource _spawner;
 
         public event Action Thrown;
         public event Action Resolved;
 
-        public void Attach(BallSpawnerView spawner)
+        public void Attach(IBallSource spawner)
         {
             if (ReferenceEquals(_spawner, spawner) && spawner != null)
                 return;
@@ -39,7 +39,7 @@ namespace Fairground.View.Attractions
             Release();
         }
 
-        public void DestroyAll(BallSpawnerView spawner)
+        public void DestroyAll(IBallSource spawner)
         {
             Release();
             spawner?.Reset();

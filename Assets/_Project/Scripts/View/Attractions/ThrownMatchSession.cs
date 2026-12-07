@@ -13,7 +13,7 @@ namespace Fairground.View.Attractions
         readonly Action _restart;
 
         BoothMatchViewModel _viewModel;
-        BallSpawnerView _spawner;
+        IBallSource _spawner;
         Func<bool> _registerThrow;
         Func<bool> _resolveThrow;
         Func<bool> _canThrow;
@@ -40,12 +40,13 @@ namespace Fairground.View.Attractions
 
         public void Open(
             BoothMatchViewModel viewModel,
-            BallSpawnerView spawner,
+            IBallSource spawner,
             BoothHudView hud,
             Func<string[]> lines,
             Func<bool> registerThrow,
             Func<bool> resolveThrow,
-            Func<bool> canThrow)
+            Func<bool> canThrow,
+            bool startNow = true)
         {
             _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
             _spawner = spawner ?? throw new ArgumentNullException(nameof(spawner));
@@ -54,7 +55,9 @@ namespace Fairground.View.Attractions
             _canThrow = canThrow ?? throw new ArgumentNullException(nameof(canThrow));
             BoothHudBinding.Attach(hud, viewModel, lines);
             _props.Attach(spawner);
-            viewModel.StartMatch();
+            if (startNow)
+                viewModel.StartMatch();
+
             RefreshSpawner();
         }
 

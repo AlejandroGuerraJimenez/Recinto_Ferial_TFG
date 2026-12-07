@@ -10,7 +10,7 @@ namespace Fairground.ViewModel.Attractions.BasketballHoop
     {
         public static string[] Opening()
         {
-            return Lines(0, BasketballHoopBalance.RoundSeconds, MatchPhase.Playing);
+            return Lines(0, BasketballHoopBalance.RoundSeconds, MatchPhase.NotStarted);
         }
 
         public static string[] Lines(BasketballHoopViewModel viewModel)
@@ -35,6 +35,9 @@ namespace Fairground.ViewModel.Attractions.BasketballHoop
 
         static string Status(MatchPhase phase)
         {
+            if (phase == MatchPhase.NotStarted)
+                return "Pulsa START";
+
             return MatchHud.Phase(phase, "¡A la canasta!", "¡Tiempo!", "¡Tiempo!");
         }
     }

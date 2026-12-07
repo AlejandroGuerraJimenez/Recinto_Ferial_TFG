@@ -4,36 +4,37 @@ using UnityEngine;
 namespace Fairground.View.Attractions.BasketballHoop.Builders
 {
     /// <summary>
-    /// Hoop and ball spawner. The shared shell builds the booth around them.
+    /// Arcade machine (hoop included) and ball spawner. The shared shell builds the booth around them.
     /// </summary>
     public sealed class BasketballHoopBoothBuilder : BoothBuilder
     {
-        readonly HoopFactory _hoopFactory = new HoopFactory();
+        readonly BasketballMachineFactory _machineFactory = new BasketballMachineFactory();
         readonly BasketballBallFactory _ballFactory = new BasketballBallFactory();
+        readonly StartPokeFactory _pokeFactory = new StartPokeFactory();
 
         public BasketDetectorView Hoop { get; private set; }
 
-        public BallSpawnerView Spawner { get; private set; }
+        /// <summary>START cap, mesh gate and LEDs of the machine.</summary>
+        public BasketballMachineView Machine { get; private set; }
+
+        /// <summary>The machine's ball stock. Balls return to it after every throw.</summary>
+        public BallMagazineView Spawner { get; private set; }
 
         public BasketballHoopBoothBuilder(GameObject xrOriginPrefab)
             : base(BasketballHoopBoothLayout.Props(), xrOriginPrefab)
         {
         }
 
+        protected override void OnRigReady(GameObject xrOrigin) => _pokeFactory.Attach(xrOrigin);
+
         protected override void BuildGameplay()
         {
-            Hoop = _hoopFactory.Create();
+            Hoop = _machineFactory.Create();
+            Machine = _machineFactory.Machine;
             Track(Top(Hoop != null ? Hoop.transform : null));
 
-            Spawner = ThrownPropSpawnerFactory.Create(
-                _ballFactory.CreateTemplate(),
-                LogStump.Create(
-                    BasketballHoopLayout.SpawnerPosition,
-                    BasketballHoopLayout.SpawnerLocalOffset,
-                    BasketballHoopBoothLayout.Wood,
-                    BasketballHoopBoothLayout.LogTag,
-                    BasketballHoopLayout.SpawnerPedestalRadius,
-                    BasketballHoopLayout.SpawnerLocalOffset));
+            // No pedestal: the machine's own balls wait behind the gate, roll down on START and come back after each throw.
+            Spawner = _machineFactory.CreateMagazine(_ballFactory.CreateTemplate(), Machine != null ? Machine.Gate : null, Machine.transform);
             Track(Spawner != null ? Spawner.transform : null);
         }
 

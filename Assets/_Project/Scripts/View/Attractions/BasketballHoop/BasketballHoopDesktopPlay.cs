@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Fairground.View.Attractions.BasketballHoop
 {
@@ -10,19 +11,53 @@ namespace Fairground.View.Attractions.BasketballHoop
         const float ThrowSpeed = 9f;
         const float ArcBoost = 2.4f;
 
-        public static DesktopPlayProfile Profile(BallSpawnerView spawner)
+        public static DesktopPlayProfile Profile(IBallSource spawner, BasketballHoopAttractionHost host)
         {
             return new DesktopPlayProfile
             {
                 FallbackSky = BasketballHoopBoothLayout.Sky,
                 EyePosition = new Vector3(0f, 1.5f, 0f),
-                OnFrame = (camera, input) => Throw(camera, input, spawner),
+                OnFrame = (camera, input) => Frame(camera, input, spawner, host),
             };
         }
 
-        static void Throw(Transform camera, AttractionInput input, BallSpawnerView spawner)
+        static void Frame(Transform camera, AttractionInput input, IBallSource spawner, BasketballHoopAttractionHost host)
         {
-            if (camera == null || input == null || !input.PlayPressed)
+            if (camera == null || input == null)
+                return;
+
+            // E, or a click aimed at the START cap, presses it. Any other click throws.
+            StartButtonView start = host != null ? host.StartButton : null;
+            bool aimedClick = input.PlayPressed && AimsAt(camera, start);
+            if (start != null && (StartKey() || aimedClick))
+                start.Press();
+
+            if (aimedClick)
+                return;
+
+            Throw(camera, input, spawner);
+        }
+
+        static bool StartKey()
+        {
+            return Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
+        }
+
+        static bool AimsAt(Transform camera, StartButtonView start)
+        {
+            if (camera == null || start == null)
+                return false;
+
+            var ray = new Ray(camera.position, camera.forward);
+            if (!Physics.Raycast(ray, out RaycastHit hit, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
+                return false;
+
+            return hit.transform == start.transform || hit.transform.IsChildOf(start.transform);
+        }
+
+        static void Throw(Transform camera, AttractionInput input, IBallSource spawner)
+        {
+            if (!input.PlayPressed)
                 return;
 
             BasketballBallView ball = spawner != null ? spawner.CurrentBall as BasketballBallView : null;
