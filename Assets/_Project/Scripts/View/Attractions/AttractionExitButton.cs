@@ -6,19 +6,20 @@ using UnityEngine.InputSystem;
 namespace Fairground.View.Attractions
 {
     /// <summary>
-    /// Exit panel on the rear edge of the stage, behind the spawn.
-    /// Turning around and pressing the trigger (or clicking it) asks before leaving.
+    /// Exit panel that floats one meter to the player's left, like a Meta window.
+    /// The player can grab it (see <see cref="MovablePanel"/>) and carry it around the stage.
+    /// Aiming it and pressing the trigger (or clicking it) asks before leaving.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AttractionExitButton : MonoBehaviour
     {
-        const float SignHeightMeters = 1.2f;
-        const float EdgeInsetMeters = 0.55f;
         const float ReachMeters = 24f;
+        const float LeftSide = -1f;
 
         Transform _rig;
         Transform _sign;
         Vector3 _signScale;
+        MovablePanel _mover;
         bool _placed;
         InputAction _select;
 
@@ -63,10 +64,11 @@ namespace Fairground.View.Attractions
             if (camera == null || _sign == null)
                 return;
 
-            bool aimed = LooksAt(camera, _sign);
+            bool dragging = _mover != null && _mover.Dragging;
+            bool aimed = dragging || LooksAt(camera, _sign);
             _sign.localScale = aimed ? _signScale * 1.08f : _signScale;
             HudSignPanel.SetAimed(_sign, aimed);
-            if (!aimed || ExitPrompt.IsOpen || _select == null || !_select.WasPressedThisFrame())
+            if (dragging || !aimed || ExitPrompt.IsOpen || _select == null || !_select.WasPressedThisFrame())
                 return;
 
             FairgroundVisit.TryReceive(out FairgroundVisitState visit);
@@ -83,73 +85,11 @@ namespace Fairground.View.Attractions
             if (camera == null || _rig == null)
                 return false;
 
-            Vector3 forward = Flat(camera.transform.forward);
-            if (forward.sqrMagnitude < 0.0001f)
-                forward = Flat(_rig.forward);
-            if (forward.sqrMagnitude < 0.0001f)
-                forward = Vector3.forward;
-            forward.Normalize();
-
-            Transform stage = null;
-            if (!TryStageEdge(-forward, out Vector3 edge, out float floorY, out stage))
-            {
-                edge = camera.transform.position - forward * 6f;
-                floorY = _rig.position.y;
-            }
-
-            Transform anchor = stage != null && stage.parent != null ? stage.parent : _rig;
-            transform.SetParent(anchor, false);
-
-            Vector3 world = edge + forward * EdgeInsetMeters;
-            world.y = floorY + SignHeightMeters;
-            // Spawn looks along +forward, so the reader who turns around looks along -forward.
-            // TextMeshPro's readable side was the back face when +Z pointed at that reader.
-            transform.SetPositionAndRotation(world, Quaternion.LookRotation(-forward, Vector3.up));
+            _mover = MovablePanel.PlaceBeside(gameObject, _rig, camera, LeftSide);
             Build();
+            _mover.Bind(_sign);
             _placed = true;
             return true;
-        }
-
-        static Vector3 Flat(Vector3 direction)
-        {
-            direction.y = 0f;
-            return direction;
-        }
-
-        /// <summary>
-        /// Rear rim of the booth pad or the wheel platform, opposite the way the player faces.
-        /// </summary>
-        static bool TryStageEdge(Vector3 backward, out Vector3 edge, out float floorY, out Transform stage)
-        {
-            edge = default;
-            floorY = 0f;
-            stage = FindStage();
-            if (stage == null)
-                return false;
-
-            MeshFilter filter = stage.GetComponent<MeshFilter>();
-            Bounds mesh = filter != null && filter.sharedMesh != null
-                ? filter.sharedMesh.bounds
-                : new Bounds(Vector3.zero, Vector3.one);
-            Vector3 center = stage.TransformPoint(mesh.center);
-            Vector3 extent = stage.TransformVector(new Vector3(0f, 0f, mesh.extents.z));
-            if (Vector3.Dot(extent, backward) < 0f)
-                extent = -extent;
-
-            edge = center + extent;
-            Renderer renderer = stage.GetComponent<Renderer>();
-            floorY = renderer != null ? renderer.bounds.max.y : center.y;
-            return true;
-        }
-
-        static Transform FindStage()
-        {
-            GameObject floor = GameObject.Find("WalkFloor");
-            if (floor != null)
-                return floor.transform;
-
-            GameObject ground = GameObject.Find("Ground");
-            return ground != null ? ground.transform : null;
         }
 
         void Build()

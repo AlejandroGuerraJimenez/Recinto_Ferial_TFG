@@ -7,15 +7,15 @@ using UnityEngine.InputSystem;
 namespace Fairground.View.Attractions
 {
     /// <summary>
-    /// Mode panel on the right edge of the stage.
+    /// Mode panel that floats one meter to the player's right, like a Meta window.
+    /// The player can grab it (see <see cref="MovablePanel"/>) and carry it around the stage.
     /// Aiming it and pressing the trigger flips easy and hard.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AttractionDifficultyPanel : MonoBehaviour
     {
-        const float SignHeightMeters = 1.2f;
-        const float EdgeInsetMeters = 0.55f;
         const float ReachMeters = 24f;
+        const float RightSide = 1f;
 
         Transform _rig;
         Transform _sign;
@@ -23,6 +23,7 @@ namespace Fairground.View.Attractions
         TextMeshPro _label;
         FairgroundVisitState _visit;
         AttractionDifficulty _mode = AttractionDifficulty.Easy;
+        MovablePanel _mover;
         bool _placed;
         InputAction _select;
 
@@ -67,10 +68,11 @@ namespace Fairground.View.Attractions
             if (camera == null || _sign == null)
                 return;
 
-            bool aimed = LooksAt(camera, _sign);
+            bool dragging = _mover != null && _mover.Dragging;
+            bool aimed = dragging || LooksAt(camera, _sign);
             _sign.localScale = aimed ? _signScale * 1.08f : _signScale;
             HudSignPanel.SetAimed(_sign, aimed);
-            if (!aimed || ExitPrompt.IsOpen || _select == null || !_select.WasPressedThisFrame())
+            if (dragging || !aimed || ExitPrompt.IsOpen || _select == null || !_select.WasPressedThisFrame())
                 return;
 
             _mode = _mode == AttractionDifficulty.Hard
@@ -90,29 +92,10 @@ namespace Fairground.View.Attractions
             if (camera == null || _rig == null)
                 return false;
 
-            Vector3 forward = Flat(camera.transform.forward);
-            if (forward.sqrMagnitude < 0.0001f)
-                forward = Flat(_rig.forward);
-            if (forward.sqrMagnitude < 0.0001f)
-                forward = Vector3.forward;
-            forward.Normalize();
-            Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
-
-            Transform stage = null;
-            if (!TryStageEdge(right, out Vector3 edge, out float floorY, out stage))
-            {
-                edge = camera.transform.position + right * 2f;
-                floorY = _rig.position.y;
-            }
-
-            Transform anchor = stage != null && stage.parent != null ? stage.parent : _rig;
-            transform.SetParent(anchor, false);
-
-            Vector3 world = edge - right * EdgeInsetMeters;
-            world.y = floorY + SignHeightMeters;
-            transform.SetPositionAndRotation(world, Quaternion.LookRotation(right, Vector3.up));
+            _mover = MovablePanel.PlaceBeside(gameObject, _rig, camera, RightSide);
             ReadMode();
             Build();
+            _mover.Bind(_sign);
             _placed = true;
             return true;
         }
@@ -125,44 +108,6 @@ namespace Fairground.View.Attractions
 
             if (_visit.PendingDifficulty == AttractionDifficulty.Hard)
                 _mode = AttractionDifficulty.Hard;
-        }
-
-        static Vector3 Flat(Vector3 direction)
-        {
-            direction.y = 0f;
-            return direction;
-        }
-
-        /// <summary>
-        /// Right rim of the booth pad, on the player's right.
-        /// </summary>
-        static bool TryStageEdge(Vector3 right, out Vector3 edge, out float floorY, out Transform stage)
-        {
-            edge = default;
-            floorY = 0f;
-            stage = FindStage();
-            if (stage == null)
-                return false;
-
-            MeshFilter filter = stage.GetComponent<MeshFilter>();
-            Bounds mesh = filter != null && filter.sharedMesh != null
-                ? filter.sharedMesh.bounds
-                : new Bounds(Vector3.zero, Vector3.one);
-            Vector3 center = stage.TransformPoint(mesh.center);
-            Vector3 extent = stage.TransformVector(new Vector3(mesh.extents.x, 0f, 0f));
-            if (Vector3.Dot(extent, right) < 0f)
-                extent = -extent;
-
-            edge = center + extent;
-            Renderer renderer = stage.GetComponent<Renderer>();
-            floorY = renderer != null ? renderer.bounds.max.y : center.y;
-            return true;
-        }
-
-        static Transform FindStage()
-        {
-            GameObject ground = GameObject.Find("Ground");
-            return ground != null ? ground.transform : null;
         }
 
         void Build()
