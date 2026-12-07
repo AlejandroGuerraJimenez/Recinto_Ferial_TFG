@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Fairground.View.Attractions.BalloonThrow
 {
     /// <summary>
-    /// Balloon booth. Counts come from <see cref="BalloonThrowBalance"/>.
+    /// Dart machine booth. Counts come from <see cref="BalloonThrowBalance"/>.
     /// </summary>
     public sealed class BalloonThrowModule : IAttractionModule
     {
@@ -24,13 +24,12 @@ namespace Fairground.View.Attractions.BalloonThrow
             var go = new GameObject("BalloonThrowGame");
             var viewModel = new BalloonThrowViewModel();
             var host = go.AddComponent<BalloonThrowAttractionHost>();
-            host.Configure(booth.Balloons, booth.Bombs, booth.Spawner, booth.Hud, viewModel);
+            host.Configure(booth.Balloons, booth.Bombs, booth.Spawner, booth.Hud, booth.Machine, viewModel);
             host.Receive(context.Visit);
             BoothModuleShell.AttachPlay(
                 booth.XrOrigin,
                 host.Input,
-                BalloonThrowDesktopPlay.Profile(booth.Spawner));
-            booth.EnsureBallReady();
+                BalloonThrowDesktopPlay.Profile(booth.Spawner, host));
         }
     }
 }

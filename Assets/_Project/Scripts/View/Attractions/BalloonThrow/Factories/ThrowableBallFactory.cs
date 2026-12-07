@@ -5,7 +5,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 namespace Fairground.View.Attractions.BalloonThrow.Factories
 {
     /// <summary>
-    /// Factory: builds inactive dart templates. The point faces local +Z.
+    /// Factory: builds inactive dart templates from the machine's Dart mesh. The point faces local +Z.
     /// </summary>
     public sealed class ThrowableBallFactory
     {
@@ -31,6 +31,10 @@ namespace Fairground.View.Attractions.BalloonThrow.Factories
 
         static void AddVisuals(Transform root)
         {
+            // The machine's own dart (Dart.fbx). The primitives below are the fallback when the mesh is missing.
+            if (BalloonThrowMachineParts.Spawn(root, "Dart", "Model", Vector3.zero) != null)
+                return;
+
             AddPart(root, PrimitiveType.Cylinder, "Barrel", new Vector3(0f, 0f, 0.09f), new Vector3(90f, 0f, 0f), new Vector3(0.03f, 0.09f, 0.03f), BarrelColor);
             AddPart(root, PrimitiveType.Cylinder, "Grip", new Vector3(0f, 0f, 0.05f), new Vector3(90f, 0f, 0f), new Vector3(0.04f, 0.028f, 0.04f), GripColor);
             AddPart(root, PrimitiveType.Cylinder, "Tip", new Vector3(0f, 0f, 0.22f), new Vector3(90f, 0f, 0f), new Vector3(0.016f, 0.04f, 0.016f), TipColor);
@@ -66,7 +70,7 @@ namespace Fairground.View.Attractions.BalloonThrow.Factories
             capsule.direction = 2;
             capsule.center = new Vector3(0f, 0f, 0.1f);
             capsule.height = 0.36f;
-            capsule.radius = 0.045f;
+            capsule.radius = 0.03f;
         }
 
         static void ConfigureBody(Rigidbody body)

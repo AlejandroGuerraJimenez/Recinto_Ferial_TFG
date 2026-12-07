@@ -1,3 +1,4 @@
+using Fairground.View.Attractions.FerrisWheel.Factories;
 using Fairground.View.Attractions.Rendering;
 using TMPro;
 using UnityEngine;
@@ -6,11 +7,14 @@ using UnityEngine.InputSystem;
 namespace Fairground.View.Attractions.FerrisWheel
 {
     /// <summary>
-    /// Ticket booth on the spawn side of the platform. Yes seats the player in the cabin that is at the bottom.
+    /// Ticket booth on the spawn side of the platform (<c>Blender/TicketBooth</c>). Yes seats the player in the pod that is at the bottom.
     /// </summary>
     public sealed class FerrisWheelTicketBooth : MonoBehaviour
     {
         public const string RiderAnchorName = "RiderAnchor";
+
+        /// <summary>Child of every pod: where a rider's feet go.</summary>
+        public const string SeatName = "Seat";
 
         const float ReachMeters = FerrisWheelSiteLayout.TicketReachMeters;
 
@@ -30,21 +34,30 @@ namespace Fairground.View.Attractions.FerrisWheel
             float floorY = -FerrisWheelSiteLayout.FootBelowHubMeters;
             var root = new GameObject("TicketBooth");
             root.transform.SetParent(axis, false);
-            root.transform.localPosition = new Vector3(0f, floorY, FerrisWheelSiteLayout.PlayerLocalZ + 7f);
-            root.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            root.transform.localPosition = new Vector3(0f, floorY, FerrisWheelSiteLayout.PlayerLocalZ + TicketBoothLayout.DistanceFromSpawn);
+            root.transform.localRotation = Quaternion.identity;
 
-            BuildStall(root.transform);
-            Transform yes = BuildButton(root.transform, "TicketYes", new Vector3(-0.55f, 1.2f, 0.72f), new Color(0.18f, 0.55f, 0.28f, 1f));
-            Transform no = BuildButton(root.transform, "TicketNo", new Vector3(0.55f, 1.2f, 0.72f), new Color(0.62f, 0.18f, 0.18f, 1f));
-            BuildLabel(root.transform, "YesLabel", new Vector3(-0.55f, 1.2f, 0.8f), new Vector2(0.7f, 0.32f), "Sí");
-            BuildLabel(root.transform, "NoLabel", new Vector3(0.55f, 1.2f, 0.8f), new Vector2(0.7f, 0.32f), "No");
-            TextMeshPro question = BuildLabel(root.transform, "Question", new Vector3(0f, 1.9f, 0.02f), new Vector2(2.3f, 0.7f), "¿Quieres subir\na la noria?");
-            BuildLabel(root.transform, "Hint", new Vector3(0f, 0.72f, 0.8f), new Vector2(2.2f, 0.28f), "Gatillo, o Y / N");
+            var paint = new FerrisWheelPaint();
+            FerrisWheelParts.Spawn(root.transform, TicketBoothLayout.ModelFolder, "Taquilla", "Booth", Vector3.zero, paint);
+            Transform hologram = FerrisWheelParts.Spawn(
+                root.transform, TicketBoothLayout.ModelFolder, "Hologram", "Hologram", TicketBoothLayout.HologramLocal, paint);
+            if (hologram != null)
+                hologram.gameObject.AddComponent<HologramSpinView>();
 
+            Transform yes = BuildPad(root.transform, "TicketYes", TicketBoothLayout.PadYesLocal, new Color(0.18f, 0.62f, 0.30f, 1f));
+            Transform no = BuildPad(root.transform, "TicketNo", TicketBoothLayout.PadNoLocal, new Color(0.78f, 0.16f, 0.16f, 1f));
+            Vector3 label = new Vector3(0f, 0f, -0.045f);
+            BuildLabel(root.transform, "YesLabel", TicketBoothLayout.PadYesLocal + label, new Vector2(0.5f, 0.26f), "Sí", Color.white);
+            BuildLabel(root.transform, "NoLabel", TicketBoothLayout.PadNoLocal + label, new Vector2(0.5f, 0.26f), "No", Color.white);
+            TextMeshPro question = BuildLabel(
+                root.transform, "Question", TicketBoothLayout.MarqueeLocal, TicketBoothLayout.MarqueeSize, "¿Subir a la noria?", new Color(0.6f, 0.95f, 1f, 1f));
+            BuildLabel(
+                root.transform, "Hint", TicketBoothLayout.HintLocal, TicketBoothLayout.HintSize, "Gatillo, o Y / N", new Color(1f, 0.82f, 0.45f, 1f));
+
+            root.AddComponent<FerrisWheelNeonView>().Configure(paint);
             var booth = root.AddComponent<FerrisWheelTicketBooth>();
             booth.Configure(rig, xrOrigin, yes, no, question);
         }
-
         void Configure(FerrisWheelRigView rig, GameObject xrOrigin, Transform yes, Transform no, TextMeshPro question)
         {
             _rig = rig;
@@ -128,14 +141,14 @@ namespace Fairground.View.Attractions.FerrisWheel
                 return;
             }
 
-            Transform body = cabin.Find("Body");
+            Transform seat = cabin.Find(SeatName);
             float inverse = 1f;
             if (cabin.lossyScale.x > 0.001f)
                 inverse = 1f / cabin.lossyScale.x;
 
             var anchor = new GameObject(RiderAnchorName);
             anchor.transform.SetParent(cabin, false);
-            anchor.transform.localPosition = body != null ? body.localPosition : new Vector3(0f, -0.4f, 0f);
+            anchor.transform.localPosition = seat != null ? seat.localPosition : FerrisWheelLayout.PodSeatLocal;
             anchor.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             anchor.transform.localScale = Vector3.one * inverse;
 
@@ -198,36 +211,22 @@ namespace Fairground.View.Attractions.FerrisWheel
             button.gameObject.SetActive(false);
         }
 
-        static Transform BuildButton(Transform parent, string name, Vector3 localPosition, Color color)
+        /// <summary>A pad on its dock: the mesh for the look, a box on the root for the gaze ray.</summary>
+        static Transform BuildPad(Transform parent, string name, Vector3 localPosition, Color cap)
         {
-            var button = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            button.name = name;
-            button.transform.SetParent(parent, false);
-            button.transform.localPosition = localPosition;
-            button.transform.localScale = new Vector3(0.8f, 0.42f, 0.08f);
-            PrimitiveMaterialApplier.Apply(button, color);
-            return button.transform;
+            var pad = new GameObject(name);
+            pad.transform.SetParent(parent, false);
+            pad.transform.localPosition = localPosition;
+
+            var box = pad.AddComponent<BoxCollider>();
+            box.size = TicketBoothLayout.PadColliderSize;
+
+            var paint = new FerrisWheelPaint { PadCap = cap };
+            FerrisWheelParts.Spawn(pad.transform, TicketBoothLayout.ModelFolder, "TicketButton", "Visual", Vector3.zero, paint);
+            return pad.transform;
         }
 
-        static void BuildStall(Transform parent)
-        {
-            Block(parent, "Counter", new Vector3(0f, 0.55f, 0.3f), new Vector3(2.4f, 1.1f, 0.55f), new Color(0.45f, 0.28f, 0.16f, 1f));
-            Block(parent, "Wall", new Vector3(0f, 1.45f, -0.15f), new Vector3(2.6f, 2.7f, 0.12f), new Color(0.12f, 0.22f, 0.48f, 1f));
-            Block(parent, "Lintel", new Vector3(0f, 2.75f, 0.1f), new Vector3(2.8f, 0.12f, 1f), new Color(0.1f, 0.16f, 0.36f, 1f));
-            BuildLabel(parent, "Title", new Vector3(0f, 2.4f, 0.02f), new Vector2(2.2f, 0.4f), "TAQUILLA");
-        }
-
-        static void Block(Transform parent, string name, Vector3 localPosition, Vector3 scale, Color color)
-        {
-            var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            block.name = name;
-            block.transform.SetParent(parent, false);
-            block.transform.localPosition = localPosition;
-            block.transform.localScale = scale;
-            PrimitiveMaterialApplier.Apply(block, color);
-        }
-
-        static TextMeshPro BuildLabel(Transform parent, string name, Vector3 localPosition, Vector2 size, string value)
+        static TextMeshPro BuildLabel(Transform parent, string name, Vector3 localPosition, Vector2 size, string value, Color color)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -236,7 +235,7 @@ namespace Fairground.View.Attractions.FerrisWheel
             text.font = TmpFontResolver.Font();
             text.text = value;
             text.alignment = TextAlignmentOptions.Center;
-            text.color = new Color(1f, 0.93f, 0.55f, 1f);
+            text.color = color;
             text.textWrappingMode = TextWrappingModes.Normal;
             text.overflowMode = TextOverflowModes.Overflow;
             text.rectTransform.sizeDelta = size;
@@ -245,7 +244,6 @@ namespace Fairground.View.Attractions.FerrisWheel
             text.fontSizeMax = 3f;
             return text;
         }
-
         static InputAction Button(string name) => new InputAction(name, InputActionType.Button);
     }
 }

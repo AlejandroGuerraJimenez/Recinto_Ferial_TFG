@@ -16,19 +16,15 @@ namespace Fairground.View.Attractions.FerrisWheel
         /// </summary>
         public const double HubHeightMeters = 123.0;
 
-        public const float RadiusMeters = 60f;
-
         /// <summary>
-        /// Metres from the hub down to the walkable platform.
-        /// The scaled cabins used to hang about 10 m below this and through the ground.
+        /// Metres from the hub down to the walkable slab. The wheel model's A-frame feet stand on it.
         /// </summary>
-        public const float FootBelowHubMeters = 73f;
+        public const float FootBelowHubMeters = FerrisWheelLayout.FloorBelowHub;
 
         public const float FloorThicknessMeters = 0.4f;
         public const float PlatformHalfAlongMeters = 70f;
         public const float PlatformHalfAxleMeters = 52f;
         public const float EyeHeightMeters = 1.7f;
-        public const float CabinClearanceMeters = 1.5f;
 
         /// <summary>Player spawn on the platform, on the land side of the axle. The booth stands just in front.</summary>
         public static float PlayerLocalZ => -(PlatformHalfAxleMeters - 8f);
@@ -48,7 +44,7 @@ namespace Fairground.View.Attractions.FerrisWheel
         /// </summary>
         public const float AxisYawDegrees = -82.7f;
 
-        public const int CabinCount = 1;
+        public const int CabinCount = FerrisWheelLayout.PodCount;
 
         public const long GooglePhotorealisticAssetId = 2275207;
         public const float EditorMaximumScreenSpaceError = 16f;

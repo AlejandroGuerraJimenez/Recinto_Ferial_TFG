@@ -15,22 +15,37 @@ namespace Fairground.Tests.PlayMode.Attractions
     public sealed class BalloonThrowPlayModeTests
     {
         [UnityTest]
-        public IEnumerator BalloonThrowScene_LoadsAndStartsPlaying()
+        public IEnumerator BalloonThrowScene_WaitsForStartThenOffersTheDarts()
         {
             yield return AttractionSceneTestHelper.LoadAttractionScene(AttractionCatalog.BalloonThrow.SceneName);
 
             var controller = AttractionSceneTestHelper.Require<BalloonThrowAttractionHost>();
             yield return AttractionSceneTestHelper.WaitUntil(
-                () => controller.ViewModel != null && controller.ViewModel.IsPlaying,
+                () => controller.ViewModel != null,
                 3f,
-                "BalloonThrow ViewModel did not enter Playing.");
+                "BalloonThrow ViewModel was not created.");
 
             BalloonThrowViewModel vm = controller.ViewModel;
+            var rack = Object.FindAnyObjectByType<DartRackView>();
+            Assert.IsNotNull(rack);
             Assert.AreEqual(AttractionId.BalloonThrow, controller.AttractionId);
+            Assert.AreEqual(vm.AttemptsRemaining, rack.Count, "The rack must hold one dart per throw.");
+
+            // Before START nothing is out: the darts are inside the machine.
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsFalse(vm.IsPlaying);
+            Assert.IsNull(rack.CurrentBall);
+
+            controller.PressStart();
             Assert.AreEqual(MatchPhase.Playing, vm.Phase);
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => rack.CurrentBall != null,
+                4f,
+                "The hatches did not release a dart.");
+
             Assert.Greater(vm.AttemptsRemaining, 0);
             Assert.Greater(vm.BalloonsRemaining, 0);
-            Assert.IsNotNull(Object.FindAnyObjectByType<BallSpawnerView>());
+            Assert.AreEqual(vm.AttemptsRemaining, rack.Remaining);
             Assert.IsNotNull(Object.FindAnyObjectByType<BoothHudView>());
             Assert.Greater(Object.FindObjectsByType<BalloonTargetView>().Length, 0);
         }
@@ -42,15 +57,18 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             var controller = AttractionSceneTestHelper.Require<BalloonThrowAttractionHost>();
             yield return AttractionSceneTestHelper.WaitUntil(
-                () => controller.ViewModel != null && controller.ViewModel.IsPlaying,
+                () => controller.ViewModel != null,
                 3f,
-                "BalloonThrow ViewModel did not enter Playing.");
+                "BalloonThrow ViewModel was not created.");
 
-            var spawner = AttractionSceneTestHelper.Require<BallSpawnerView>();
+            controller.PressStart();
+            Assert.IsTrue(controller.ViewModel.IsPlaying, "START did not begin the round.");
+
+            var spawner = AttractionSceneTestHelper.Require<DartRackView>();
             yield return AttractionSceneTestHelper.WaitUntil(
                 () => spawner.CurrentBall != null,
-                3f,
-                "Ball spawner did not provide a ball.");
+                4f,
+                "The hatches did not release a dart.");
 
             BalloonThrowViewModel vm = controller.ViewModel;
             int throwsBefore = vm.AttemptsRemaining;
@@ -67,6 +85,7 @@ namespace Fairground.Tests.PlayMode.Attractions
                 () => vm.AttemptsRemaining == throwsBefore - 1,
                 2f,
                 "Throw was not registered in the ViewModel.");
+            Assert.AreEqual(throwsBefore - 1, spawner.Remaining, "The thrown dart must come from the rack and not be replaced.");
 
             // Prefer physics contact; fall back to explicit hit registration if timing is flaky.
             var body = ball.GetComponent<Rigidbody>();
@@ -103,15 +122,18 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             var controller = AttractionSceneTestHelper.Require<BalloonThrowAttractionHost>();
             yield return AttractionSceneTestHelper.WaitUntil(
-                () => controller.ViewModel != null && controller.ViewModel.IsPlaying,
+                () => controller.ViewModel != null,
                 3f,
-                "BalloonThrow ViewModel did not enter Playing.");
+                "BalloonThrow ViewModel was not created.");
 
-            var spawner = AttractionSceneTestHelper.Require<BallSpawnerView>();
+            controller.PressStart();
+            Assert.IsTrue(controller.ViewModel.IsPlaying, "START did not begin the round.");
+
+            var spawner = AttractionSceneTestHelper.Require<DartRackView>();
             yield return AttractionSceneTestHelper.WaitUntil(
                 () => spawner.CurrentBall != null,
-                3f,
-                "Ball spawner did not provide a ball.");
+                4f,
+                "The hatches did not release a dart.");
 
             BalloonThrowViewModel vm = controller.ViewModel;
             int startingThrows = vm.AttemptsRemaining;
@@ -127,6 +149,7 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             Assert.AreEqual(MatchPhase.Playing, vm.Phase);
             Assert.AreEqual(startingThrows, vm.AttemptsRemaining);
+            Assert.AreEqual(startingThrows, spawner.Remaining, "The rack must be full again after a restart.");
             Assert.AreEqual(0, vm.Score);
             Assert.Greater(vm.BalloonsRemaining, 0);
         }

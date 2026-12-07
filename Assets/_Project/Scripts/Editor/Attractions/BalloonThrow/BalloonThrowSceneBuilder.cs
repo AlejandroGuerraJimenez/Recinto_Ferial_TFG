@@ -5,14 +5,14 @@ using UnityEditor;
 namespace Fairground.Editor.Attractions.BalloonThrow
 {
     /// <summary>
-    /// Menu for the balloon booth. The shared builder bakes the scene. Balance stays in code.
+    /// Menu for the dart machine booth. The shared builder bakes the scene. Balance stays in code.
     /// </summary>
     public static class BalloonThrowSceneBuilder
     {
         static readonly BoothSceneRecipe Recipe = new BoothSceneRecipe
         {
             Attraction = AttractionId.BalloonThrow,
-            Title = "Balloon Throw",
+            Title = "Dart Challenge",
             Layout = BalloonThrowBoothLayout.Props,
             BakedMaterials = BalloonThrowBoothLayout.MaterialBindings(),
         };

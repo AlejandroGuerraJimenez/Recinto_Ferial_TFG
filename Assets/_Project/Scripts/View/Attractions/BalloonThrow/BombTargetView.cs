@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Fairground.View.Attractions.BalloonThrow
 {
     /// <summary>
-    /// Cartoon bomb. A thrown dart blows it up and the match hears <see cref="Exploded"/>.
+    /// Spiked mine. A thrown dart blows it up and the match hears <see cref="Exploded"/>.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public sealed class BombTargetView : MonoBehaviour

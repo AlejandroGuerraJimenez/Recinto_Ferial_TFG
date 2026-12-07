@@ -10,7 +10,7 @@ namespace Fairground.ViewModel.Attractions.BalloonThrow
     {
         public static string[] Opening()
         {
-            return Lines(0, BalloonThrowBalance.StartingThrows, BalloonThrowBalance.BalloonCount, MatchPhase.Playing);
+            return Lines(0, BalloonThrowBalance.StartingThrows, BalloonThrowBalance.BalloonCount, MatchPhase.NotStarted);
         }
 
         public static string[] Lines(BalloonThrowViewModel viewModel)

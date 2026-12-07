@@ -5,19 +5,25 @@ using UnityEngine;
 namespace Fairground.View.Attractions.BalloonThrow.Builders
 {
     /// <summary>
-    /// Balloon targets and the ball spawner. The shared shell builds the booth around them.
+    /// The dart machine, its targets and mines, and the darts in its rack. The shared shell builds the booth around them.
     /// </summary>
     public sealed class BalloonThrowBoothBuilder : BoothBuilder
     {
+        readonly BalloonThrowMachineFactory _machineFactory = new BalloonThrowMachineFactory();
         readonly ThrowableBallFactory _ballFactory = new ThrowableBallFactory();
         readonly BalloonTargetFactory _balloonFactory = new BalloonTargetFactory();
         readonly BombTargetFactory _bombFactory = new BombTargetFactory();
+        readonly StartPokeFactory _pokeFactory = new StartPokeFactory();
+
+        /// <summary>START cap and LEDs of the machine.</summary>
+        public BalloonThrowMachineView Machine { get; private set; }
 
         public BalloonTargetView[] Balloons { get; private set; }
 
         public BombTargetView[] Bombs { get; private set; }
 
-        public BallSpawnerView Spawner { get; private set; }
+        /// <summary>The darts in the console rack. A throw takes one of them.</summary>
+        public DartRackView Spawner { get; private set; }
 
         public BalloonThrowBoothBuilder(GameObject xrOriginPrefab)
             : base(BalloonThrowBoothLayout.Props(), xrOriginPrefab)
@@ -31,8 +37,13 @@ namespace Fairground.View.Attractions.BalloonThrow.Builders
                 skull.gameObject.SetActive(false);
         }
 
+        protected override void OnRigReady(GameObject xrOrigin) => _pokeFactory.Attach(xrOrigin);
+
         protected override void BuildGameplay()
         {
+            Machine = _machineFactory.Create();
+            Track(Machine != null ? Machine.transform : null);
+
             Balloons = _balloonFactory.CreateRow(BalloonThrowBalance.BalloonCount);
             if (Balloons != null && Balloons.Length > 0 && Balloons[0] != null)
                 Track(Balloons[0].transform.parent);
@@ -41,18 +52,11 @@ namespace Fairground.View.Attractions.BalloonThrow.Builders
             if (Bombs != null && Bombs.Length > 0 && Bombs[0] != null)
                 Track(Bombs[0].transform.parent);
 
-            Spawner = ThrownPropSpawnerFactory.Create(
-                _ballFactory.CreateTemplate(),
-                DartStump.Create(
-                    BalloonThrowBoothLayout.SpawnerPosition,
-                    BalloonThrowBoothLayout.SpawnerLocalOffset));
-            Track(Spawner != null ? Spawner.transform : null);
-        }
-
-        public void EnsureBallReady()
-        {
-            if (Spawner != null && Spawner.CurrentBall == null)
-                Spawner.TrySpawnImmediate();
+            if (Machine != null)
+            {
+                Spawner = BalloonThrowMachineFactory.CreateDartRack(_ballFactory.CreateTemplate(), Machine.transform);
+                Track(Spawner != null ? Spawner.transform : null);
+            }
         }
     }
 }

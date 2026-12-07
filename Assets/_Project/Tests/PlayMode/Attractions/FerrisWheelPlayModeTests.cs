@@ -27,6 +27,8 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.AreEqual(FerrisWheelPhase.Riding, controller.ViewModel.Phase);
             Assert.AreEqual(FerrisWheelSiteLayout.CabinCount, rig.CabinCount);
             Assert.IsNotNull(rig.Wheel);
+            Assert.IsNotNull(rig.GetCabin(0).Find(FerrisWheelTicketBooth.SeatName), "Every pod needs a seat for the rider.");
+            Assert.IsNotNull(Object.FindAnyObjectByType<FerrisWheelTicketBooth>(), "The ticket booth is missing.");
 
             float startAngle = controller.ViewModel.AngleDegrees;
             yield return AttractionSceneTestHelper.WaitUntil(

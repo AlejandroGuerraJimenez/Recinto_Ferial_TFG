@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Fairground.View.Attractions
 {
     /// <summary>
-    /// Where a booth's throwables come from. <see cref="BallSpawnerView"/> offers one ball at a time;
-    /// a booth with a fixed stock of balls that return after each throw supplies its own source.
+    /// Where a booth's throwables come from. Every booth supplies its own source: a stock of balls on a ramp,
+    /// the darts in a rack, and so on.
     /// </summary>
     public interface IBallSource
     {

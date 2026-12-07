@@ -3,19 +3,34 @@ using UnityEngine;
 namespace Fairground.View.Attractions.FerrisWheel
 {
     /// <summary>
-    /// Human-scale wheel in front of the XR origin, same standing spot as the booths.
+    /// Numbers of the wheel model (<c>Blender/FerrisWheel/build_wheel.py</c>), in metres. The hub is the origin of the
+    /// wheel root, the wheel turns around Z and visitors stand on the -Z side. Keep these equal to the script.
     /// </summary>
     public static class FerrisWheelLayout
     {
-        public const float Radius = 2.2f;
-        public const float HubHeight = 3.25f;
-        public const float WheelDistance = 4.8f;
-        public const int RimSegments = 20;
-        public const float CabinHang = 0.48f;
+        public const string ModelFolder = "Models/FerrisWheel/";
 
-        public static Vector3 WheelCenter => new Vector3(0f, HubHeight, WheelDistance);
+        /// <summary>Centre line of the outer ring truss.</summary>
+        public const float Radius = 58f;
 
-        /// <summary>Editor camera, far enough back to frame the whole wheel.</summary>
-        public static readonly Vector3 DesktopEye = new Vector3(0f, 1.65f, -2.2f);
+        /// <summary>Radius of the pins the pods hang from.</summary>
+        public const float HingeRadius = 61.4f;
+
+        /// <summary>Depth of the pins: the pods hang on the front side of the wheel.</summary>
+        public const float PodPlaneZ = -8.6f;
+
+        /// <summary>Pods, evenly spaced. The hinge arms in the wheel mesh are modelled for exactly this many.</summary>
+        public const int PodCount = 12;
+
+        /// <summary>Metres from the hub down to the walk slab. The A-frame feet stand on it.</summary>
+        public const float FloorBelowHub = 73f;
+
+        /// <summary>Where a rider's feet are, relative to the pod's hinge: the middle of the pod floor.</summary>
+        public static readonly Vector3 PodSeatLocal = new Vector3(0f, -6.5f, 0f);
+
+        public static Vector3 WheelCenter => Vector3.zero;
+
+        /// <summary>Editor camera when Cesium is not around: on the platform in front of the wheel.</summary>
+        public static Vector3 DesktopEye => new Vector3(0f, -FloorBelowHub + 1.7f, FerrisWheelSiteLayout.PlayerLocalZ);
     }
 }

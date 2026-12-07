@@ -9,7 +9,7 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
 {
     /// <summary>
     /// Builds the London Eye ride: georeference at the hub, Google tiles with the real wheel cut out,
-    /// and the project ferris wheel scaled to a 60 m radius. The player stands on a platform under the wheel.
+    /// and the sci-fi ferris wheel at real size (58 m radius). The player stands on a slab in front of its boarding deck.
     /// </summary>
     public sealed class FerrisWheelSiteFactory
     {
@@ -130,30 +130,16 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
             axis.transform.SetParent(parent, false);
             axis.transform.localRotation = Quaternion.Euler(0f, FerrisWheelSiteLayout.AxisYawDegrees, 0f);
 
-            var factory = new FerrisWheelFactory();
-            FerrisWheelRigView rig = factory.Create(FerrisWheelSiteLayout.CabinCount);
+            // The model is built at real size with its hub at the origin, so it needs no scale and no offset.
+            FerrisWheelRigView rig = new FerrisWheelFactory().Create();
             Transform wheelRoot = rig.transform;
-            float scale = FerrisWheelSiteLayout.RadiusMeters / FerrisWheelLayout.Radius;
             wheelRoot.SetParent(axis.transform, false);
+            wheelRoot.localPosition = Vector3.zero;
             wheelRoot.localRotation = Quaternion.identity;
-            wheelRoot.localScale = Vector3.one * scale;
-            // The factory hub sits at WheelCenter. Shift the root so that hub lands on the georeference origin.
-            wheelRoot.localPosition = -scale * FerrisWheelLayout.WheelCenter;
-            // Beam centre sits on the slab, so the sill does not poke through it.
-            const float footRestMeters = 1.4f;
-            float footWorldY = -FerrisWheelSiteLayout.FootBelowHubMeters + footRestMeters;
-            float footY = FerrisWheelLayout.HubHeight + footWorldY / scale;
-            factory.PlaceFeet(wheelRoot, footY);
-            LiftCabinsAbovePlatform(rig, scale);
+            wheelRoot.localScale = Vector3.one;
             CreateWalkFloor(axis.transform);
-
-            RemoveChild(wheelRoot, "Ground");
-            RemoveChild(wheelRoot, "Platform");
-            RemoveChild(wheelRoot, "Sign");
-            RemoveChild(wheelRoot, "Title");
             return rig;
         }
-
         static void CreateWalkFloor(Transform axis)
         {
             const float thickness = FerrisWheelSiteLayout.FloorThicknessMeters;
@@ -167,66 +153,6 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
                 thickness,
                 FerrisWheelSiteLayout.PlatformHalfAxleMeters * 2f);
             PrimitiveMaterialApplier.Apply(floor, new Color(0.55f, 0.52f, 0.47f, 1f));
-        }
-
-        /// <summary>
-        /// The scaled cabin bodies hang well below the rim. Raise them so the lowest one clears the platform.
-        /// </summary>
-        static void LiftCabinsAbovePlatform(FerrisWheelRigView rig, float scale)
-        {
-            Transform pivot = LowestCabin(rig);
-            Transform body = pivot.Find("Body");
-            if (body == null)
-                return;
-
-            float bottomLocal = body.localPosition.y - body.localScale.y * 0.5f;
-            float bottomY = pivot.position.y + bottomLocal * pivot.lossyScale.y;
-            float floorY = -FerrisWheelSiteLayout.FootBelowHubMeters;
-            float liftWorld = floorY + FerrisWheelSiteLayout.CabinClearanceMeters - bottomY;
-            if (liftWorld <= 0.01f)
-                return;
-
-            float liftLocal = liftWorld / scale;
-            for (int i = 0; i < rig.CabinCount; i++)
-                RaiseCabin(rig.GetCabin(i), liftLocal);
-        }
-
-        static void RaiseCabin(Transform pivot, float liftLocal)
-        {
-            RaiseChild(pivot, "Hanger", liftLocal);
-            RaiseChild(pivot, "Body", liftLocal);
-            RaiseChild(pivot, "Roof", liftLocal);
-        }
-
-        static void RaiseChild(Transform pivot, string childName, float liftLocal)
-        {
-            Transform child = pivot.Find(childName);
-            if (child == null)
-                return;
-
-            Vector3 local = child.localPosition;
-            local.y += liftLocal;
-            child.localPosition = local;
-        }
-
-        static void RemoveChild(Transform parent, string childName)
-        {
-            Transform child = parent.Find(childName);
-            if (child != null)
-                Object.Destroy(child.gameObject);
-        }
-
-        static Transform LowestCabin(FerrisWheelRigView rig)
-        {
-            Transform lowest = rig.GetCabin(0);
-            for (int i = 1; i < rig.CabinCount; i++)
-            {
-                Transform cabin = rig.GetCabin(i);
-                if (cabin.localPosition.y < lowest.localPosition.y)
-                    lowest = cabin;
-            }
-
-            return lowest;
         }
 
         static void SeatOnPlatform(GameObject xrOrigin, Transform axis)

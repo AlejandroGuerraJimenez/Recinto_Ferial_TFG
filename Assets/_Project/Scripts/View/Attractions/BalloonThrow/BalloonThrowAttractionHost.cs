@@ -7,37 +7,50 @@ using UnityEngine;
 namespace Fairground.View.Attractions.BalloonThrow
 {
     /// <summary>
-    /// Hosts the balloon match: targets, the shared throw session, and the HUD.
+    /// Hosts the dart match: targets, mines, the shared throw session, the HUD and the START cap.
+    /// The machine waits for START: the darts stay inside it, behind their hatches, until a round begins.
+    /// START starts a round (and a new one once the last is over); it is ignored while one is on.
     /// </summary>
     public sealed class BalloonThrowAttractionHost : MonoBehaviour
     {
         [SerializeField] BalloonTargetView[] balloons;
         [SerializeField] BombTargetView[] bombs;
-        [SerializeField] BallSpawnerView ballSpawner;
+        IBallSource ballSpawner;
         [SerializeField] BoothHudView hud;
+        [SerializeField] BalloonThrowMachineView machine;
 
         BalloonThrowViewModel _viewModel;
         ThrownMatchSession _match;
         readonly BalloonTargetFactory _balloonFactory = new BalloonTargetFactory();
         Transform _balloonRoot;
         FairgroundVisitState _visit;
+        StartButtonView _startButton;
 
         public AttractionId AttractionId => AttractionId.BalloonThrow;
         public BalloonThrowViewModel ViewModel => _viewModel;
         public AttractionInput Input => _match != null ? _match.Input : null;
 
+        /// <summary>The START cap, for the desktop shortcut. Null when the machine has none.</summary>
+        public StartButtonView StartButton => _startButton;
+
         public void Configure(
             BalloonTargetView[] balloonTargets,
             BombTargetView[] bombTargets,
-            BallSpawnerView spawner,
+            IBallSource spawner,
             BoothHudView hudView,
+            BalloonThrowMachineView machineView,
             BalloonThrowViewModel viewModel)
         {
             balloons = BoothWiring.RequireAny(balloonTargets, "Balloon throw", "balloons");
             bombs = BoothWiring.RequireAny(bombTargets, "Balloon throw", "bombs");
             ballSpawner = BoothWiring.Require(spawner, "Balloon throw", "a ball spawner");
             hud = BoothWiring.Require(hudView, "Balloon throw", "a HUD");
+            machine = BoothWiring.Require(machineView, "Balloon throw", "a machine");
             _viewModel = BoothWiring.Require(viewModel, "Balloon throw", "a match");
+            _startButton = machine.StartButton;
+            if (_startButton != null)
+                _startButton.Pressed += OnStartPressed;
+
             OpenMatch();
         }
 
@@ -49,12 +62,24 @@ namespace Fairground.View.Attractions.BalloonThrow
             _match.Bind();
         }
 
-        void Update() => _match.Tick();
+        void Update()
+        {
+            // After a script reload in Play mode this object survives but its session is gone. Stop the game and press Play again.
+            if (_match == null)
+                return;
+
+            _match.Tick();
+            if (machine != null && _viewModel != null)
+                machine.SetRunning(_viewModel.IsPlaying);
+        }
 
         void OnDestroy()
         {
             UnsubscribeBalloons();
             UnsubscribeBombs();
+            if (_startButton != null)
+                _startButton.Pressed -= OnStartPressed;
+
             _match?.Dispose();
         }
 
@@ -63,6 +88,8 @@ namespace Fairground.View.Attractions.BalloonThrow
             CaptureTargetRoot();
             SubscribeBalloons();
             SubscribeBombs();
+
+            // Waiting for START: no round is on, the hatches are shut and no dart is out.
             _match.Open(
                 _viewModel,
                 ballSpawner,
@@ -70,7 +97,8 @@ namespace Fairground.View.Attractions.BalloonThrow
                 () => BalloonThrowHud.Lines(_viewModel),
                 _viewModel.TryRegisterThrow,
                 _viewModel.TryResolveThrow,
-                () => _viewModel.CanThrow);
+                () => _viewModel.CanThrow,
+                startNow: false);
         }
 
         void SubscribeBalloons()
@@ -93,7 +121,11 @@ namespace Fairground.View.Attractions.BalloonThrow
                     balloon.Popped -= OnBalloonPopped;
         }
 
-        void OnBalloonPopped(BalloonTargetView balloon) => _match.ApplyAndRefresh(_viewModel.TryRegisterPop);
+        void OnBalloonPopped(BalloonTargetView balloon)
+        {
+            _match.ApplyAndRefresh(_viewModel.TryRegisterPop);
+            machine.Flash();
+        }
 
         void SubscribeBombs()
         {
@@ -115,7 +147,22 @@ namespace Fairground.View.Attractions.BalloonThrow
                     bomb.Exploded -= OnBombExploded;
         }
 
-        void OnBombExploded(BombTargetView bomb) => _match.ApplyAndRefresh(_viewModel.TryRegisterBomb);
+        void OnBombExploded(BombTargetView bomb)
+        {
+            _match.ApplyAndRefresh(_viewModel.TryRegisterBomb);
+            machine.Flash();
+        }
+
+        void OnStartPressed() => PressStart();
+
+        /// <summary>START: a new round once this one is over. Ignored while a round is on.</summary>
+        public void PressStart()
+        {
+            if (_viewModel == null || _viewModel.IsPlaying)
+                return;
+
+            RestartMatch();
+        }
 
         public void RestartMatch()
         {

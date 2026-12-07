@@ -37,7 +37,6 @@ namespace Fairground.View.Attractions.BalloonThrow
             GroundHeightMeters,
             YawDegrees,
             LiftMeters,
-            0f,
-            "BackWall");
+            0f);
     }
 }
