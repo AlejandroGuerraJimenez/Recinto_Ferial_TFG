@@ -29,6 +29,9 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.Greater(viewModel.SecondsLeft, 0);
             Assert.AreEqual(DuckFishingBalance.DuckCount, viewModel.DuckCount);
             Assert.Greater(Object.FindObjectsByType<DuckTargetView>().Length, 0);
+            Assert.IsNotNull(
+                AttractionSceneTestHelper.Require<DuckFishingMachineView>(),
+                "The duck booth with its tank was not built.");
         }
 
         [UnityTest]

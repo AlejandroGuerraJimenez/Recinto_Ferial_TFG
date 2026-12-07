@@ -30,7 +30,7 @@ namespace Fairground.View.Attractions.DuckFishing
         public const float LiftMeters = BoothSite.AboveMapMeters;
 
         /// <summary>
-        /// Unity plane is 10 m at scale 1. 1.1 covers the pond and the player
+        /// Unity plane is 10 m at scale 1. 1.1 covers the booth and the player
         /// and leaves the forecourt visible around the stall.
         /// </summary>
         public const float GroundScale = 1.1f;
@@ -43,7 +43,6 @@ namespace Fairground.View.Attractions.DuckFishing
             GroundHeightMeters,
             YawDegrees,
             LiftMeters,
-            GroundScale,
-            "BoothBack");
+            GroundScale);
     }
 }

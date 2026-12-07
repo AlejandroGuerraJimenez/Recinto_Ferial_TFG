@@ -18,7 +18,16 @@ namespace Fairground.View.Attractions
         public float CanvasWidth = 800f;
         public bool AutoSize;
         public bool Bold;
+
+        /// <summary>Shows every line in capitals, as an LED scoreboard does. The ViewModel's text is not touched.</summary>
+        public bool UpperCase;
+
         public Color Color = Color.white;
+
+        /// <summary>Paints the first line in <see cref="Accent"/>: the score on a scoreboard.</summary>
+        public bool AccentFirstLine;
+
+        public Color Accent = Color.yellow;
     }
 
     public sealed class BoothHudFactory
@@ -32,7 +41,7 @@ namespace Fairground.View.Attractions
             for (int i = 0; i < lines.Length; i++)
             {
                 float y = ((lines.Length - 1) * 0.5f - i) * metrics.LineStep;
-                labels[i] = CreateLabel(canvasGo.transform, "Line" + i, new Vector2(0f, y), lines[i], metrics);
+                labels[i] = CreateLabel(canvasGo.transform, "Line" + i, new Vector2(0f, y), lines[i], metrics, i);
             }
 
             var hud = canvasGo.AddComponent<BoothHudView>();
@@ -55,16 +64,26 @@ namespace Fairground.View.Attractions
             return canvasGo;
         }
 
-        static TextMeshProUGUI CreateLabel(Transform parent, string name, Vector2 position, string value, BoothHudStyle style)
+        static TextMeshProUGUI CreateLabel(
+            Transform parent,
+            string name,
+            Vector2 position,
+            string value,
+            BoothHudStyle style,
+            int index)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             var text = go.AddComponent<TextMeshProUGUI>();
             text.font = TmpFontResolver.Font();
             text.fontSize = style.FontSize;
-            text.fontStyle = style.Bold ? FontStyles.Bold : FontStyles.Normal;
+            FontStyles fontStyle = style.Bold ? FontStyles.Bold : FontStyles.Normal;
+            if (style.UpperCase)
+                fontStyle |= FontStyles.UpperCase;
+
+            text.fontStyle = fontStyle;
             text.alignment = TextAlignmentOptions.Center;
-            text.color = style.Color;
+            text.color = style.AccentFirstLine && index == 0 ? style.Accent : style.Color;
             text.text = value;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Overflow;

@@ -10,7 +10,7 @@ namespace Fairground.View.Attractions.DuckFishing
         [SerializeField] Transform hook;
         [SerializeField] Transform lineOrigin;
         [SerializeField] LineRenderer line;
-        [SerializeField] Vector3 castLocalPosition = new Vector3(0f, -0.5f, 1f);
+        [SerializeField] Vector3 castLocalPosition = new Vector3(0f, -0.2f, 1f);
         [SerializeField] Vector3 caughtLocalPosition = new Vector3(0f, 0.22f, 0.35f);
         [SerializeField] float moveSpeed = 7f;
 

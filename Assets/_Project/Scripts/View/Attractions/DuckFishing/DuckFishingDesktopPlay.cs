@@ -12,7 +12,7 @@ namespace Fairground.View.Attractions.DuckFishing
             return new DesktopPlayProfile
             {
                 FallbackSky = DuckFishingBoothLayout.Sky,
-                EyePosition = new Vector3(0f, 1.45f, 0.35f),
+                EyePosition = new Vector3(0f, 1.5f, 0.2f),
                 OnReady = camera => AttachRod(camera, rod),
             };
         }

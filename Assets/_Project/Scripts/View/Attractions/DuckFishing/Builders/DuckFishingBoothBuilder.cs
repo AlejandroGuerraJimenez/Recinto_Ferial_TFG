@@ -5,16 +5,19 @@ using UnityEngine;
 namespace Fairground.View.Attractions.DuckFishing.Builders
 {
     /// <summary>
-    /// Ducks and the rod. The shared shell builds the booth around them.
+    /// The duck booth with its tank, the ducks, the catch tray and the rod. The shared shell builds the ground around them.
     /// </summary>
     public sealed class DuckFishingBoothBuilder : BoothBuilder
     {
+        readonly DuckFishingMachineFactory _machineFactory = new DuckFishingMachineFactory();
         readonly DuckTargetFactory _duckFactory = new DuckTargetFactory();
         readonly FishingRodFactory _rodFactory = new FishingRodFactory();
-        Transform _pond;
-        Transform _booth;
 
-        public Transform Pond => _pond;
+        /// <summary>The booth with its tank.</summary>
+        public DuckFishingMachineView Machine { get; private set; }
+
+        /// <summary>The water surface; the ducks circle around it.</summary>
+        public Transform Pond => Machine != null ? Machine.Pond : null;
 
         public DuckTargetView[] Ducks { get; private set; }
 
@@ -27,28 +30,15 @@ namespace Fairground.View.Attractions.DuckFishing.Builders
         {
         }
 
-        protected override void OnEnvironmentReady(Transform environmentRoot)
-        {
-            _booth = environmentRoot;
-            _pond = ResolvePond(environmentRoot);
-        }
-
         protected override void BuildGameplay()
         {
-            Transform booth = _booth != null ? _booth : _pond;
-            Pen = DuckPen.Create(booth, DuckFishingBalance.DuckCount);
-            Track(Pen.transform);
-            Ducks = _duckFactory.CreateRing(_pond, DuckFishingBalance.DuckCount);
+            Machine = _machineFactory.Create();
+            Track(Machine != null ? Machine.transform : null);
+
+            // The pen hangs on the booth, so the booth's own root carries it into the site.
+            Pen = DuckPen.Create(Machine.transform, DuckFishingBalance.DuckCount);
+            Ducks = _duckFactory.CreateRing(Pond, DuckFishingBalance.DuckCount);
             Rod = _rodFactory.Create(XrOrigin);
-        }
-
-        static Transform ResolvePond(Transform environmentRoot)
-        {
-            if (environmentRoot == null)
-                return null;
-
-            Transform pond = environmentRoot.Find(DuckFishingBoothLayout.PondName);
-            return pond != null ? pond : environmentRoot;
         }
     }
 }

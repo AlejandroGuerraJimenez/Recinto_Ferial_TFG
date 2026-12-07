@@ -1,15 +1,33 @@
-using Fairground.View.Attractions.DuckFishing;
-using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace Fairground.View.Attractions.DuckFishing.Factories
 {
     /// <summary>
-    /// Factory: fishing rod + hook, parented to XR controller or a desktop stand-in.
+    /// Factory: fishing rod + hook, parented to XR controller or a desktop stand-in. The rod and the hook are Blender
+    /// meshes (<c>Resources/Models/DuckFishing</c>); the line is drawn between them. The hook's catch sphere and the tip
+    /// sit where the mesh's bend is, so the numbers here mirror <c>HOOK_BEND</c> in <c>build_booth.py</c>.
     /// </summary>
     public sealed class FishingRodFactory
     {
+        /// <summary>Where the line leaves the rod, relative to the grip. The rod points toward +Z.</summary>
+        static readonly Vector3 LineOriginLocal = new Vector3(0f, 0f, 0.665f);
+
+        /// <summary>Where the hook hangs while the line is cast, relative to the grip.</summary>
+        static readonly Vector3 HookLocal = new Vector3(0f, -0.2f, 1f);
+
+        /// <summary>The bend of the hook, relative to its origin. The last point is the tip, the middle one the catch.</summary>
+        static readonly Vector3[] HookBend =
+        {
+            new Vector3(0f, -0.1f, 0f),
+            new Vector3(0f, -0.118f, 0.012f),
+            new Vector3(0f, -0.124f, 0.032f),
+            new Vector3(0f, -0.108f, 0.046f),
+            new Vector3(0f, -0.088f, 0.04f),
+        };
+
+        readonly DuckBoothPaint _paint = new DuckBoothPaint();
+
         public FishingRodView Create(GameObject xrOrigin)
         {
             Transform parent = ResolveRodParent(xrOrigin);
@@ -18,11 +36,13 @@ namespace Fairground.View.Attractions.DuckFishing.Factories
             rodRoot.transform.localPosition = Vector3.zero;
             rodRoot.transform.localRotation = Quaternion.identity;
 
-            Transform lineOrigin = CreatePole(rodRoot.transform);
-            Transform hookTransform = CreateHookVisual(rodRoot.transform);
+            DuckBoothParts.Spawn(rodRoot.transform, "Rod", "Rod", Vector3.zero, _paint);
+            Transform lineOrigin = CreateLineOrigin(rodRoot.transform);
+            Transform hookTransform = CreateHook(rodRoot.transform);
             LineRenderer line = CreateLine(rodRoot.transform);
             var hookView = CreateHookLogic(hookTransform);
             hookView.AssignTip(hookTransform.Find("Tip"));
+            rodRoot.AddComponent<DuckBoothNeonView>().Configure(_paint);
 
             var rod = rodRoot.AddComponent<FishingRodView>();
             rod.Configure(hookTransform, hookView, lineOrigin, line);
@@ -49,20 +69,11 @@ namespace Fairground.View.Attractions.DuckFishing.Factories
             return standIn.transform;
         }
 
-        static Transform CreatePole(Transform parent)
+        static Transform CreateLineOrigin(Transform parent)
         {
-            var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            pole.name = "Pole";
-            pole.transform.SetParent(parent, false);
-            pole.transform.localPosition = new Vector3(0f, 0f, 0.3f);
-            pole.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            pole.transform.localScale = new Vector3(0.03f, 0.35f, 0.03f);
-            PrimitiveMaterialApplier.Apply(pole, new Color(0.45f, 0.28f, 0.12f, 1f));
-            DestroyCollider(pole);
-
             var origin = new GameObject("LineOrigin");
-            origin.transform.SetParent(pole.transform, false);
-            origin.transform.localPosition = new Vector3(0f, 1f, 0f);
+            origin.transform.SetParent(parent, false);
+            origin.transform.localPosition = LineOriginLocal;
             return origin.transform;
         }
 
@@ -78,7 +89,7 @@ namespace Fairground.View.Attractions.DuckFishing.Factories
             line.numCapVertices = 4;
             line.shadowCastingMode = ShadowCastingMode.Off;
             line.receiveShadows = false;
-            var cord = new Color(0.95f, 0.93f, 0.86f, 1f);
+            var cord = new Color(0.55f, 0.95f, 1f, 1f);
             line.startColor = cord;
             line.endColor = cord;
             var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
@@ -94,48 +105,20 @@ namespace Fairground.View.Attractions.DuckFishing.Factories
             return line;
         }
 
-        static Transform CreateHookVisual(Transform parent)
+        Transform CreateHook(Transform parent)
         {
             var hook = new GameObject("Hook");
             hook.transform.SetParent(parent, false);
-            hook.transform.localPosition = new Vector3(0f, -0.5f, 1f);
-
-            var metal = new Color(0.78f, 0.8f, 0.84f, 1f);
-            var shank = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            shank.name = "Shank";
-            shank.transform.SetParent(hook.transform, false);
-            shank.transform.localPosition = new Vector3(0f, -0.05f, 0f);
-            shank.transform.localScale = new Vector3(0.01f, 0.05f, 0.01f);
-            PrimitiveMaterialApplier.Apply(shank, metal);
-            DestroyCollider(shank);
-
-            Vector3[] bend =
-            {
-                new Vector3(0f, -0.1f, 0f),
-                new Vector3(0f, -0.118f, 0.012f),
-                new Vector3(0f, -0.124f, 0.032f),
-                new Vector3(0f, -0.108f, 0.046f),
-                new Vector3(0f, -0.088f, 0.04f),
-            };
-
-            for (int i = 0; i < bend.Length; i++)
-            {
-                var bead = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                bead.name = "Bend";
-                bead.transform.SetParent(hook.transform, false);
-                bead.transform.localPosition = bend[i];
-                bead.transform.localScale = Vector3.one * 0.018f;
-                PrimitiveMaterialApplier.Apply(bead, metal);
-                DestroyCollider(bead);
-            }
+            hook.transform.localPosition = HookLocal;
+            DuckBoothParts.Spawn(hook.transform, "Hook", "Visual", Vector3.zero, _paint);
 
             var tip = new GameObject("Tip");
             tip.transform.SetParent(hook.transform, false);
-            tip.transform.localPosition = bend[bend.Length - 1];
+            tip.transform.localPosition = HookBend[HookBend.Length - 1];
 
             var sphere = hook.AddComponent<SphereCollider>();
             sphere.isTrigger = true;
-            sphere.center = bend[2];
+            sphere.center = HookBend[2];
             sphere.radius = 0.045f;
 
             var body = hook.AddComponent<Rigidbody>();
@@ -147,13 +130,6 @@ namespace Fairground.View.Attractions.DuckFishing.Factories
         static FishingHookView CreateHookLogic(Transform hookTransform)
         {
             return hookTransform.gameObject.AddComponent<FishingHookView>();
-        }
-
-        static void DestroyCollider(GameObject target)
-        {
-            var collider = target.GetComponent<Collider>();
-            if (collider != null)
-                Object.Destroy(collider);
         }
     }
 }
