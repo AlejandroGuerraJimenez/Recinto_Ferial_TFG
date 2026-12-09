@@ -17,15 +17,15 @@ namespace Fairground.View.Attractions.DuckFishing.Factories
         static readonly Color Plinth = new Color(0.03f, 0.045f, 0.09f, 1f);
         static readonly Color Hardware = new Color(0.10f, 0.10f, 0.12f, 1f);
         static readonly Color Steel = new Color(0.62f, 0.64f, 0.70f, 1f);
-        static readonly Color Display = new Color(0.02f, 0.05f, 0.10f, 1f);
-        static readonly Color Screen = new Color(0.05f, 0.22f, 0.36f, 1f);
+        static readonly Color Display = new Color(0.02f, 0.04f, 0.08f, 1f);
+        static readonly Color Screen = new Color(0.03f, 0.14f, 0.24f, 1f);
         static readonly Color Cyan = new Color(0.35f, 0.86f, 1f, 1f);
         static readonly Color Orange = new Color(1f, 0.27f, 0.02f, 1f);
-        static readonly Color Yellow = new Color(1f, 0.85f, 0.10f, 1f);
+        static readonly Color Yellow = new Color(1f, 0.82f, 0.10f, 1f);
         static readonly Color Warning = new Color(0.93f, 0.74f, 0.12f, 1f);
         static readonly Color Bumper = new Color(0.70f, 0.08f, 0.10f, 1f);
         static readonly Color Lamp = new Color(1f, 0.12f, 0.04f, 1f);
-        static readonly Color Water = new Color(0.05f, 0.42f, 0.80f, 1f);
+        static readonly Color Water = new Color(0.04f, 0.42f, 0.78f, 1f);
         static readonly Color Ripple = new Color(0.55f, 0.95f, 1f, 1f);
         static readonly Color Belly = new Color(0.90f, 0.92f, 0.95f, 1f);
         static readonly Color Beak = new Color(0.95f, 0.46f, 0.08f, 1f);
@@ -104,26 +104,29 @@ namespace Fairground.View.Attractions.DuckFishing.Factories
         {
             switch (name)
             {
-                case "gunmetal": return Make(Gunmetal, 0.45f, 0.8f);
-                case "plinth": return Make(Plinth, 0.3f, 0.3f);
-                case "hardware": return Make(Hardware, 0.3f, 0.85f);
-                case "steel": return Make(Steel, 0.75f, 0.95f);
-                case "display": return Make(Display, 0.7f, 0f, 0.3f);
-                case "screen": return Make(Screen, 0.7f, 0f, 0.8f);
-                case "warn": return Make(Warning, 0.35f, 0f, 0.35f);
+                // Roughness, metallic and emission as in make_material(...) of Blender/DuckFishing/build_booth.py.
+                case "gunmetal": return Make(Gunmetal, 0.30f, 0.85f);
+                case "plinth": return Make(Plinth, 0.45f, 0.3f);
+                case "hardware": return Make(Hardware, 0.32f, 0.85f);
+                case "steel": return Make(Steel, 0.20f, 0.95f);
+                case "display": return Make(Display, 0.20f, 0f, 0.3f);
+                case "screen": return Make(Screen, 0.22f, 0f, 0.9f);
+                case "warn": return Make(Warning, 0.4f, 0f, 0.5f);
                 case "bumper": return Make(Bumper, 0.55f);
-                case "cyan": return Remember(_cyan, Make(Cyan, 0.5f, 0f, 1.8f));
-                case "orange": return Remember(_orange, Make(Orange, 0.5f, 0f, 1.8f));
-                case "yellow": return Remember(_yellow, Make(Yellow, 0.5f, 0f, 1.8f));
-                case "lamp": return Remember(_lamp, Make(Lamp, 0.5f, 0f, 2f));
-                case "water": return Remember(_water, Make(Water, 0.9f, 0f, 1.1f));
-                case "ripple": return Remember(_ripple, Make(Ripple, 0.5f, 0f, 1.8f));
-                case "duckbody": return Make(_duck, 0.45f, 0.2f);
-                case "duckwing": return Make(Shade(_duck, 0.72f), 0.45f, 0.2f);
-                case "belly": return Make(Belly, 0.4f, 0.3f);
-                case "beak": return Make(Beak, 0.4f);
-                case "ring": return Make(Ring, 0.6f, 0.9f, 0.5f);
-                default: return Make(Body, 0.4f, 0.4f);
+                case "cyan": return Remember(_cyan, Make(Cyan, 0.18f, 0f, 1.6f));
+                case "orange": return Remember(_orange, Make(Orange, 0.18f, 0f, 1.6f));
+                case "yellow": return Remember(_yellow, Make(Yellow, 0.18f, 0f, 1.6f));
+                case "lamp": return Remember(_lamp, Make(Lamp, 0.18f, 0f, 2f));
+                case "water": return Remember(_water, Make(Water, 0.10f, 0f, 1.1f));
+                case "ripple": return Remember(_ripple, Make(Ripple, 0.10f, 0f, 1.8f));
+                case "duckbody": return Make(_duck, 0.35f, 0.2f);
+                case "duckwing": return Make(Shade(_duck, 0.72f), 0.35f, 0.2f);
+                case "belly": return Make(Belly, 0.30f, 0.3f);
+                case "beak": return Make(Beak, 0.40f);
+                case "ring": return Make(Ring, 0.25f, 0.9f, 0.4f);
+                default:
+                    BlenderLook.WarnIfUnmapped(nameof(DuckBoothPaint), name);
+                    return Make(Body, 0.38f, 0.45f);
             }
         }
 
@@ -140,24 +143,9 @@ namespace Fairground.View.Attractions.DuckFishing.Factories
             return material;
         }
 
-        static Material Make(Color color, float smoothness, float metallic = 0f, float emission = 0f)
+        static Material Make(Color color, float roughness, float metallic = 0f, float emission = 0f)
         {
-            Material shared = PrimitiveMaterialApplier.Shared(color);
-            if (shared == null)
-                return null;
-
-            var material = new Material(shared);
-            if (material.HasProperty("_Smoothness"))
-                material.SetFloat("_Smoothness", smoothness);
-            if (material.HasProperty("_Metallic"))
-                material.SetFloat("_Metallic", metallic);
-            if (emission > 0f && material.HasProperty("_EmissionColor"))
-            {
-                material.EnableKeyword("_EMISSION");
-                material.SetColor("_EmissionColor", color * emission);
-            }
-
-            return material;
+            return BlenderLook.Create(color, roughness, metallic, emission);
         }
     }
 }

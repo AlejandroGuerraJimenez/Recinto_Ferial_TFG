@@ -27,6 +27,8 @@ import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 import kit  # noqa: E402
+
+kit.ZFIGHT_EPS = 0.02  # the wheel is seen from tens of metres, where a 24-bit depth buffer resolves centimetres, not millimetres
 from kit import Group, U  # noqa: E402
 
 PROJECT = os.path.abspath(os.path.join(ROOT, "..", ".."))

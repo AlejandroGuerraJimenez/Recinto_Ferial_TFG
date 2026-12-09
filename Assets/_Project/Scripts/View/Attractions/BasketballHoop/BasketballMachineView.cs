@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 
 namespace Fairground.View.Attractions.BasketballHoop
@@ -57,7 +58,7 @@ namespace Fairground.View.Attractions.BasketballHoop
 
             _start = startMaterial;
             if (_start != null && _start.HasProperty(EmissionColor))
-                _startBase = _start.GetColor(EmissionColor);
+                _startBase = BlenderLook.GetEmission(_start);
             else
                 _start = null;
 
@@ -71,7 +72,7 @@ namespace Fairground.View.Attractions.BasketballHoop
                 if (material == null || !material.HasProperty(EmissionColor))
                     continue;
 
-                _trim.Add(new Glow { Material = material, Base = material.GetColor(EmissionColor) });
+                _trim.Add(new Glow { Material = material, Base = BlenderLook.GetEmission(material) });
             }
         }
 
@@ -88,13 +89,13 @@ namespace Fairground.View.Attractions.BasketballHoop
             if (_start != null)
             {
                 float breathe = _running ? 0.2f : 0.55f + 0.45f * Mathf.Sin(Time.time * PulseSpeed);
-                _start.SetColor(EmissionColor, _startBase * breathe);
+                BlenderLook.SetEmission(_start, BlenderLook.Scale(_startBase, breathe));
             }
 
             float flash = Mathf.Clamp01(1f - (Time.time - _flashStart) / FlashSeconds);
             float gain = 1f + FlashBoost * flash * flash;
             for (int i = 0; i < _trim.Count; i++)
-                _trim[i].Material.SetColor(EmissionColor, _trim[i].Base * gain);
+                BlenderLook.SetEmission(_trim[i].Material, BlenderLook.Scale(_trim[i].Base, gain));
         }
 
         void OnScored(BasketballBallView ball) => Flash();

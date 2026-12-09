@@ -17,6 +17,11 @@ import bpy
 from mathutils import Matrix, Vector
 from mathutils.geometry import tessellate_polygon
 
+import zfix
+
+# Coplanar faces of different materials are pulled this far apart on export (see zfix.py). Big models raise it.
+ZFIGHT_EPS = 0.002
+
 
 def unity_to_blender(x, y, z):
     return (-x, -z, y)
@@ -321,6 +326,7 @@ class Group:
         mesh.update()
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.collection.objects.link(obj)
+        zfix.separate_coplanar(obj, ZFIGHT_EPS)
         return obj
 
     def triangles(self):

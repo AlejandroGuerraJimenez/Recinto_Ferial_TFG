@@ -18,19 +18,13 @@ namespace Fairground.View.Attractions
             _layout = layout ?? new BoothLayout();
         }
 
+        /// <summary>
+        /// Sky, reflections and sun of the Blender previews, so the Blender models look the way they do there.
+        /// <see cref="BoothLayout.Lighting"/> is no longer read.
+        /// </summary>
         public void EnsureLighting()
         {
-            BoothLighting lighting = _layout.Lighting ?? new BoothLighting();
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = lighting.Sky;
-            RenderSettings.ambientEquatorColor = lighting.Equator;
-            RenderSettings.ambientGroundColor = lighting.Ground;
-            RenderSettings.ambientIntensity = lighting.Intensity;
-
-            if (Object.FindAnyObjectByType<Light>() != null)
-                return;
-
-            CreateDirectionalLight();
+            BlenderLighting.ApplyEnvironment();
         }
 
         public GameObject CreateEnvironment()
@@ -80,16 +74,6 @@ namespace Fairground.View.Attractions
             var group = new GameObject(parentPath);
             group.transform.SetParent(root, false);
             return group.transform;
-        }
-
-        static void CreateDirectionalLight()
-        {
-            var lightGo = new GameObject("Directional Light");
-            var light = lightGo.AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.intensity = 1.1f;
-            light.shadows = LightShadows.None;
-            lightGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
         }
 
         static void DestroyCollider(GameObject target)

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Fairground.View.Attractions.FerrisWheel.Factories;
+using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 
 namespace Fairground.View.Attractions.FerrisWheel
@@ -91,8 +92,7 @@ namespace Fairground.View.Attractions.FerrisWheel
                 if (material == null || !material.HasProperty("_EmissionColor"))
                     continue;
 
-                Color color = material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor") : material.color;
-                channel.Glows.Add(new Glow { Material = material, Base = color });
+                channel.Glows.Add(new Glow { Material = material, Base = BlenderLook.GetBase(material) });
             }
 
             return channel.Glows.Count > 0 ? channel : null;
@@ -104,7 +104,7 @@ namespace Fairground.View.Attractions.FerrisWheel
             {
                 Glow glow = channel.Glows[i];
                 if (glow.Material != null)
-                    glow.Material.SetColor("_EmissionColor", glow.Base * intensity);
+                    BlenderLook.SetEmission(glow.Material, BlenderLook.Scale(glow.Base, intensity));
             }
         }
     }

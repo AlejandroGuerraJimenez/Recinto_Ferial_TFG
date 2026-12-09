@@ -1,3 +1,4 @@
+using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -18,6 +19,7 @@ namespace Fairground.View.Attractions.DuckFishing.Factories
         {
             var root = new GameObject("DuckFishingMachine");
             root.transform.position = DuckFishingMachineLayout.MachinePosition;
+            BlenderLighting.AddStageLamps(root.transform, BlenderLighting.DuckBooth);
 
             DuckBoothParts.Spawn(root.transform, "Booth", "Booth", Vector3.zero, _paint);
             BuildColliders(root.transform);

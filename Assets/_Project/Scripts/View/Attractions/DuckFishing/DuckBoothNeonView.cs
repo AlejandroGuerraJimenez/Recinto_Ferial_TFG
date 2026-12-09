@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Fairground.View.Attractions.DuckFishing.Factories;
+using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 
 namespace Fairground.View.Attractions.DuckFishing
@@ -49,7 +50,7 @@ namespace Fairground.View.Attractions.DuckFishing
                 {
                     Glow glow = channel.Glows[g];
                     if (glow.Material != null)
-                        glow.Material.SetColor("_EmissionColor", glow.Base * intensity);
+                        BlenderLook.SetEmission(glow.Material, BlenderLook.Scale(glow.Base, intensity));
                 }
             }
         }
@@ -66,8 +67,7 @@ namespace Fairground.View.Attractions.DuckFishing
                 if (material == null || !material.HasProperty("_EmissionColor"))
                     continue;
 
-                Color color = material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor") : material.color;
-                channel.Glows.Add(new Glow { Material = material, Base = color });
+                channel.Glows.Add(new Glow { Material = material, Base = BlenderLook.GetBase(material) });
             }
 
             if (channel.Glows.Count > 0)

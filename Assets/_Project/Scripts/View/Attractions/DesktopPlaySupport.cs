@@ -1,7 +1,9 @@
 using System.Collections;
 using CesiumForUnity;
+using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 #if UNITY_EDITOR
 using UnityEngine.XR.Management;
 #endif
@@ -115,12 +117,13 @@ namespace Fairground.View.Attractions
 
             _targetCamera.targetDisplay = 0;
             _targetCamera.enabled = true;
+            // Same solid sky as the Blender previews: hide Cesium/city behind the booth while editing.
             _targetCamera.clearFlags = CameraClearFlags.SolidColor;
-            var color = _targetCamera.backgroundColor;
+            Color color = BlenderLighting.SkyBackground;
             color.a = 1f;
-            if (color.r + color.g + color.b < 0.05f)
-                color = _profile.FallbackSky;
             _targetCamera.backgroundColor = color;
+            if (_targetCamera.GetComponent<UniversalAdditionalCameraData>() is { } urp)
+                urp.renderPostProcessing = false;
         }
 
         void PlaceCamera()

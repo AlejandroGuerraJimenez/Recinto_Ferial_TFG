@@ -1,3 +1,4 @@
+using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 
 namespace Fairground.View.Attractions.FerrisWheel.Factories
@@ -28,24 +29,10 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
             return rig;
         }
 
+        /// <summary>Sky, reflections and sun of the Blender previews (the wheel's own preview rig is a sun and a sky).</summary>
         public void EnsureLighting()
         {
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.62f, 0.72f, 0.86f, 1f);
-            RenderSettings.ambientEquatorColor = new Color(0.42f, 0.42f, 0.4f, 1f);
-            RenderSettings.ambientGroundColor = new Color(0.18f, 0.16f, 0.12f, 1f);
-            RenderSettings.ambientIntensity = 1f;
-
-            if (Object.FindAnyObjectByType<Light>() != null)
-                return;
-
-            var lightGo = new GameObject("Sun");
-            var light = lightGo.AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.color = new Color(1f, 0.96f, 0.88f, 1f);
-            light.intensity = 1.15f;
-            light.shadows = LightShadows.Soft;
-            lightGo.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
+            BlenderLighting.ApplyEnvironment();
         }
 
         /// <summary>

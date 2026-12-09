@@ -36,6 +36,7 @@ namespace Fairground.View.Attractions.FerrisWheel
             root.transform.SetParent(axis, false);
             root.transform.localPosition = new Vector3(0f, floorY, FerrisWheelSiteLayout.PlayerLocalZ + TicketBoothLayout.DistanceFromSpawn);
             root.transform.localRotation = Quaternion.identity;
+            BlenderLighting.AddStageLamps(root.transform, BlenderLighting.TicketBooth);
 
             var paint = new FerrisWheelPaint();
             FerrisWheelParts.Spawn(root.transform, TicketBoothLayout.ModelFolder, "Taquilla", "Booth", Vector3.zero, paint);

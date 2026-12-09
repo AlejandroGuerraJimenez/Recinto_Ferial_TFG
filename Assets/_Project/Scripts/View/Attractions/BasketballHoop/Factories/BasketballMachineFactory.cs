@@ -24,8 +24,8 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
         static readonly Color Body = new Color(0.05f, 0.08f, 0.18f, 1f);
         static readonly Color Gunmetal = new Color(0.17f, 0.19f, 0.23f, 1f);
         static readonly Color Plinth = new Color(0.03f, 0.045f, 0.09f, 1f);
-        static readonly Color Glass = new Color(0.06f, 0.30f, 0.52f, 1f);
-        static readonly Color Display = new Color(0.02f, 0.05f, 0.10f, 1f);
+        static readonly Color Glass = new Color(0.03f, 0.12f, 0.20f, 1f);
+        static readonly Color Display = new Color(0.02f, 0.04f, 0.08f, 1f);
         static readonly Color Cyan = new Color(0.35f, 0.86f, 1f, 1f);
         static readonly Color Orange = new Color(1f, 0.27f, 0.02f, 1f);
         static readonly Color Hardware = new Color(0.10f, 0.10f, 0.12f, 1f);
@@ -51,6 +51,7 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
 
             var root = new GameObject("BasketballMachine");
             root.transform.position = BasketballHoopLayout.MachinePosition;
+            BlenderLighting.AddStageLamps(root.transform, BlenderLighting.Arcade);
 
             Spawn(root.transform, "Machine", "Machine", Vector3.zero);
             Spawn(root.transform, "Leds", "Leds", Vector3.zero);
@@ -231,40 +232,42 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
 
         Material Finish(string name, string resource)
         {
+            // Roughness, metallic and emission as in make_material(...) of Blender/Basketball/build_machine.py.
             if (name.Contains("plinth"))
-                return Make(Plinth, 0.3f, 0.3f);
+                return Make(Plinth, 0.45f, 0.3f);
             if (name.Contains("gunmetal"))
-                return Make(Gunmetal, 0.45f, 0.8f);
+                return Make(Gunmetal, 0.30f, 0.85f);
             if (name.Contains("hardware"))
-                return Make(Hardware, 0.3f, 0.85f);
+                return Make(Hardware, 0.32f, 0.85f);
             if (name.Contains("display"))
-                return Make(Display, 0.7f, 0f, 0.3f);
+                return Make(Display, 0.20f, 0f, 0.3f);
             if (name.Contains("screen"))
-                return Make(Glass, 0.7f, 0f, 0.8f);
+                return Make(Glass, 0.22f, 0f, 0.9f);
             if (name.Contains("cyan"))
-                return Trim(Make(Cyan, 0.5f, 0f, 1.6f));
+                return Trim(Make(Cyan, 0.18f, 0f, 1.6f));
             if (name.Contains("orange"))
-                return Trim(Make(Orange, 0.5f, 0f, 1.6f));
+                return Trim(Make(Orange, 0.18f, 0f, 1.6f));
             if (name.Contains("warn"))
-                return Make(Warning, 0.35f, 0f, 0.35f);
+                return Make(Warning, 0.4f, 0f, 0.5f);
             if (name.Contains("button"))
             {
-                Material cap = Make(StartCap, 0.5f, 0f, 1.2f);
+                Material cap = Make(StartCap, 0.25f, 0f, 1.2f);
                 if (resource == "StartButton")
                     _startMaterial = cap;
                 return cap;
             }
 
             if (name.Contains("mesh"))
-                return Make(Steel, 0.6f, 0.9f);
+                return Make(Steel, 0.30f, 0.9f);
             if (name.Contains("ball"))
-                return Make(Steel, 0.65f, 0.9f);
+                return Make(Steel, 0.18f, 0.9f);
             if (name.Contains("net"))
-                return Make(Cord, 0.12f);
+                return Make(Cord, 0.5f);
             if (name.Contains("rim"))
-                return Make(RimMetal, 0.5f, 0.4f, 0.4f);
+                return Make(RimMetal, 0.30f, 0.4f, 0.4f);
 
-            return Make(Body, 0.4f, 0.4f);
+            BlenderLook.WarnIfUnmapped(nameof(BasketballMachineFactory), name);
+            return Make(Body, 0.38f, 0.45f);
         }
 
         Material Trim(Material material)
@@ -274,24 +277,9 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
             return material;
         }
 
-        static Material Make(Color color, float smoothness, float metallic = 0f, float emission = 0f)
+        static Material Make(Color color, float roughness, float metallic = 0f, float emission = 0f)
         {
-            Material shared = PrimitiveMaterialApplier.Shared(color);
-            if (shared == null)
-                return null;
-
-            var material = new Material(shared);
-            if (material.HasProperty("_Smoothness"))
-                material.SetFloat("_Smoothness", smoothness);
-            if (material.HasProperty("_Metallic"))
-                material.SetFloat("_Metallic", metallic);
-            if (emission > 0f && material.HasProperty("_EmissionColor"))
-            {
-                material.EnableKeyword("_EMISSION");
-                material.SetColor("_EmissionColor", color * emission);
-            }
-
-            return material;
+            return BlenderLook.Create(color, roughness, metallic, emission);
         }
 
         // ---- colliders

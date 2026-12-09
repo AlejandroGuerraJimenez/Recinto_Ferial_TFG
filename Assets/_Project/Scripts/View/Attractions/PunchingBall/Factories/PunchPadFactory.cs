@@ -21,17 +21,21 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
         // Top of the impact pad. Keep this in sync with build_machine.py HANG.
         static readonly Vector3 HangPoint = new Vector3(0.08f, 1.74f, -1.10f);
 
+        // Machine colours: same (linear) numbers as Blender/PunchingBall/build_machine.py, encoded by BlenderLook.
         static readonly Color Body = new Color(0.05f, 0.08f, 0.18f, 1f);
         static readonly Color Plinth = new Color(0.03f, 0.045f, 0.09f, 1f);
         static readonly Color ScreenFill = new Color(0.10f, 0.07f, 0.32f, 1f);
         static readonly Color Frame = new Color(0.35f, 0.86f, 1f, 1f);
+        static readonly Color Hardware = new Color(0.10f, 0.10f, 0.12f, 1f);
+
+        // Chosen in Unity (no Blender material behind it), so it is used as is.
         static readonly Color Leather = new Color(0.72f, 0.08f, 0.06f, 1f);
-        static readonly Color Hardware = new Color(0.08f, 0.07f, 0.07f, 1f);
 
         public PunchPadView Create()
         {
             var root = new GameObject("PunchMachine");
             root.transform.position = new Vector3(0f, 0f, 2.65f);
+            BlenderLighting.AddStageLamps(root.transform, BlenderLighting.Arcade);
 
             AttachMachine(root.transform);
             BuildStartButton(root.transform);
@@ -95,17 +99,17 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
                     string materialName = slots[slot] != null ? slots[slot].name : string.Empty;
                     string name = materialName.ToLowerInvariant();
                     if (name.Contains("screen"))
-                        painted[slot] = Finish(ScreenFill, 0.35f, 0f, 0.6f);
+                        painted[slot] = Finish(ScreenFill, 0.22f, 0f, 0.9f);
                     else if (name.Contains("frame"))
-                        painted[slot] = Finish(Frame, 0.55f, 0f, 1.4f);
+                        painted[slot] = Finish(Frame, 0.18f, 0f, 1.4f);
                     else if (name.Contains("plinth"))
-                        painted[slot] = Finish(Plinth, 0.3f, 0.3f);
+                        painted[slot] = Finish(Plinth, 0.45f, 0.3f);
                     else if (name.Contains("hardware"))
-                        painted[slot] = Finish(Hardware, 0.25f, 0.8f);
+                        painted[slot] = Finish(Hardware, 0.32f, 0.85f);
                     else if (name.Contains("warn"))
-                        painted[slot] = Finish(new Color(0.93f, 0.74f, 0.12f, 1f), 0.35f, 0f, 0.35f);
+                        painted[slot] = Finish(new Color(0.93f, 0.74f, 0.12f, 1f), 0.4f, 0f, 0.6f);
                     else
-                        painted[slot] = Finish(Body, 0.4f, 0.4f);
+                        painted[slot] = Finish(Body, 0.38f, 0.45f);
                 }
 
                 renderers[i].sharedMaterials = painted;
@@ -117,7 +121,7 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
             // On the front of the left pedestal, above the reader. Local -Y presses into the cabinet.
             var seat = new Vector3(-0.38f, 0.68f, -0.84f);
             var facing = Quaternion.Euler(-90f, 0f, 0f);
-            Block(root, "StartBase", PrimitiveType.Cylinder, seat + new Vector3(0f, 0f, 0.02f), new Vector3(0.18f, 0.008f, 0.18f), Plinth, facing);
+            Block(root, "StartBase", PrimitiveType.Cylinder, seat + new Vector3(0f, 0f, 0.02f), new Vector3(0.18f, 0.008f, 0.18f), BlenderLook.Encode(Plinth), facing);
 
             var button = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             button.name = "StartButton";
@@ -125,7 +129,7 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
             button.transform.localPosition = seat;
             button.transform.localRotation = facing;
             button.transform.localScale = new Vector3(0.14f, 0.02f, 0.14f);
-            PrimitiveMaterialApplier.Apply(button, Frame);
+            PrimitiveMaterialApplier.Apply(button, BlenderLook.Encode(Frame));
             var collider = button.GetComponent<Collider>();
             if (collider != null)
                 collider.isTrigger = true;
@@ -241,17 +245,17 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
                     string materialName = slots[slot] != null ? slots[slot].name : string.Empty;
                     string name = (materialName + " " + renderers[i].gameObject.name).ToLowerInvariant();
                     if (name.Contains("frame"))
-                        painted[slot] = Finish(Frame, 0.55f, 0f, 1.4f);
+                        painted[slot] = Finish(Frame, 0.18f, 0f, 1.4f);
                     else if (name.Contains("screen"))
-                        painted[slot] = Finish(ScreenFill, 0.35f, 0f, 0.6f);
+                        painted[slot] = Finish(ScreenFill, 0.22f, 0f, 0.9f);
                     else if (name.Contains("plinth"))
-                        painted[slot] = Finish(Plinth, 0.3f, 0.3f);
+                        painted[slot] = Finish(Plinth, 0.45f, 0.3f);
                     else if (name.Contains("hardware"))
-                        painted[slot] = Finish(Hardware, 0.25f, 0.8f);
+                        painted[slot] = Finish(Hardware, 0.32f, 0.85f);
                     else
                     {
                         bool leather = name.Contains("leather") || (slots.Length > 1 && slot == 0 && !name.Contains("cap") && !name.Contains("swivel"));
-                        painted[slot] = Finish(leather ? Leather : Hardware, leather ? 0.45f : 0.2f);
+                        painted[slot] = leather ? FinishLeather() : Finish(Hardware, 0.32f, 0.85f);
                     }
                 }
 
@@ -259,23 +263,24 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
             }
         }
 
-        static Material Finish(Color color, float smoothness, float metallic = 0f, float emission = 0f)
+        /// <summary>A material from Blender numbers: linear colour, roughness, metallic, emission strength.</summary>
+        static Material Finish(Color color, float roughness, float metallic = 0f, float emission = 0f)
         {
-            Material shared = PrimitiveMaterialApplier.Shared(color);
+            return BlenderLook.Create(color, roughness, metallic, emission);
+        }
+
+        /// <summary>The bag leather has no Blender material, so its colour is not encoded.</summary>
+        static Material FinishLeather()
+        {
+            Material shared = PrimitiveMaterialApplier.Shared(Leather);
             if (shared == null)
                 return null;
 
             var material = new Material(shared);
             if (material.HasProperty("_Smoothness"))
-                material.SetFloat("_Smoothness", smoothness);
+                material.SetFloat("_Smoothness", 0.45f);
             if (material.HasProperty("_Metallic"))
-                material.SetFloat("_Metallic", metallic);
-            if (emission > 0f && material.HasProperty("_EmissionColor"))
-            {
-                material.EnableKeyword("_EMISSION");
-                material.SetColor("_EmissionColor", color * emission);
-            }
-
+                material.SetFloat("_Metallic", 0f);
             return material;
         }
 

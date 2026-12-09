@@ -23,6 +23,7 @@ transform_apply(scale=True) here: in Blender 5.2 it also bakes the location.
 
 import math
 import os
+import sys
 
 import bmesh
 import bpy
@@ -30,6 +31,10 @@ from mathutils import Matrix, Vector
 from mathutils.geometry import tessellate_polygon
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.abspath(os.path.join(ROOT, "..", "shared")))
+import zfix  # noqa: E402
+
+ZFIGHT_EPS = 0.002  # metres: coplanar faces of different materials are pulled apart by this much
 PROJECT = os.path.abspath(os.path.join(ROOT, "..", ".."))
 BLEND_PATH = os.path.join(ROOT, "Machine.blend")
 OUT_DIR = os.path.join(PROJECT, "Assets", "_Project", "Resources", "Models", "BalloonThrowMachine")
@@ -389,6 +394,7 @@ def unity_bounds(obj):
 
 
 def export_fbx(machine, path):
+    zfix.separate_coplanar(machine, ZFIGHT_EPS)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
     machine.select_set(True)

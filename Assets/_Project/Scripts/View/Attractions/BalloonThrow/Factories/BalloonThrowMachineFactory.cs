@@ -1,3 +1,4 @@
+using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 
 namespace Fairground.View.Attractions.BalloonThrow.Factories
@@ -18,6 +19,7 @@ namespace Fairground.View.Attractions.BalloonThrow.Factories
 
             var root = new GameObject("BalloonThrowMachine");
             root.transform.position = BalloonThrowMachineLayout.MachinePosition;
+            BlenderLighting.AddStageLamps(root.transform, BlenderLighting.Balloon);
 
             BalloonThrowMachineParts.Spawn(root.transform, "Machine", "Machine", Vector3.zero, _paint);
             BalloonThrowMachineParts.Spawn(root.transform, "Leds", "Leds", Vector3.zero, _paint);

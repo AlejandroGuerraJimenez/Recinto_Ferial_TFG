@@ -1,4 +1,5 @@
 using System;
+using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 
 namespace Fairground.View.Attractions.PunchingBall
@@ -8,7 +9,8 @@ namespace Fairground.View.Attractions.PunchingBall
     /// </summary>
     public sealed class PunchStartButtonView : MonoBehaviour
     {
-        static readonly Color Idle = new Color(0.35f, 0.86f, 1f, 1f);
+        // Same cyan as the machine's frame (a Blender colour), so it needs the same encoding.
+        static readonly Color Idle = BlenderLook.Encode(new Color(0.35f, 0.86f, 1f, 1f));
         static readonly Color Armed = new Color(0.18f, 0.55f, 0.28f, 1f);
 
         [SerializeField] Renderer capRenderer;

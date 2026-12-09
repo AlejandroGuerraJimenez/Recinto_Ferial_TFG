@@ -30,8 +30,8 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
         static readonly Color LampRed = new Color(1f, 0.12f, 0.04f, 1f);
         static readonly Color Glass = new Color(0.30f, 0.72f, 0.95f, 0.26f);
         static readonly Color Hologram = new Color(0.40f, 0.90f, 1f, 0.55f);
-        static readonly Color Screen = new Color(0.05f, 0.22f, 0.36f, 1f);
-        static readonly Color Display = new Color(0.02f, 0.05f, 0.10f, 1f);
+        static readonly Color Screen = new Color(0.03f, 0.12f, 0.20f, 1f);
+        static readonly Color Display = new Color(0.02f, 0.04f, 0.08f, 1f);
 
         readonly Dictionary<string, Material> _made = new Dictionary<string, Material>();
         readonly List<Material> _red = new List<Material>();
@@ -109,27 +109,30 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
         {
             switch (name)
             {
-                case "gunmetal": return Make(Gunmetal, 0.45f, 0.8f);
-                case "hardware": return Make(Hardware, 0.3f, 0.85f);
-                case "steel": return Make(Steel, 0.75f, 0.95f);
-                case "deck": return Make(Deck, 0.45f, 0.5f);
-                case "plinth": return Make(Plinth, 0.3f, 0.3f);
-                case "warn": return Make(Warning, 0.35f, 0f, 0.35f);
-                case "screen": return Make(Screen, 0.7f, 0f, 0.8f);
-                case "display": return Make(Display, 0.7f, 0f, 0.3f);
-                case "red": return Remember(_red, Make(Red, 0.5f, 0f, 1.8f));
-                case "cyan": return Remember(_cyan, Make(Cyan, 0.5f, 0f, 1.8f));
-                case "yellow": return Remember(_yellow, Make(Yellow, 0.5f, 0f, 1.8f));
-                case "orange": return Remember(_orange, Make(Orange, 0.5f, 0f, 1.8f));
-                case "lampa": return Remember(_lampA, Make(LampA, 0.5f, 0f, 2.2f));
-                case "lampb": return Remember(_lampB, Make(LampB, 0.5f, 0f, 2.2f));
-                case "lampc": return Remember(_lampC, Make(LampC, 0.5f, 0f, 2.2f));
-                case "lamp": return Remember(_indicator, Make(LampRed, 0.5f, 0f, 2f));
-                case "lampin": return Make(LampInside, 0.3f, 0f, 1.6f);
-                case "padcap": return Make(PadCap, 0.4f, 0f, 0.7f);
-                case "glass": return MakeTransparent(Glass, 0.9f, 0.2f);
-                case "holo": return MakeTransparent(Hologram, 0.5f, 1.4f);
-                default: return Make(Body, 0.4f, 0.4f);
+                // Roughness, metallic and emission as in make_material(...) of Blender/FerrisWheel and Blender/TicketBooth.
+                case "gunmetal": return Make(Gunmetal, 0.30f, 0.85f);
+                case "hardware": return Make(Hardware, 0.32f, 0.85f);
+                case "steel": return Make(Steel, 0.20f, 0.95f);
+                case "deck": return Make(Deck, 0.55f, 0.4f);
+                case "plinth": return Make(Plinth, 0.45f, 0.3f);
+                case "warn": return Make(Warning, 0.4f, 0f, 0.5f);
+                case "screen": return Make(Screen, 0.22f, 0f, 0.9f);
+                case "display": return Make(Display, 0.20f, 0f, 0.3f);
+                case "red": return Remember(_red, Make(Red, 0.18f, 0f, 1.8f));
+                case "cyan": return Remember(_cyan, Make(Cyan, 0.18f, 0f, 1.8f));
+                case "yellow": return Remember(_yellow, Make(Yellow, 0.18f, 0f, 1.8f));
+                case "orange": return Remember(_orange, Make(Orange, 0.18f, 0f, 1.8f));
+                case "lampa": return Remember(_lampA, Make(LampA, 0.18f, 0f, 2.2f));
+                case "lampb": return Remember(_lampB, Make(LampB, 0.18f, 0f, 2.2f));
+                case "lampc": return Remember(_lampC, Make(LampC, 0.18f, 0f, 2.2f));
+                case "lamp": return Remember(_indicator, Make(LampRed, 0.18f, 0f, 2f));
+                case "lampin": return Make(LampInside, 0.30f, 0f, 2f);
+                case "padcap": return Make(PadCap, 0.30f, 0f, 0.8f);
+                case "glass": return MakeTransparent(Glass, 0.05f, 0.15f);
+                case "holo": return MakeTransparent(Hologram, 0.10f, 2f);
+                default:
+                    BlenderLook.WarnIfUnmapped(nameof(FerrisWheelPaint), name);
+                    return Make(Body, 0.38f, 0.45f);
             }
         }
 
@@ -141,30 +144,15 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
             return material;
         }
 
-        static Material Make(Color color, float smoothness, float metallic = 0f, float emission = 0f)
+        static Material Make(Color color, float roughness, float metallic = 0f, float emission = 0f)
         {
-            Material shared = PrimitiveMaterialApplier.Shared(color);
-            if (shared == null)
-                return null;
-
-            var material = new Material(shared);
-            if (material.HasProperty("_Smoothness"))
-                material.SetFloat("_Smoothness", smoothness);
-            if (material.HasProperty("_Metallic"))
-                material.SetFloat("_Metallic", metallic);
-            if (emission > 0f && material.HasProperty("_EmissionColor"))
-            {
-                material.EnableKeyword("_EMISSION");
-                material.SetColor("_EmissionColor", color * emission);
-            }
-
-            return material;
+            return BlenderLook.Create(color, roughness, metallic, emission);
         }
 
         /// <summary>Alpha-blended, two-sided: a rider inside a pod sees its glass from behind too.</summary>
-        static Material MakeTransparent(Color color, float smoothness, float emission)
+        static Material MakeTransparent(Color color, float roughness, float emission)
         {
-            Material material = Make(new Color(color.r, color.g, color.b, 1f), smoothness, 0f, emission);
+            Material material = Make(new Color(color.r, color.g, color.b, 1f), roughness, 0f, emission);
             if (material == null)
                 return null;
 
@@ -180,10 +168,11 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
             material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
             material.SetOverrideTag("RenderType", "Transparent");
             material.renderQueue = (int)RenderQueue.Transparent;
+            Color encoded = BlenderLook.Encode(color);
             if (material.HasProperty("_BaseColor"))
-                material.SetColor("_BaseColor", color);
+                material.SetColor("_BaseColor", encoded);
             else
-                material.color = color;
+                material.color = encoded;
 
             return material;
         }
