@@ -51,7 +51,7 @@ namespace Fairground.View.Attractions
         /// <summary>
         /// Metres the booth floor sits above the sampled street. The map stays whole underneath.
         /// </summary>
-        public const float AboveMapMeters = 0.5f;
+        public const float AboveMapMeters = 2f;
 
         /// <summary>Metres the booth sits above the sampled street.</summary>
         public float LiftMeters { get; }

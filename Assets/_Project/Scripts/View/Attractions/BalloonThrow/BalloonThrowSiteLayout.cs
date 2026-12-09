@@ -26,8 +26,8 @@ namespace Fairground.View.Attractions.BalloonThrow
         /// </summary>
         public const float YawDegrees = 158.2f;
 
-        /// <summary>The stall sits 1.75 m above the sampled water. The bay stays put.</summary>
-        public const float LiftMeters = 1.75f;
+        /// <summary>The stall sits the standard 2 m above the sampled water. The bay stays put.</summary>
+        public const float LiftMeters = BoothSite.AboveMapMeters;
 
         public static readonly BoothSite Site = new BoothSite(
             BalloonThrowBoothLayout.LogTag,

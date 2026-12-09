@@ -25,7 +25,7 @@ namespace Fairground.View.Attractions.PunchingBall
         /// <summary>The dome is due north of this avenue point.</summary>
         public const float YawDegrees = 0f;
 
-        /// <summary>The machine sits half a metre above the sampled avenue. The map stays whole under it.</summary>
+        /// <summary>The machine sits the standard 2 m above the sampled avenue. The map stays whole under it.</summary>
         public const float LiftMeters = BoothSite.AboveMapMeters;
 
         /// <summary>

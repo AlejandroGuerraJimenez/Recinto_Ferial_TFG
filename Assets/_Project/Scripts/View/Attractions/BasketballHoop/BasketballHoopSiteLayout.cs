@@ -25,7 +25,7 @@ namespace Fairground.View.Attractions.BasketballHoop
 
         public const float YawDegrees = 0f;
 
-        /// <summary>The lane sits half a metre above the sampled street. The map stays whole under it.</summary>
+        /// <summary>The lane sits the standard 2 m above the sampled street. The map stays whole under it.</summary>
         public const float LiftMeters = BoothSite.AboveMapMeters;
 
         /// <summary>

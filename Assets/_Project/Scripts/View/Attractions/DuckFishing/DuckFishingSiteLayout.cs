@@ -26,7 +26,7 @@ namespace Fairground.View.Attractions.DuckFishing
         /// <summary>Degrees east of north. The sails sit up and to the west.</summary>
         public const float YawDegrees = -20.9f;
 
-        /// <summary>The stall sits half a metre above the sampled pavement. The map stays whole under it.</summary>
+        /// <summary>The stall sits the standard 2 m above the sampled pavement. The map stays whole under it.</summary>
         public const float LiftMeters = BoothSite.AboveMapMeters;
 
         /// <summary>
