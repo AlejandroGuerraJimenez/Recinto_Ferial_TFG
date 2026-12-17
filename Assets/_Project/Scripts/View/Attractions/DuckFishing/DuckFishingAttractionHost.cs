@@ -1,4 +1,5 @@
 using Fairground.Core.Attractions;
+using Fairground.Model.Attractions;
 using Fairground.View.Attractions.DuckFishing.Factories;
 using Fairground.ViewModel.Attractions.DuckFishing;
 using UnityEngine;
@@ -40,6 +41,7 @@ namespace Fairground.View.Attractions.DuckFishing
             pen = BoothWiring.Require(duckPen, "Duck fishing", "a pen");
             _viewModel = BoothWiring.Require(viewModel, "Duck fishing", "a match");
             OpenMatch();
+            MatchProgressWatch.Attach(this, AttractionId.DuckFishing, () => _viewModel.Phase, () => _viewModel.Score);
         }
 
         void Awake() => _controls = new AttractionMatchControls(RestartMatch, headsetTriggers: true);

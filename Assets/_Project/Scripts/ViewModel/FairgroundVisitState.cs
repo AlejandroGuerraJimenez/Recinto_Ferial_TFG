@@ -1,14 +1,18 @@
 using Fairground.Core.Attractions;
 using Fairground.Core.Planes;
+using Fairground.Model;
 
 namespace Fairground.ViewModel
 {
     /// <summary>
-    /// One visit: the floor the player confirmed and the attraction they are entering.
-    /// The fairground creates it and the attraction installer receives that same instance.
+    /// One visit: the floor the player confirmed, the attraction they are entering,
+    /// and the records that follow them from scene to scene.
+    /// The floor is not part of the saved progress.
     /// </summary>
     public sealed class FairgroundVisitState
     {
+        public FairgroundProgress Progress { get; } = new FairgroundProgress();
+
         public DetectedPlane? SelectedPlane { get; private set; }
 
         public AttractionId PendingAttraction { get; private set; } = AttractionId.None;

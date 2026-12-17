@@ -1,4 +1,5 @@
 using Fairground.Core.Attractions;
+using Fairground.Model.Attractions;
 using Fairground.ViewModel.Attractions.PunchingBall;
 using UnityEngine;
 
@@ -45,6 +46,7 @@ namespace Fairground.View.Attractions.PunchingBall
             if (_arm != null)
                 _arm.Extended += UpdatePadAvailability;
             OpenMatch();
+            MatchProgressWatch.Attach(this, AttractionId.PunchingBall, () => _viewModel.Phase, () => _viewModel.BestScore);
         }
 
         void Awake() => _controls = new AttractionMatchControls(RestartMatch);

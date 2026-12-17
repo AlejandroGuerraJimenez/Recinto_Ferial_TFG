@@ -77,7 +77,9 @@ namespace Fairground.View.Attractions.BalloonThrow
                 int count = 0;
                 for (int i = 0; i < _entries.Count; i++)
                 {
-                    if (!_entries[i].Spent && !IsThrown(_entries[i]))
+                    Entry entry = _entries[i];
+                    // Pooled darts retain the previous launch flag until Wake rearms them.
+                    if (!entry.Spent && (!entry.Up || !IsThrown(entry)))
                         count++;
                 }
 

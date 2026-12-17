@@ -75,11 +75,23 @@ namespace Fairground.View.Attractions
             if (dragging || !aimed || ExitPrompt.IsOpen || _select == null || !_select.WasPressedThisFrame())
                 return;
 
-            _mode = _mode == AttractionDifficulty.Hard
+            AttractionDifficulty next = _mode == AttractionDifficulty.Hard
                 ? AttractionDifficulty.Easy
                 : AttractionDifficulty.Hard;
+            if (next == AttractionDifficulty.Hard && !HardOpen())
+                return;
+
+            _mode = next;
             _visit?.SetDifficulty(_mode);
             Paint();
+        }
+
+        bool HardOpen()
+        {
+            if (_visit == null || _visit.PendingAttraction == AttractionId.None)
+                return false;
+
+            return _visit.Progress.IsHardUnlocked(_visit.PendingAttraction);
         }
 
         bool TryPlace()
@@ -106,13 +118,13 @@ namespace Fairground.View.Attractions
             if (!FairgroundVisit.TryReceive(out _visit) || _visit == null)
                 return;
 
-            if (_visit.PendingDifficulty == AttractionDifficulty.Hard)
+            if (_visit.PendingDifficulty == AttractionDifficulty.Hard && HardOpen())
                 _mode = AttractionDifficulty.Hard;
         }
 
         void Build()
         {
-            _sign = HudSignPanel.Create(transform, new Vector2(0.86f, 0.46f));
+            _sign = HudSignPanel.Create(transform, new Vector2(0.9f, 0.52f));
             _signScale = _sign.localScale;
 
             var label = new GameObject("Label");
@@ -122,7 +134,7 @@ namespace Fairground.View.Attractions
             _label.font = TmpFontResolver.Font();
             _label.alignment = TextAlignmentOptions.Center;
             _label.color = Color.white;
-            _label.rectTransform.sizeDelta = new Vector2(0.66f, 0.3f);
+            _label.rectTransform.sizeDelta = new Vector2(0.78f, 0.4f);
             _label.enableAutoSizing = true;
             _label.fontSizeMin = 0.08f;
             _label.fontSizeMax = 1.4f;
@@ -131,8 +143,16 @@ namespace Fairground.View.Attractions
 
         void Paint()
         {
-            if (_label != null)
-                _label.text = _mode == AttractionDifficulty.Hard ? "Difícil" : "Fácil";
+            if (_label == null)
+                return;
+
+            if (_mode == AttractionDifficulty.Hard)
+            {
+                _label.text = "Difícil";
+                return;
+            }
+
+            _label.text = HardOpen() ? "Fácil" : "Fácil\nGana en fácil";
         }
 
         static Camera Headset()

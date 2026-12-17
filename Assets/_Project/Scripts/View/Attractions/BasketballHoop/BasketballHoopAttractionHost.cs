@@ -1,4 +1,5 @@
 using Fairground.Core.Attractions;
+using Fairground.Model.Attractions;
 using Fairground.ViewModel.Attractions.BasketballHoop;
 using UnityEngine;
 
@@ -43,6 +44,7 @@ namespace Fairground.View.Attractions.BasketballHoop
                 _startButton.Pressed += OnStartPressed;
 
             OpenMatch();
+            MatchProgressWatch.Attach(this, AttractionId.BasketballHoop, () => _viewModel.Phase, () => _viewModel.Score);
         }
 
         void Awake()

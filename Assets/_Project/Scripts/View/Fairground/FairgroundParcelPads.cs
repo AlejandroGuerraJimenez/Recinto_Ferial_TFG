@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using Fairground.Core.Attractions;
 using Fairground.Core.Planes;
+using Fairground.Model;
 using Fairground.View.Attractions.BalloonThrow;
+using Fairground.View.Attractions.Rendering;
 using Fairground.View.Attractions.BasketballHoop;
 using Fairground.View.Attractions.DuckFishing;
 using Fairground.View.Attractions.FerrisWheel;
@@ -20,9 +22,6 @@ namespace Fairground.View
     {
         const float Lift = 0.02f;
         const float MarkerHeight = 3f;
-        const float MarkerFraction = 0.06f;
-        const float MarkerMin = 0.06f;
-        const float MarkerMax = 0.16f;
         const float FallbackWidth = 2f;
         const float FallbackDepth = 1f;
         const string MapResource = "Maps/WorldMap";
@@ -31,6 +30,7 @@ namespace Fairground.View
         Transform _root;
         Transform _map;
         Material _mapMaterial;
+        readonly FairgroundMapDressing _dressing = new FairgroundMapDressing();
         string _planeId;
         bool _pinned;
         bool _hasLayout;
@@ -41,18 +41,15 @@ namespace Fairground.View
         const float MoveEpsilonSqr = 0.0001f;
         const float TurnEpsilon = 0.25f;
 
-        public void Show(PlaneSurfaceVisual surface, Ray? aim)
+        public bool Show(PlaneSurfaceVisual surface, Ray? aim, FairgroundProgress progress)
         {
             if (_pinned)
-            {
-                Highlight(aim);
-                return;
-            }
+                return Highlight(aim, progress);
 
             if (surface == null)
             {
                 Hide();
-                return;
+                return false;
             }
 
             var id = surface.Snapshot.Id;
@@ -68,7 +65,7 @@ namespace Fairground.View
                 RememberLayout(surface);
             }
 
-            Highlight(aim);
+            return Highlight(aim, progress);
         }
 
         /// <summary>
@@ -77,7 +74,7 @@ namespace Fairground.View
         public void PinTo(PlaneSurfaceVisual surface)
         {
             if (surface != null && (_root == null || _planeId != surface.Snapshot.Id || _root.parent != surface.transform))
-                Show(surface, null);
+                Show(surface, null, null);
 
             _pinned = _root != null;
         }
@@ -115,6 +112,7 @@ namespace Fairground.View
             if (_root != null)
                 UnityEngine.Object.Destroy(_root.gameObject);
 
+            _dressing.ReleaseFonts();
             Release(_mapMaterial);
             _root = null;
             _map = null;
@@ -132,6 +130,7 @@ namespace Fairground.View
             _root.SetParent(surface.transform, false);
             _root.localRotation = Quaternion.identity;
             _map = CreateMap(_root);
+            _dressing.Build(_root);
 
             var attractions = AttractionCatalog.Playable;
             for (var i = 0; i < attractions.Length; i++)
@@ -178,7 +177,9 @@ namespace Fairground.View
                 material.SetTexture("_MainTex", texture);
             }
 
-            var color = texture != null ? Color.white : new Color(0.07f, 0.31f, 0.52f, 1f);
+            var color = texture != null
+                ? new Color(0.55f, 0.62f, 0.68f, 1f)
+                : new Color(0.04f, 0.10f, 0.16f, 1f);
             if (material.HasProperty("_BaseColor"))
                 material.SetColor("_BaseColor", color);
             material.color = color;
@@ -241,10 +242,13 @@ namespace Fairground.View
             if (_map != null)
             {
                 _map.localRotation = MapRotation(alongX);
-                _map.localScale = new Vector3((float)longitudeSpan, (float)latitudeSpan, 1f);
+                _map.localScale = new Vector3((float)longitudeSpan * 0.94f, (float)latitudeSpan * 0.94f, 1f);
             }
 
-            var marker = Mathf.Clamp((float)longitudeSpan * MarkerFraction, MarkerMin, MarkerMax);
+            _dressing.Layout((float)longitudeSpan, (float)latitudeSpan, alongX);
+
+            var placed = new Vector2[_pads.Count];
+            float nearest = float.MaxValue;
             for (var i = 0; i < _pads.Count; i++)
             {
                 ParcelWorldMap.Place(
@@ -255,9 +259,57 @@ namespace Fairground.View
                     alongX,
                     out double x,
                     out double z);
-                _pads[i].SetSize(marker);
+                placed[i] = new Vector2((float)x, (float)z);
                 _pads[i].transform.localPosition = new Vector3((float)x, MarkerHeight, (float)z);
             }
+
+            for (var i = 0; i < placed.Length; i++)
+            {
+                for (var j = i + 1; j < placed.Length; j++)
+                {
+                    float distance = Vector2.Distance(placed[i], placed[j]);
+                    if (distance < nearest)
+                        nearest = distance;
+                }
+            }
+
+            float marker = ParcelMarkerFit.Size((float)longitudeSpan, nearest == float.MaxValue ? 0f : nearest);
+            for (var i = 0; i < _pads.Count; i++)
+            {
+                _pads[i].SetSize(marker);
+                int neighbor = Nearest(placed, i);
+                if (neighbor < 0)
+                    continue;
+
+                ParcelMarkerFit.Away(
+                    placed[i].x,
+                    placed[i].y,
+                    placed[neighbor].x,
+                    placed[neighbor].y,
+                    out double awayX,
+                    out double awayZ);
+                _pads[i].SetClearance((float)awayX * 1.8f, (float)awayZ * 1.8f);
+            }
+        }
+
+        static int Nearest(Vector2[] placed, int index)
+        {
+            int neighbor = -1;
+            float best = float.MaxValue;
+            for (int i = 0; i < placed.Length; i++)
+            {
+                if (i == index)
+                    continue;
+
+                float distance = Vector2.Distance(placed[index], placed[i]);
+                if (distance < best)
+                {
+                    best = distance;
+                    neighbor = i;
+                }
+            }
+
+            return neighbor;
         }
 
         /// <summary>
@@ -269,7 +321,7 @@ namespace Fairground.View
             return Quaternion.LookRotation(Vector3.down, north);
         }
 
-        void Highlight(Ray? aim)
+        bool Highlight(Ray? aim, FairgroundProgress progress)
         {
             var aimed = AttractionId.None;
             var confirmed = false;
@@ -279,12 +331,24 @@ namespace Fairground.View
                 confirmed = picked;
             }
 
+            bool summary = aim.HasValue && AimingSummary(aim.Value);
             for (var i = 0; i < _pads.Count; i++)
             {
                 var pad = _pads[i];
                 bool on = pad.AttractionId == aimed;
                 pad.SetHovered(on, on && confirmed);
+                pad.SetExplored(progress != null && progress.IsExplored(pad.AttractionId));
             }
+
+            return _dressing.Apply(progress, summary);
+        }
+
+        bool AimingSummary(Ray ray)
+        {
+            if (!Physics.Raycast(ray, out var hit, 16f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                return false;
+
+            return hit.collider.GetComponentInParent<SummaryTab>() != null;
         }
 
         static void Site(AttractionId attractionId, out double latitude, out double longitude)
@@ -353,10 +417,17 @@ namespace Fairground.View
         const float AimScale = 1.18f;
         const float MinPickHeight = 0.65f;
 
+        static readonly Color RingIdle = new Color(0.08f, 0.42f, 0.48f, 1f);
+        static readonly Color RingAimed = new Color(0.25f, 0.92f, 1f, 1f);
+        static readonly Color RingVisited = new Color(0.93f, 0.72f, 0.22f, 1f);
+
         float _size = 1f;
         bool _aimed;
+        bool _explored;
         Material _labelMaterial;
         EntryPopup _popup;
+        Transform _ring;
+        TextMeshPro _visited;
 
         public AttractionId AttractionId { get; private set; }
 
@@ -378,11 +449,12 @@ namespace Fairground.View
             pad.Latitude = latitude;
             pad.Longitude = longitude;
             ParcelAvatarFactory.Create(attraction.Id, root.transform);
+            pad.BuildRing();
             pad.FitCollider();
             float top = pad.ContentTop();
             pad.BuildLabel(attraction.DisplayName, top);
-            if (attraction.Id != AttractionId.FerrisWheel)
-                pad._popup = EntryPopup.Create(root.transform, top);
+            pad.BuildVisited(top);
+            pad._popup = EntryPopup.Create(root.transform, top, attraction.Id);
             return pad;
         }
 
@@ -392,12 +464,30 @@ namespace Fairground.View
             ApplyScale();
         }
 
+        public void SetClearance(float x, float z)
+        {
+            if (_popup != null)
+                _popup.SetClearance(x, z);
+        }
+
+        public void SetExplored(bool explored)
+        {
+            if (_explored == explored && _visited != null)
+                return;
+
+            _explored = explored;
+            if (_visited != null)
+                _visited.gameObject.SetActive(explored);
+            PaintRing();
+        }
+
         public void SetHovered(bool aimed, bool confirmAimed)
         {
             if (_aimed != aimed)
             {
                 _aimed = aimed;
                 ApplyScale();
+                PaintRing();
             }
 
             if (_popup == null)
@@ -407,6 +497,46 @@ namespace Fairground.View
                 _popup.Show(confirmAimed);
             else
                 _popup.Hide();
+        }
+
+        void BuildRing()
+        {
+            var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ring.name = "Ring";
+            ring.transform.SetParent(transform, false);
+            ring.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+            ring.transform.localScale = new Vector3(1.35f, 0.015f, 1.35f);
+            Collider collider = ring.GetComponent<Collider>();
+            if (collider != null)
+                Destroy(collider);
+            _ring = ring.transform;
+            PaintRing();
+        }
+
+        void PaintRing()
+        {
+            if (_ring == null)
+                return;
+
+            Color color = _aimed ? RingAimed : _explored ? RingVisited : RingIdle;
+            PrimitiveMaterialApplier.Apply(_ring.gameObject, color);
+        }
+
+        void BuildVisited(float top)
+        {
+            var mark = new GameObject("Visited");
+            mark.transform.SetParent(transform, false);
+            mark.transform.localPosition = new Vector3(0.42f, top + 0.28f, 0f);
+            mark.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            mark.transform.localScale = Vector3.one * 0.35f;
+            _visited = mark.AddComponent<TextMeshPro>();
+            _visited.font = TmpFontResolver.Font();
+            _visited.text = "✓";
+            _visited.fontSize = 4f;
+            _visited.alignment = TextAlignmentOptions.Center;
+            _visited.color = new Color(0.98f, 0.82f, 0.28f, 1f);
+            _visited.rectTransform.sizeDelta = new Vector2(2f, 2f);
+            mark.SetActive(false);
         }
 
         void OnDestroy()

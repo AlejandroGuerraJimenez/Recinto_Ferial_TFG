@@ -29,6 +29,12 @@ namespace Fairground.View
             planeSelection.PlaneSelected += HandlePlaneSelected;
             planeSelection.LockedConfirm += HandleEnter;
             planeSelection.OnRestarted += HandleRestarted;
+            EnsureVisit();
+            FairgroundProgressStore.LoadInto(_visit.Progress);
+            if (ActivePhotorealisticCity.Current != null)
+                Debug.LogWarning("[Fairground] A city is still loaded on the map.");
+            else
+                Debug.Log("[Fairground] Map clear");
             RestoreParcelMenu();
         }
 
@@ -53,7 +59,9 @@ namespace Fairground.View
             if (planeSelection.TryGetAim(out var ray))
                 aim = ray;
 
-            _parcels.Show(planeSelection.Proposal, aim);
+            bool began = _parcels.Show(planeSelection.Proposal, aim, _visit != null ? _visit.Progress : null);
+            if (began && _visit != null)
+                FairgroundProgressStore.Save(_visit.Progress);
         }
 
         void HandlePlaneSelected(DetectedPlane plane)
@@ -72,13 +80,23 @@ namespace Fairground.View
             if (!ParcelEntry.TryChoose(_locked.HasValue && hit, aimed, confirmed, out AttractionId chosen))
                 return;
 
+            if (AttractionExit.IsBusy)
+                return;
+
+            if (ActivePhotorealisticCity.Current != null)
+            {
+                ActivePhotorealisticCity.ReleaseCurrent();
+                return;
+            }
+
             var visit = EnsureVisit();
             AttractionDifficulty mode = chosen == AttractionId.FerrisWheel
                 ? AttractionDifficulty.None
                 : AttractionDifficulty.Easy;
             visit.Remember(_locked.Value, chosen, mode);
             FairgroundVisit.Deliver(visit);
-            AttractionExit.Enter(AttractionScenes.GetSceneName(chosen));
+            if (!AttractionExit.TryEnter(AttractionScenes.GetSceneName(chosen)))
+                return;
         }
 
         void RestoreParcelMenu()

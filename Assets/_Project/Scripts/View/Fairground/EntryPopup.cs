@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using Fairground.Core.Attractions;
 using Fairground.View.Attractions.Rendering;
+using Fairground.ViewModel;
 using TMPro;
 using UnityEngine;
 
@@ -24,19 +26,29 @@ namespace Fairground.View
 
         Transform _button;
         Vector3 _buttonScale;
+        TextMeshPro _title;
+        TextMeshPro _body;
+        AttractionId _attraction;
 
-        public static EntryPopup Create(Transform pad, float modelTop)
+        public static EntryPopup Create(Transform pad, float modelTop, AttractionId attractionId)
         {
             var root = new GameObject("EntryPopup");
             root.transform.SetParent(pad, false);
             var popup = root.AddComponent<EntryPopup>();
+            popup._attraction = attractionId;
             popup.Build(modelTop);
             root.SetActive(false);
             return popup;
         }
 
+        public void SetClearance(float x, float z)
+        {
+            transform.localPosition = new Vector3(x, 0f, z);
+        }
+
         public void Show(bool aimedAtButton)
         {
+            Refresh();
             if (!gameObject.activeSelf)
                 gameObject.SetActive(true);
 
@@ -71,9 +83,23 @@ namespace Fairground.View
             card.transform.localScale = Vector3.one * CardScale;
 
             Board(card.transform);
-            Label(card.transform, "Title", new Vector3(0f, 0.95f, -0.22f), new Vector2(4.2f, 1.05f), "Entrar");
+            _title = Label(card.transform, "Title", new Vector3(0f, 1.85f, -0.22f), new Vector2(4.4f, 0.9f), EntryCardText.Title(_attraction));
+            _body = Label(card.transform, "Body", new Vector3(0f, 0.45f, -0.22f), new Vector2(4.2f, 2.2f), "");
             Button(card.transform);
             Bridge(modelTop, cardY);
+            Refresh();
+        }
+
+        void Refresh()
+        {
+            if (_title != null)
+                _title.text = EntryCardText.Title(_attraction);
+
+            if (_body == null)
+                return;
+
+            FairgroundVisit.TryReceive(out var visit);
+            _body.text = EntryCardText.Body(_attraction, visit != null ? visit.Progress : null);
         }
 
         static void Board(Transform card)
@@ -81,7 +107,7 @@ namespace Fairground.View
             var board = GameObject.CreatePrimitive(PrimitiveType.Cube);
             board.name = "Board";
             board.transform.SetParent(card, false);
-            board.transform.localScale = new Vector3(4.4f, 3.4f, 0.08f);
+            board.transform.localScale = new Vector3(4.6f, 5.2f, 0.08f);
             PrimitiveMaterialApplier.Apply(board, BoardColor);
         }
 
@@ -90,7 +116,7 @@ namespace Fairground.View
             var button = GameObject.CreatePrimitive(PrimitiveType.Cube);
             button.name = "Enter";
             button.transform.SetParent(card, false);
-            button.transform.localPosition = new Vector3(0f, -0.55f, -0.16f);
+            button.transform.localPosition = new Vector3(0f, -1.55f, -0.16f);
             button.transform.localScale = new Vector3(2.8f, 1.35f, 0.2f);
             PrimitiveMaterialApplier.Apply(button, EnterColor);
             button.AddComponent<EntryButton>();
@@ -99,7 +125,7 @@ namespace Fairground.View
             Label(card, "EnterLabel", _button.localPosition + new Vector3(0f, 0f, -0.22f), new Vector2(2.5f, 1.1f), "Entrar");
         }
 
-        void Label(Transform parent, string name, Vector3 localPosition, Vector2 size, string value)
+        TextMeshPro Label(Transform parent, string name, Vector3 localPosition, Vector2 size, string value)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -117,6 +143,7 @@ namespace Fairground.View
             text.fontSizeMin = 0.4f;
             text.fontSizeMax = 3.2f;
             _fontMaterials.Add(text.fontMaterial);
+            return text;
         }
 
         void Bridge(float modelTop, float cardY)

@@ -29,7 +29,7 @@ namespace Fairground.Tests.PlayMode.Attractions
             var rack = Object.FindAnyObjectByType<DartRackView>();
             Assert.IsNotNull(rack);
             Assert.AreEqual(AttractionId.BalloonThrow, controller.AttractionId);
-            Assert.AreEqual(vm.AttemptsRemaining, rack.Count, "The rack must hold one dart per throw.");
+            Assert.AreEqual(0, vm.AttemptsRemaining);
 
             // Before START nothing is out: the darts are inside the machine.
             yield return new WaitForSeconds(0.5f);
@@ -37,6 +37,7 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.IsNull(rack.CurrentBall);
 
             controller.PressStart();
+            Assert.AreEqual(vm.AttemptsRemaining, rack.Count, "The rack must hold one dart per throw.");
             Assert.AreEqual(MatchPhase.Playing, vm.Phase);
             yield return AttractionSceneTestHelper.WaitUntil(
                 () => rack.CurrentBall != null,

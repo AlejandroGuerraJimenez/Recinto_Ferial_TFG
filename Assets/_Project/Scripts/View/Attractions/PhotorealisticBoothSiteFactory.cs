@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using CesiumForUnity;
+using Fairground.Core.Attractions;
 using Fairground.View.Attractions.FerrisWheel;
 using Unity.Mathematics;
 using UnityEngine;
@@ -60,6 +61,12 @@ namespace Fairground.View.Attractions
         public float GroundScale { get; }
 
         public string[] HiddenPieces { get; }
+
+        /// <summary>
+        /// How far the headset camera renders the map from this booth. A site whose landmark is
+        /// farther than the default raises it.
+        /// </summary>
+        public float RenderDistanceMeters { get; set; } = PhotorealisticBoothSiteFactory.MaximumRenderDistanceMeters;
     }
 
     /// <summary>
@@ -70,9 +77,25 @@ namespace Fairground.View.Attractions
         public const string RootName = "CesiumGeoreference";
         public const long GooglePhotorealisticAssetId = 2275207;
         public const float EditorMaximumScreenSpaceError = 8f;
+        /// <summary>
+        /// Quest profile kept at screen-space error 32 and 128 MiB of cache per tileset.
+        /// One-parameter variants (error only, then cache only) still have to be timed on the
+        /// headset: time to play, time to recognise the landmark, memory and frame time, first
+        /// visit and revisit. Camera clip, downloaded volume and the in-memory cache are
+        /// separate, and the cache is not assumed to survive a scene change. Until those
+        /// captures exist, this pair stays: it is the one that already lets a round start
+        /// without dropping the landmark.
+        /// </summary>
         public const float QuestMaximumScreenSpaceError = 32f;
         public const long EditorMaximumCachedBytes = 512L * 1024L * 1024L;
         public const long QuestMaximumCachedBytes = 128L * 1024L * 1024L;
+
+        /// <summary>
+        /// How far the headset camera renders the map around a booth. The landmarks sit within about 130 m,
+        /// so the city beyond this is not drawn and not streamed. A site can override it with
+        /// <see cref="BoothSite.RenderDistanceMeters"/>. The ferris wheel has its own, larger view.
+        /// </summary>
+        public const float MaximumRenderDistanceMeters = 300f;
 
         public void Attach(GameObject xrOrigin, Transform[] boothRoots, BoothSite site)
         {
@@ -89,8 +112,20 @@ namespace Fairground.View.Attractions
             DisableSpawnAlign(xrOrigin);
             // The tileset must see the play camera before it loads. Otherwise the Editor
             // scene camera, zoomed out, keeps the coarse aerial tile and the city stays flat.
-            RegisterHeadsetCamera(georeference, xrOrigin);
+            RegisterHeadsetCamera(georeference, xrOrigin, site.RenderDistanceMeters);
             CreateTileset(georeference.transform, site);
+            BindCity(georeference, xrOrigin, site.PlaceName);
+        }
+
+        static void BindCity(CesiumGeoreference georeference, GameObject xrOrigin, string place)
+        {
+            if (georeference == null)
+                return;
+
+            Camera camera = xrOrigin != null ? xrOrigin.GetComponentInChildren<Camera>(true) : null;
+            CesiumCameraManager manager = georeference.GetComponent<CesiumCameraManager>();
+            Cesium3DTileset tileset = georeference.GetComponentInChildren<Cesium3DTileset>(true);
+            ActivePhotorealisticCity.Open(georeference.gameObject, place, tileset, manager, camera);
         }
 
         static CesiumGeoreference CreateGeoreference(BoothSite site)
@@ -251,11 +286,13 @@ namespace Fairground.View.Attractions
                 align.enabled = false;
         }
 
-        static void RegisterHeadsetCamera(CesiumGeoreference georeference, GameObject xrOrigin)
+        static void RegisterHeadsetCamera(CesiumGeoreference georeference, GameObject xrOrigin, float renderDistanceMeters)
         {
             Camera camera = xrOrigin != null ? xrOrigin.GetComponentInChildren<Camera>(true) : null;
             if (camera == null || georeference == null)
                 return;
+
+            camera.farClipPlane = HeadsetClip.Resolve(camera.farClipPlane, renderDistanceMeters);
 
             CesiumCameraManager manager = CesiumCameraManager.GetOrCreate(georeference.gameObject);
             manager.useMainCamera = true;
@@ -289,35 +326,58 @@ namespace Fairground.View.Attractions
 
         IEnumerator Align()
         {
-            yield return null;
-            if (_tileset == null || _georeference == null || _site == null)
-                yield break;
-
-            double3[] probes = StreetProbes(_site.Longitude, _site.Latitude);
-            var task = _tileset.SampleHeightMostDetailed(probes);
-            yield return new WaitForTask(task);
-
-            CesiumSampleHeightResult result;
-            try
+            // The booth is already standing on the researched estimate. Samples taken before
+            // the street mesh exists come back empty or tens of metres off, so those are ignored
+            // and the player is not dropped onto the ellipsoid. A few retries cover that gap.
+            const int attempts = 4;
+            for (int attempt = 0; attempt < attempts; attempt++)
             {
-                result = task.Result;
-            }
-            catch (Exception error)
-            {
-                Debug.LogWarning(_site.LogTag + " Street height sample failed: " + error.Message);
+                if (attempt == 0)
+                    yield return null;
+                else
+                    yield return new WaitForSeconds(1.5f);
+
+                if (_tileset == null || _georeference == null || _site == null)
+                    yield break;
+
+                double3[] probes = StreetProbes(_site.Longitude, _site.Latitude);
+                var task = _tileset.SampleHeightMostDetailed(probes);
+                yield return new WaitForTask(task);
+
+                CesiumSampleHeightResult result;
+                try
+                {
+                    result = task.Result;
+                }
+                catch (Exception error)
+                {
+                    Debug.LogWarning(_site.LogTag + " Street height sample failed: " + error.Message);
+                    continue;
+                }
+
+                if (!TryMedianHeight(result, out double street))
+                {
+                    Debug.LogWarning(_site.LogTag + " The city tiles did not report a street height yet.");
+                    continue;
+                }
+
+                if (!BoothHeightPolicy.TryAccept(_site.GroundHeightMeters, street, out double accepted))
+                {
+                    Debug.LogWarning(
+                        _site.LogTag + " Street sample " + street.ToString("0.0") +
+                        " m is too far from the estimate " + _site.GroundHeightMeters.ToString("0.0") +
+                        " m. The booth stays on the estimate.");
+                    continue;
+                }
+
+                _georeference.SetOriginLongitudeLatitudeHeight(
+                    _site.Longitude,
+                    _site.Latitude,
+                    accepted + _site.LiftMeters);
                 yield break;
             }
 
-            if (!TryMedianHeight(result, out double street))
-            {
-                Debug.LogWarning(_site.LogTag + " The city tiles did not report a street height, so the booth plane was left at the estimate.");
-                yield break;
-            }
-
-            _georeference.SetOriginLongitudeLatitudeHeight(
-                _site.Longitude,
-                _site.Latitude,
-                street + _site.LiftMeters);
+            Debug.LogWarning(_site.LogTag + " No plausible street height arrived. The booth stays on the estimate.");
         }
 
         static double3[] StreetProbes(double longitude, double latitude)

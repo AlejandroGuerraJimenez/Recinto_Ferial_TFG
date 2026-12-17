@@ -1,5 +1,6 @@
 using Fairground.Core.Attractions;
 using Fairground.ViewModel;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace Fairground.View.Attractions
@@ -11,21 +12,35 @@ namespace Fairground.View.Attractions
     {
         static bool _loading;
 
+        public static bool IsBusy => _loading;
+
         public static void ReturnToFairground(FairgroundVisitState visit)
         {
             if (_loading)
                 return;
 
+            ActivePhotorealisticCity.ReleaseCurrent();
             visit?.LeaveAttraction();
+            Debug.Log("[Fairground] Return to map");
             Load(AttractionScenes.Fairground);
+        }
+
+        public static bool TryEnter(string sceneName)
+        {
+            if (_loading || string.IsNullOrEmpty(sceneName))
+                return false;
+
+            if (ActivePhotorealisticCity.Current != null)
+                return false;
+
+            Debug.Log("[Fairground] Enter " + sceneName);
+            Load(sceneName);
+            return true;
         }
 
         public static void Enter(string sceneName)
         {
-            if (_loading || string.IsNullOrEmpty(sceneName))
-                return;
-
-            Load(sceneName);
+            TryEnter(sceneName);
         }
 
         static void Load(string sceneName)

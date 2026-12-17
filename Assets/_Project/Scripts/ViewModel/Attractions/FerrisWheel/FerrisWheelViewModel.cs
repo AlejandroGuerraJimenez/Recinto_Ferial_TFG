@@ -24,6 +24,7 @@ namespace Fairground.ViewModel.Attractions.FerrisWheel
         public float AngleDegrees => _ride.AngleDegrees;
         public float DegreesPerSecond => _ride.Rules.DegreesPerSecond;
         public bool IsRiding => Phase == FerrisWheelPhase.Riding;
+        public bool CircuitComplete => _ride.CircuitComplete;
 
         public void StartRide()
         {

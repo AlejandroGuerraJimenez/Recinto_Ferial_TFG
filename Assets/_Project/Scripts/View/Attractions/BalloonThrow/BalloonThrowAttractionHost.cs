@@ -1,4 +1,5 @@
 using Fairground.Core.Attractions;
+using Fairground.Model.Attractions;
 using Fairground.View.Attractions.BalloonThrow.Factories;
 using Fairground.ViewModel;
 using Fairground.ViewModel.Attractions.BalloonThrow;
@@ -52,6 +53,7 @@ namespace Fairground.View.Attractions.BalloonThrow
                 _startButton.Pressed += OnStartPressed;
 
             OpenMatch();
+            MatchProgressWatch.Attach(this, AttractionId.BalloonThrow, () => _viewModel.Phase, () => _viewModel.Score);
         }
 
         public void Receive(FairgroundVisitState visit) => _visit = visit;

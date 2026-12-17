@@ -18,9 +18,16 @@ namespace Fairground.Model.Attractions.FerrisWheel
         public FerrisWheelPhase Phase { get; private set; } = FerrisWheelPhase.NotStarted;
         public float AngleDegrees { get; private set; }
 
+        /// <summary>True after the cabin has travelled a full turn. Leaving before that is not a visit.</summary>
+        public bool CircuitComplete { get; private set; }
+
+        float _travelDegrees;
+
         public void Start()
         {
             AngleDegrees = 0f;
+            _travelDegrees = 0f;
+            CircuitComplete = false;
             Phase = FerrisWheelPhase.Riding;
         }
 
@@ -33,6 +40,16 @@ namespace Fairground.Model.Attractions.FerrisWheel
                 AngleDegrees,
                 _rules.DegreesPerSecond,
                 deltaSeconds);
+
+            if (deltaSeconds <= 0f || CircuitComplete)
+                return;
+
+            float step = _rules.DegreesPerSecond * deltaSeconds;
+            if (step < 0f)
+                step = -step;
+            _travelDegrees += step;
+            if (_travelDegrees >= FerrisWheelMotion.FullCircleDegrees)
+                CircuitComplete = true;
         }
     }
 }

@@ -68,7 +68,8 @@ namespace Fairground.Model.Attractions.DuckFishing
             if (Phase != MatchPhase.Playing)
                 return;
 
-            Phase = DucksCaught > 0 ? MatchPhase.Won : MatchPhase.Lost;
+            // One catch is not a win. The pond is cleared only when every duck is in.
+            Phase = DucksCaught >= _rules.DuckCount ? MatchPhase.Won : MatchPhase.Lost;
         }
     }
 }

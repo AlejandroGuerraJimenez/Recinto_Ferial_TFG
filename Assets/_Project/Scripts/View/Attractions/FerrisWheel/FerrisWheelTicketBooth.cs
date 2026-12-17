@@ -164,6 +164,7 @@ namespace Fairground.View.Attractions.FerrisWheel
                 move.enabled = false;
 
             _boarded = true;
+            LondonLandmarkGuide.FollowCabin(anchor.transform);
             if (_question != null)
                 _question.text = "¡Buen viaje!";
             Hide(_yes);

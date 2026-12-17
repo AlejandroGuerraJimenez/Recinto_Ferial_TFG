@@ -21,6 +21,12 @@ namespace Fairground.Core.Attractions
     {
         public const int PointsPerBasket = 2;
         public const int RoundSeconds = 40;
+
+        /// <summary>
+        /// Reachable round used as the fair-score reference: ten baskets.
+        /// Throws are not capped, so a better local record is kept and the ratio stops at 1.
+        /// </summary>
+        public const int FairTargetScore = 20;
     }
 
     public static class PunchingBallBalance

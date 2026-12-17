@@ -49,7 +49,7 @@ namespace Fairground.Tests.EditMode.Attractions.DuckFishing
             Assert.IsTrue(session.TryRegisterCatch());
             session.Tick(10f);
             Assert.AreEqual(0f, session.SecondsRemaining);
-            Assert.AreEqual(MatchPhase.Won, session.Phase);
+            Assert.AreEqual(MatchPhase.Lost, session.Phase);
             Assert.AreEqual(1, session.Score);
             Assert.IsFalse(session.TryRegisterCatch());
         }

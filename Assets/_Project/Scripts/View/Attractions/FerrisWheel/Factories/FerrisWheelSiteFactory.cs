@@ -24,6 +24,16 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
             SeatOnPlatform(xrOrigin, rig.transform.parent);
             FerrisWheelTicketBooth.Place(rig.transform.parent, rig, xrOrigin);
             RegisterHeadsetCamera(georeference, xrOrigin);
+            Camera camera = xrOrigin != null ? xrOrigin.GetComponentInChildren<Camera>(true) : null;
+            CesiumCameraManager manager = georeference.GetComponent<CesiumCameraManager>();
+            Cesium3DTileset tileset = georeference.GetComponentInChildren<Cesium3DTileset>(true);
+            ActivePhotorealisticCity.Open(georeference.gameObject, "Londres", tileset, manager, camera);
+            LondonLandmarkGuide.Attach(
+                georeference.transform,
+                xrOrigin,
+                FerrisWheelSiteLayout.Longitude,
+                FerrisWheelSiteLayout.Latitude,
+                FerrisWheelSiteLayout.HubHeightMeters);
             return rig;
         }
 
@@ -184,6 +194,9 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
             Enable<AttractionStickMove>(xrOrigin);
         }
 
+        /// <summary>
+        /// The wheel keeps its own camera registration. The booth far-clip rule is not applied here.
+        /// </summary>
         static void RegisterHeadsetCamera(CesiumGeoreference georeference, GameObject xrOrigin)
         {
             Camera camera = xrOrigin != null ? xrOrigin.GetComponentInChildren<Camera>(true) : null;

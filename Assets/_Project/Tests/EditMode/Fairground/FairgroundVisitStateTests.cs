@@ -91,6 +91,20 @@ namespace Fairground.Tests.EditMode.Fairground
             Assert.AreEqual(AttractionDifficulty.None, session.PendingDifficulty);
         }
 
+        [Test]
+        public void Clear_KeepsTheSavedProgress()
+        {
+            var session = new FairgroundVisitState();
+            session.Progress.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Easy, false, 2);
+            session.Remember(Plane("floor"), AttractionId.DuckFishing, AttractionDifficulty.Easy);
+
+            session.Clear();
+
+            Assert.IsFalse(session.SelectedPlane.HasValue);
+            Assert.IsTrue(session.Progress.TryGetRecord(AttractionId.DuckFishing, AttractionDifficulty.Easy, out int score));
+            Assert.AreEqual(2, score);
+        }
+
         static DetectedPlane Plane(string id)
         {
             return new DetectedPlane(

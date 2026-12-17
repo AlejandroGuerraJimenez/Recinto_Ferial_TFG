@@ -119,33 +119,16 @@ namespace Fairground.Tests.PlayMode.Attractions
             var detector = AttractionSceneTestHelper.Require<BasketDetectorView>();
             BasketballBallView ball = (BasketballBallView)spawner.CurrentBall;
 
-            Vector3 aboveRim = detector.transform.position + Vector3.up * 0.35f;
-            ball.transform.position = aboveRim;
+            // Moving a stock ball changes which ball the magazine selects. Launch first.
             spawner.LaunchCurrentBall(Vector3.down * 4f);
-
-            yield return AttractionSceneTestHelper.WaitUntil(
-                () => spawner.CurrentBall != ball,
-                2f,
-                "Throw did not release the ball.");
-
+            Assert.IsTrue(ball.IsThrown);
+            Assert.AreNotSame(ball, spawner.CurrentBall);
             Assert.IsTrue(vm.CanThrow);
 
-            float contactDeadline = Time.realtimeSinceStartup + 2.5f;
-            while (vm.Score == 0 && ball != null && Time.realtimeSinceStartup < contactDeadline)
-            {
-                var body = ball.GetComponent<Rigidbody>();
-                if (body != null)
-                {
-                    body.position = detector.transform.position + Vector3.up * 0.05f;
-                    body.linearVelocity = Vector3.down * 3f;
-                    Physics.SyncTransforms();
-                }
-
-                yield return new WaitForFixedUpdate();
-            }
-
-            if (vm.Score == 0)
-                Assert.IsTrue(detector.TryRegisterScoreFrom(ball), "Thrown ball could not register a basket.");
+            // Let the actual rim trigger score the descending ball.
+            var body = ball.GetComponent<Rigidbody>();
+            body.position = detector.transform.position + Vector3.up * 0.35f;
+            Physics.SyncTransforms();
 
             yield return AttractionSceneTestHelper.WaitUntil(
                 () => vm.Score > 0,

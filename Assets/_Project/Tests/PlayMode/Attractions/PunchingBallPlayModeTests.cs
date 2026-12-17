@@ -50,6 +50,8 @@ namespace Fairground.Tests.PlayMode.Attractions
             int punchesBefore = vm.PunchesRemaining;
 
             controller.PressStart();
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => pad.CanAcceptPunch, 3f, "The arm did not deploy.");
             Assert.IsTrue(pad.TryApplyImpact(8f), "Strong impact should be accepted by the pad.");
 
             yield return AttractionSceneTestHelper.WaitUntil(
@@ -81,15 +83,14 @@ namespace Fairground.Tests.PlayMode.Attractions
             {
                 int punchesBefore = vm.PunchesRemaining;
                 Assert.Greater(punchesBefore, 0, "Match still Playing but no punches remain.");
+                yield return AttractionSceneTestHelper.WaitUntil(
+                    () => pad.CanAcceptPunch, 3f, "Pad did not become ready for the next punch.");
                 Assert.IsTrue(pad.TryApplyImpact(1.5f), "Weak impact should still consume a punch.");
 
                 yield return AttractionSceneTestHelper.WaitUntil(
                     () => vm.PunchesRemaining < punchesBefore || vm.Phase != MatchPhase.Playing,
                     2f,
                     "Pad/ViewModel did not react to weak punch.");
-
-                // Wait out pad cooldown between punches.
-                yield return new WaitForSeconds(0.55f);
             }
 
             Assert.AreEqual(MatchPhase.Lost, vm.Phase);
