@@ -5,8 +5,8 @@ using Fairground.Core.Attractions;
 namespace Fairground.Model
 {
     /// <summary>
-    /// What one finished visit changed. A repeat of the same finish does not raise the
-    /// record, add a destination, or ask for another banner.
+    /// What one finished visit changed. A duplicate notification of the same finish stays quiet.
+    /// A later round with the same score still announces, without calling it a new record.
     /// </summary>
     public readonly struct ProgressNotice
     {
@@ -19,7 +19,10 @@ namespace Fairground.Model
             bool mapJustCompleted,
             int score,
             bool hasRecord,
-            int record)
+            int record,
+            bool hadPrevious,
+            int previousRecord,
+            int fairShare)
         {
             Accepted = accepted;
             Repeat = repeat;
@@ -30,10 +33,13 @@ namespace Fairground.Model
             Score = score;
             HasRecord = hasRecord;
             Record = record;
+            HadPrevious = hadPrevious;
+            PreviousRecord = previousRecord;
+            FairShare = fairShare;
         }
 
         public static ProgressNotice Ignored => new ProgressNotice(
-            false, false, false, false, false, false, 0, false, 0);
+            false, false, false, false, false, false, 0, false, 0, false, 0, 0);
 
         public bool Accepted { get; }
         public bool Repeat { get; }
@@ -44,8 +50,11 @@ namespace Fairground.Model
         public int Score { get; }
         public bool HasRecord { get; }
         public int Record { get; }
+        public bool HadPrevious { get; }
+        public int PreviousRecord { get; }
+        public int FairShare { get; }
 
-        /// <summary>The end banner. A duplicate finish notification stays quiet.</summary>
+        /// <summary>The end banner. A duplicate notification of one finish stays quiet.</summary>
         public bool Announce => Accepted && !Repeat;
     }
 
@@ -102,6 +111,8 @@ namespace Fairground.Model
         readonly Dictionary<ModeKey, Mark> _marks = new Dictionary<ModeKey, Mark>();
         readonly HashSet<AttractionId> _explored = new HashSet<AttractionId>();
         bool _celebrated;
+        int _roundToken;
+        int _closedToken;
 
         /// <summary>Disk was already applied to this instance. A later load must not replace the visit.</summary>
         public bool Restored { get; private set; }
@@ -149,6 +160,22 @@ namespace Fairground.Model
             return ProgressNotice.Ignored;
         }
 
+        /// <summary>A round opened. The next <see cref="RecordMatch"/> closes it; a second call is a duplicate.</summary>
+        public void OpenRound()
+        {
+            _roundToken++;
+        }
+
+        /// <summary>Drops records, unlocks and visits. The room floor is not kept here.</summary>
+        public void ClearSaved()
+        {
+            _marks.Clear();
+            _explored.Clear();
+            _celebrated = false;
+            _roundToken = 0;
+            _closedToken = 0;
+        }
+
         public ProgressNotice RecordMatch(AttractionId attractionId, AttractionDifficulty difficulty, bool won, int score)
         {
             if (!AttractionPlaces.KeepsScore(attractionId))
@@ -160,10 +187,15 @@ namespace Fairground.Model
             if (difficulty == AttractionDifficulty.Hard && !IsHardUnlocked(attractionId))
                 return ProgressNotice.Ignored;
 
+            if (_roundToken > 0 && _closedToken == _roundToken)
+                return Duplicate(attractionId, difficulty, score);
+
+            if (_roundToken > 0)
+                _closedToken = _roundToken;
+
             var key = new ModeKey(attractionId, difficulty);
             bool had = _marks.TryGetValue(key, out Mark previous);
             bool newRecord = had && score > previous.Score;
-            bool firstMark = !had;
             int stored = had ? previous.Score : score;
             if (!had || score > previous.Score)
                 stored = score;
@@ -174,19 +206,39 @@ namespace Fairground.Model
 
             bool firstVisit = _explored.Add(attractionId);
             bool unlockedHard = !wasUnlocked && IsHardUnlocked(attractionId);
-            bool repeat = had && score <= previous.Score && !unlockedHard && !firstVisit;
             bool mapJustCompleted = firstVisit && MapComplete;
 
             return new ProgressNotice(
                 true,
-                repeat,
+                false,
                 newRecord,
                 firstVisit,
                 unlockedHard,
                 mapJustCompleted,
                 score,
                 true,
-                stored);
+                stored,
+                had,
+                had ? previous.Score : 0,
+                ModePoints(attractionId, difficulty));
+        }
+
+        ProgressNotice Duplicate(AttractionId attractionId, AttractionDifficulty difficulty, int score)
+        {
+            bool has = TryGetRecord(attractionId, difficulty, out int record);
+            return new ProgressNotice(
+                false,
+                true,
+                false,
+                false,
+                false,
+                false,
+                score,
+                has,
+                record,
+                has,
+                record,
+                ModePoints(attractionId, difficulty));
         }
 
         public ProgressNotice RecordRide(AttractionId attractionId)
@@ -204,6 +256,9 @@ namespace Fairground.Model
                 firstVisit && MapComplete,
                 0,
                 false,
+                0,
+                false,
+                0,
                 0);
         }
 

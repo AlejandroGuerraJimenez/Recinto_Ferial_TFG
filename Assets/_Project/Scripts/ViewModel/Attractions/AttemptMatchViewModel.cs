@@ -13,7 +13,12 @@ namespace Fairground.ViewModel.Attractions
             Match = new AttemptMatch(rules ?? throw new ArgumentNullException(nameof(rules)));
         }
 
-        protected AttemptMatch Match { get; }
+        protected AttemptMatch Match { get; private set; }
+
+        protected void Use(AttemptMatchRules rules)
+        {
+            Match = new AttemptMatch(rules ?? throw new ArgumentNullException(nameof(rules)));
+        }
 
         public MatchPhase Phase => Match.Phase;
         public int Score => Match.Score;

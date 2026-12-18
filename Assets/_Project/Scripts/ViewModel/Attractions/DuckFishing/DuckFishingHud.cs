@@ -10,7 +10,7 @@ namespace Fairground.ViewModel.Attractions.DuckFishing
     {
         public static string[] Opening()
         {
-            return Lines(0, DuckFishingBalance.RoundSeconds, 0, DuckFishingBalance.DuckCount, MatchPhase.Playing);
+            return Lines(0, DuckFishingBalance.RoundSeconds, 0, DuckFishingBalance.DuckCount, MatchPhase.NotStarted);
         }
 
         public static string[] Lines(DuckFishingViewModel viewModel)
@@ -41,7 +41,10 @@ namespace Fairground.ViewModel.Attractions.DuckFishing
 
         static string Status(MatchPhase phase)
         {
-            return MatchHud.Phase(phase, "¡Engancha el aro!", "¡Tiempo!", "¡Tiempo!");
+            if (phase == MatchPhase.NotStarted)
+                return "Pulsa START";
+
+            return MatchHud.Phase(phase, "¡Engancha el aro!", "¡Ganaste!", "¡Tiempo!");
         }
     }
 }

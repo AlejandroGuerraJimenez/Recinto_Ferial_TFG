@@ -12,7 +12,8 @@ namespace Fairground.ViewModel.Attractions.DuckFishing
     {
         static readonly DuckFishingRules Default = new DuckFishingRules();
 
-        readonly DuckFishingMatch _match;
+        DuckFishingMatch _match;
+        DuckFishingRules _rules;
         int _shownSeconds;
 
         public DuckFishingViewModel()
@@ -22,7 +23,8 @@ namespace Fairground.ViewModel.Attractions.DuckFishing
 
         public DuckFishingViewModel(DuckFishingRules rules)
         {
-            _match = new DuckFishingMatch(rules ?? throw new ArgumentNullException(nameof(rules)));
+            _rules = rules ?? throw new ArgumentNullException(nameof(rules));
+            _match = new DuckFishingMatch(_rules);
         }
 
         public DuckFishingViewModel(int roundSeconds, int duckCount)
@@ -36,8 +38,24 @@ namespace Fairground.ViewModel.Attractions.DuckFishing
         public int DucksCaught => _match.DucksCaught;
         public int DuckCount => _match.DuckCount;
         public int SecondsLeft => (int)Math.Ceiling(_match.SecondsRemaining);
+        public float SpeedScale => _rules.SpeedScale;
         public bool IsPlaying => Phase == MatchPhase.Playing;
         public bool CanFish => IsPlaying;
+
+        public void LoadProfile(AttractionDifficulty difficulty)
+        {
+            if (IsPlaying)
+                return;
+
+            DuckFishingProfile profile = DuckFishingBalance.Profile(difficulty);
+            _rules = new DuckFishingRules(profile.RoundSeconds, DuckFishingBalance.DuckCount, profile.SpeedScale);
+            if (Phase == MatchPhase.Won || Phase == MatchPhase.Lost)
+                return;
+
+            _match = new DuckFishingMatch(_rules);
+            _shownSeconds = SecondsLeft;
+            Notify();
+        }
 
         public override void StartMatch()
         {
@@ -48,6 +66,7 @@ namespace Fairground.ViewModel.Attractions.DuckFishing
 
         public override void Restart()
         {
+            _match = new DuckFishingMatch(_rules);
             _match.Restart();
             _shownSeconds = SecondsLeft;
             Notify();

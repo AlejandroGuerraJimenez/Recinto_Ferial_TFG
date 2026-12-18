@@ -1,5 +1,6 @@
 using Fairground.Core.Attractions;
 using Fairground.ViewModel;
+using Fairground.ViewModel.Attractions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -72,7 +73,11 @@ namespace Fairground.View.Attractions
             bool aimed = dragging || LooksAt(camera, _sign);
             _sign.localScale = aimed ? _signScale * 1.08f : _signScale;
             HudSignPanel.SetAimed(_sign, aimed);
-            if (dragging || !aimed || ExitPrompt.IsOpen || _select == null || !_select.WasPressedThisFrame())
+            bool roundOpen = _visit != null && _visit.RoundOpen;
+            ReadMode();
+            Paint();
+
+            if (dragging || !aimed || ExitPrompt.IsOpen || roundOpen || _select == null || !_select.WasPressedThisFrame())
                 return;
 
             AttractionDifficulty next = _mode == AttractionDifficulty.Hard
@@ -115,16 +120,20 @@ namespace Fairground.View.Attractions
         void ReadMode()
         {
             _mode = AttractionDifficulty.Easy;
-            if (!FairgroundVisit.TryReceive(out _visit) || _visit == null)
+            if (_visit == null && !FairgroundVisit.TryReceive(out _visit))
                 return;
 
-            if (_visit.PendingDifficulty == AttractionDifficulty.Hard && HardOpen())
+            if (_visit == null)
+                return;
+
+            var selected = _visit.RoundOpen ? _visit.LockedDifficulty : _visit.PendingDifficulty;
+            if (selected == AttractionDifficulty.Hard && HardOpen())
                 _mode = AttractionDifficulty.Hard;
         }
 
         void Build()
         {
-            _sign = HudSignPanel.Create(transform, new Vector2(0.9f, 0.52f));
+            _sign = HudSignPanel.Create(transform, new Vector2(0.9f, 0.72f));
             _signScale = _sign.localScale;
 
             var label = new GameObject("Label");
@@ -134,7 +143,7 @@ namespace Fairground.View.Attractions
             _label.font = TmpFontResolver.Font();
             _label.alignment = TextAlignmentOptions.Center;
             _label.color = Color.white;
-            _label.rectTransform.sizeDelta = new Vector2(0.78f, 0.4f);
+            _label.rectTransform.sizeDelta = new Vector2(0.78f, 0.58f);
             _label.enableAutoSizing = true;
             _label.fontSizeMin = 0.08f;
             _label.fontSizeMax = 1.4f;
@@ -146,13 +155,17 @@ namespace Fairground.View.Attractions
             if (_label == null)
                 return;
 
-            if (_mode == AttractionDifficulty.Hard)
-            {
-                _label.text = "Difícil";
-                return;
-            }
+            AttractionId attraction = _visit != null ? _visit.PendingAttraction : AttractionId.None;
+            bool hasRecord = false;
+            int record = 0;
+            if (_visit != null)
+                hasRecord = _visit.Progress.TryGetRecord(attraction, _mode, out record);
 
-            _label.text = HardOpen() ? "Fácil" : "Fácil\nGana en fácil";
+            string text = AttractionBrief.Panel(attraction, _mode, HardOpen(), hasRecord, record);
+            if (_visit != null && _visit.RoundOpen)
+                text += "\nEn juego";
+
+            _label.text = text;
         }
 
         static Camera Headset()

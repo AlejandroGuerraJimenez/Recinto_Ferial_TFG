@@ -18,7 +18,6 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
         public FerrisWheelRigView Create(GameObject xrOrigin)
         {
             CesiumGeoreference georeference = CreateGeoreference();
-            CreateTileset(georeference.transform);
             FerrisWheelRigView rig = CreateRide(georeference.transform);
             new FerrisWheelFactory().EnsureLighting();
             SeatOnPlatform(xrOrigin, rig.transform.parent);
@@ -26,8 +25,8 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
             RegisterHeadsetCamera(georeference, xrOrigin);
             Camera camera = xrOrigin != null ? xrOrigin.GetComponentInChildren<Camera>(true) : null;
             CesiumCameraManager manager = georeference.GetComponent<CesiumCameraManager>();
-            Cesium3DTileset tileset = georeference.GetComponentInChildren<Cesium3DTileset>(true);
-            ActivePhotorealisticCity.Open(georeference.gameObject, "Londres", tileset, manager, camera);
+            ActivePhotorealisticCity.Open(georeference.gameObject, "Londres",
+                () => CreateTileset(georeference.transform), manager, camera, ride: true);
             LondonLandmarkGuide.Attach(
                 georeference.transform,
                 xrOrigin,
@@ -48,7 +47,7 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
             return georeference;
         }
 
-        static void CreateTileset(Transform parent)
+        static Cesium3DTileset CreateTileset(Transform parent)
         {
             if (!CesiumIonToken.TryRead(out string token))
             {
@@ -56,7 +55,7 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
                     "[FerrisWheel] No Cesium ion token. The wheel still spins, but Google Photorealistic 3D Tiles were not created. " +
                     "Add the token to " + CesiumIonToken.ProjectAssetPath +
                     " or set the " + CesiumIonToken.EnvironmentVariable + " environment variable.");
-                return;
+                return null;
             }
 
             var tilesetObject = new GameObject("GooglePhotorealisticTiles");
@@ -76,18 +75,18 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
                 ? FerrisWheelSiteLayout.QuestMaximumCachedBytes
                 : FerrisWheelSiteLayout.EditorMaximumCachedBytes;
 
-            CutOutLondonEye(tilesetObject, parent);
-            tilesetObject.SetActive(true);
+            CutOutLondonEye(tilesetObject);
+            return tileset;
         }
 
         /// <summary>
         /// Hides only the photorealistic London Eye. The rectangle follows the wheel plane
         /// and stays narrow along the axle, so the park and the river stay visible.
         /// </summary>
-        static void CutOutLondonEye(GameObject tilesetObject, Transform georeference)
+        static void CutOutLondonEye(GameObject tilesetObject)
         {
             var cutout = new GameObject("LondonEyeCutout");
-            cutout.transform.SetParent(georeference, false);
+            cutout.transform.SetParent(tilesetObject.transform, false);
             var polygon = cutout.AddComponent<CesiumCartographicPolygon>();
             WriteCutout(cutout.GetComponent<SplineContainer>());
 

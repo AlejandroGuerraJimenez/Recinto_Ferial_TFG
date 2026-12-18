@@ -1,5 +1,6 @@
 using Fairground.Core.Attractions;
 using Fairground.Model.Attractions;
+using Fairground.View;
 using Fairground.View.Attractions.BalloonThrow.Factories;
 using Fairground.ViewModel;
 using Fairground.ViewModel.Attractions.BalloonThrow;
@@ -26,6 +27,8 @@ namespace Fairground.View.Attractions.BalloonThrow
         Transform _balloonRoot;
         FairgroundVisitState _visit;
         StartButtonView _startButton;
+        AttractionDifficulty _shown = AttractionDifficulty.Easy;
+        bool _primed;
 
         public AttractionId AttractionId => AttractionId.BalloonThrow;
         public BalloonThrowViewModel ViewModel => _viewModel;
@@ -53,6 +56,9 @@ namespace Fairground.View.Attractions.BalloonThrow
                 _startButton.Pressed += OnStartPressed;
 
             OpenMatch();
+            MatchEndChoices.Retry = PressStart;
+            MatchEndChoices.Leave = Leave;
+            MatchEndChoices.PlayHard = PlayHard;
             MatchProgressWatch.Attach(this, AttractionId.BalloonThrow, () => _viewModel.Phase, () => _viewModel.Score);
         }
 
@@ -71,8 +77,10 @@ namespace Fairground.View.Attractions.BalloonThrow
                 return;
 
             _match.Tick();
+            Preview();
             if (machine != null && _viewModel != null)
                 machine.SetRunning(_viewModel.IsPlaying);
+            ApplyMotion();
         }
 
         void OnDestroy()
@@ -166,10 +174,76 @@ namespace Fairground.View.Attractions.BalloonThrow
             RestartMatch();
         }
 
+        void PrepareRound()
+        {
+            AttractionDifficulty mode = RoundStart.Lock();
+            _viewModel.LoadProfile(mode);
+            _shown = mode;
+            _primed = true;
+            if (ballSpawner is DartRackView rack)
+                rack.Offer(_viewModel.ConfiguredThrows);
+        }
+
+        void Preview()
+        {
+            if (_viewModel == null || _viewModel.Phase != MatchPhase.NotStarted)
+                return;
+
+            AttractionDifficulty mode = _shown;
+            if (RoundStart.TryPreview(out AttractionDifficulty selected))
+                mode = selected;
+
+            if (_primed && mode == _shown)
+                return;
+
+            _viewModel.LoadProfile(mode);
+            _shown = mode;
+            _primed = true;
+            if (ballSpawner is DartRackView rack)
+                rack.Offer(_viewModel.ConfiguredThrows);
+        }
+
+        void ApplyMotion()
+        {
+            if (balloons == null || _viewModel == null)
+                return;
+
+            bool move = _viewModel.IsPlaying && _viewModel.TargetsMove;
+            for (int i = 0; i < balloons.Length; i++)
+            {
+                BalloonTargetView balloon = balloons[i];
+                if (balloon == null)
+                    continue;
+
+                BalloonDrift drift = balloon.GetComponent<BalloonDrift>();
+                if (drift == null)
+                    drift = balloon.gameObject.AddComponent<BalloonDrift>();
+
+                drift.Configure(move, BalloonThrowBalance.HardDriftMeters, i);
+            }
+        }
+
+        void PlayHard()
+        {
+            if (FairgroundVisit.TryReceive(out FairgroundVisitState visit) && visit != null)
+                visit.SetDifficulty(AttractionDifficulty.Hard);
+
+            PressStart();
+        }
+
+        void Leave()
+        {
+            FairgroundVisit.TryReceive(out FairgroundVisitState visit);
+            AttractionExit.ReturnToFairground(visit);
+        }
+
         public void RestartMatch()
         {
             if (_viewModel == null)
                 return;
+
+            if (!_viewModel.IsPlaying)
+                PrepareRound();
 
             UnsubscribeBalloons();
             UnsubscribeBombs();

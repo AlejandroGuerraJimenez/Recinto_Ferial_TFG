@@ -3,7 +3,7 @@ using System;
 namespace Fairground.Model.Attractions.BasketballHoop
 {
     /// <summary>
-    /// Timed shooting round. Baskets add points until the countdown reaches zero.
+    /// Timed shooting round. Baskets add points until the clock ends, including after the win line.
     /// </summary>
     public sealed class BasketballHoopMatch
     {
@@ -17,8 +17,10 @@ namespace Fairground.Model.Attractions.BasketballHoop
 
         public MatchPhase Phase { get; private set; } = MatchPhase.NotStarted;
         public int Score { get; private set; }
+        public int Baskets { get; private set; }
         public float SecondsRemaining { get; private set; }
         public int PointsPerBasket => _rules.PointsPerBasket;
+        public int BasketsToWin => _rules.BasketsToWin;
 
         public void Start()
         {
@@ -35,6 +37,7 @@ namespace Fairground.Model.Attractions.BasketballHoop
             if (Phase != MatchPhase.Playing)
                 return false;
 
+            Baskets++;
             Score += _rules.PointsPerBasket;
             return true;
         }
@@ -55,6 +58,7 @@ namespace Fairground.Model.Attractions.BasketballHoop
         void Begin()
         {
             Score = 0;
+            Baskets = 0;
             SecondsRemaining = _rules.RoundSeconds;
             Phase = MatchPhase.Playing;
         }
@@ -64,7 +68,7 @@ namespace Fairground.Model.Attractions.BasketballHoop
             if (Phase != MatchPhase.Playing)
                 return;
 
-            Phase = Score > 0 ? MatchPhase.Won : MatchPhase.Lost;
+            Phase = Baskets >= _rules.BasketsToWin ? MatchPhase.Won : MatchPhase.Lost;
         }
     }
 }

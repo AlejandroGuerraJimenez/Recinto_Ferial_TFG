@@ -1,5 +1,7 @@
 using Fairground.Core.Attractions;
 using Fairground.Model.Attractions;
+using Fairground.View;
+using Fairground.ViewModel;
 using Fairground.ViewModel.Attractions.PunchingBall;
 using UnityEngine;
 
@@ -22,6 +24,8 @@ namespace Fairground.View.Attractions.PunchingBall
         AttractionMatchControls _controls;
         PunchArmView _arm;
         bool _armed;
+        AttractionDifficulty _shown = AttractionDifficulty.Easy;
+        bool _primed;
 
         public AttractionId AttractionId => AttractionId.PunchingBall;
         public PunchingBallViewModel ViewModel => _viewModel;
@@ -44,14 +48,21 @@ namespace Fairground.View.Attractions.PunchingBall
             startButton.Pressed += OnStartPressed;
             _arm = punchPad.GetComponentInParent<PunchArmView>();
             if (_arm != null)
-                _arm.Extended += UpdatePadAvailability;
+                _arm.Extended += OnArmExtended;
             OpenMatch();
+            MatchEndChoices.Retry = PressStart;
+            MatchEndChoices.Leave = Leave;
+            MatchEndChoices.PlayHard = PlayHard;
             MatchProgressWatch.Attach(this, AttractionId.PunchingBall, () => _viewModel.Phase, () => _viewModel.BestScore);
         }
 
         void Awake() => _controls = new AttractionMatchControls(RestartMatch);
 
-        void Update() => _controls?.Tick();
+        void Update()
+        {
+            _controls?.Tick();
+            Preview();
+        }
 
         void OnDestroy()
         {
@@ -59,7 +70,7 @@ namespace Fairground.View.Attractions.PunchingBall
             if (startButton != null)
                 startButton.Pressed -= OnStartPressed;
             if (_arm != null)
-                _arm.Extended -= UpdatePadAvailability;
+                _arm.Extended -= OnArmExtended;
             _controls?.Dispose();
             _controls = null;
         }
@@ -68,12 +79,11 @@ namespace Fairground.View.Attractions.PunchingBall
         {
             BoothHudBinding.Attach(hud, _viewModel, () => PunchingBallHud.Lines(_viewModel));
             Subscribe();
-            _viewModel.StartMatch();
             _armed = false;
             powerMeter?.ResetMeter();
             scoreScreen?.Show(0);
             scoreScreen?.ShowBest(0);
-            scoreScreen?.ShowTarget(_viewModel.WinScoreThreshold);
+            RefreshReadout();
             UpdatePadAvailability();
         }
 
@@ -120,20 +130,30 @@ namespace Fairground.View.Attractions.PunchingBall
 
         public void PressStart()
         {
-            if (_viewModel == null)
+            if (_viewModel == null || _viewModel.IsPlaying || _viewModel.WaitingForArm)
                 return;
 
-            if (!_viewModel.IsPlaying)
-            {
-                _viewModel.Restart();
-                punchPad?.ResetVisual();
-                powerMeter?.ResetMeter();
-                scoreScreen?.Show(0);
-                scoreScreen?.ShowBest(0);
-            }
-
+            PrepareRound();
+            punchPad?.ResetVisual();
+            powerMeter?.ResetMeter();
+            scoreScreen?.Show(0);
+            scoreScreen?.ShowBest(0);
+            RefreshReadout();
+            _viewModel.BeginArmWait();
             _armed = true;
-            _arm?.Deploy();
+            if (_arm == null)
+                _viewModel.ArmIsOut();
+            else
+                _arm.Deploy();
+
+            UpdatePadAvailability();
+        }
+
+        void OnArmExtended()
+        {
+            if (_viewModel != null && _viewModel.WaitingForArm)
+                _viewModel.ArmIsOut();
+
             UpdatePadAvailability();
         }
 
@@ -144,14 +164,68 @@ namespace Fairground.View.Attractions.PunchingBall
             if (_viewModel == null)
                 return;
 
+            // An open round is dropped. It is not stored as a loss.
             _armed = false;
             _arm?.Retract();
+            if (!_viewModel.IsPlaying && !_viewModel.WaitingForArm)
+                PrepareRound();
+
             _viewModel.Restart();
             punchPad?.ResetVisual();
             powerMeter?.ResetMeter();
             scoreScreen?.Show(0);
             scoreScreen?.ShowBest(0);
+            RefreshReadout();
             UpdatePadAvailability();
+        }
+
+        void PrepareRound()
+        {
+            AttractionDifficulty mode = RoundStart.Lock();
+            _viewModel.LoadProfile(mode);
+            _shown = mode;
+            _primed = true;
+            RefreshReadout();
+        }
+
+        void Preview()
+        {
+            if (_viewModel == null || _viewModel.Phase != MatchPhase.NotStarted || _viewModel.WaitingForArm)
+                return;
+
+            AttractionDifficulty mode = _shown;
+            if (RoundStart.TryPreview(out AttractionDifficulty selected))
+                mode = selected;
+
+            if (_primed && mode == _shown)
+                return;
+
+            _viewModel.LoadProfile(mode);
+            _shown = mode;
+            _primed = true;
+            RefreshReadout();
+        }
+
+        void RefreshReadout()
+        {
+            if (_viewModel == null)
+                return;
+
+            scoreScreen?.ShowTarget(_viewModel.WinScoreThreshold);
+        }
+
+        void PlayHard()
+        {
+            if (FairgroundVisit.TryReceive(out FairgroundVisitState visit) && visit != null)
+                visit.SetDifficulty(AttractionDifficulty.Hard);
+
+            PressStart();
+        }
+
+        void Leave()
+        {
+            FairgroundVisit.TryReceive(out FairgroundVisitState visit);
+            AttractionExit.ReturnToFairground(visit);
         }
     }
 }

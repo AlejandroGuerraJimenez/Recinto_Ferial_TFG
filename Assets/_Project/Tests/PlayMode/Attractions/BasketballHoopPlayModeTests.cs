@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Fairground.Core.Attractions;
 using Fairground.Model.Attractions;
 using Fairground.Model.Attractions.BasketballHoop;
@@ -48,6 +49,10 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.AreEqual(4, spawner.Count);
             Assert.AreEqual(BasketballHoopLayout.RampBallLocals().Length, spawner.Count);
             Assert.IsFalse(gate.IsOpen);
+            Assert.Less(gate.Amount, 0.01f);
+            BasketballBallView[] stock = Object.FindObjectsByType<BasketballBallView>();
+            Assert.AreEqual(4, stock.Length);
+            AssertHeld(stock);
 
             controller.PressStart();
             yield return null;
@@ -55,10 +60,17 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.AreEqual(MatchPhase.Playing, vm.Phase);
             Assert.IsTrue(gate.IsOpen);
             Assert.IsNotNull(spawner.CurrentBall);
+            if (gate.Amount < 0.9f)
+                AssertHeld(stock);
+
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => gate.Amount >= 0.9f && Grabbable(spawner.CurrentBall),
+                3f,
+                "The open gate did not hand back a grabbable ball.");
         }
 
         [UnityTest]
-        public IEnumerator BasketballHoopScene_ThrownBallsAreNotBroughtBack()
+        public IEnumerator BasketballHoopScene_ReplenishesAShotAndScoresItOnce()
         {
             yield return AttractionSceneTestHelper.LoadAttractionScene(AttractionCatalog.BasketballHoop.SceneName);
 
@@ -66,20 +78,66 @@ namespace Fairground.Tests.PlayMode.Attractions
             yield return StartRound(controller);
 
             var spawner = AttractionSceneTestHelper.Require<BallMagazineView>();
-            for (int i = 0; i < spawner.Count; i++)
-            {
-                yield return AttractionSceneTestHelper.WaitUntil(
-                    () => spawner.CurrentBall != null,
-                    3f,
-                    "Ball " + i + " was not offered.");
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => spawner.CurrentBall != null && !spawner.CurrentBall.GetComponent<Rigidbody>().isKinematic,
+                3f, "The gate never released the balls.");
 
-                spawner.LaunchCurrentBall(Vector3.forward * 2f);
+            var stock = new BasketballBallView[spawner.Count];
+            var seen = new HashSet<BasketballBallView>();
+            Assert.AreEqual(4, stock.Length);
+            int launches = 0;
+            for (int batch = 0; batch < 3; batch++)
+            {
+                for (int i = 0; i < stock.Length; i++)
+                {
+                    stock[i] = (BasketballBallView)spawner.CurrentBall;
+                    Assert.IsNotNull(stock[i]);
+                    Assert.IsFalse(stock[i].AlreadyScored, "The parked ball still remembered a basket.");
+                    Assert.IsFalse(stock[i].GetComponent<Rigidbody>().isKinematic);
+                    Assert.IsTrue(Grabbable(stock[i]), "A returned ball must be grabbable.");
+                    if (batch == 0)
+                        seen.Add(stock[i]);
+                    else
+                        Assert.IsTrue(seen.Contains(stock[i]), "The magazine built a new ball.");
+
+                    spawner.LaunchCurrentBall(Vector3.down);
+                    launches++;
+                    Assert.IsTrue(stock[i].IsThrown);
+                    Assert.IsTrue(stock[i].TryMarkScored());
+                    Assert.IsFalse(stock[i].TryMarkScored(), "The same shot scored twice.");
+                }
+
+                Assert.IsNull(spawner.CurrentBall);
+                foreach (BasketballBallView thrown in stock)
+                    thrown.LeavePlay();
                 yield return null;
             }
 
-            yield return new WaitForSeconds(1.5f);
+            Assert.AreEqual(12, launches);
+            Assert.AreEqual(4, seen.Count);
 
-            Assert.IsNull(spawner.CurrentBall, "A thrown ball came back during the round.");
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => spawner.CurrentBall != null,
+                3f,
+                "The magazine did not replenish a ball.");
+
+            BasketballHoopViewModel vm = controller.ViewModel;
+            var detector = AttractionSceneTestHelper.Require<BasketDetectorView>();
+            BasketballBallView ball = (BasketballBallView)spawner.CurrentBall;
+            spawner.LaunchCurrentBall(Vector3.down * 4f);
+            var shot = ball.GetComponent<Rigidbody>();
+            shot.position = detector.transform.position + Vector3.up * 0.35f;
+            Physics.SyncTransforms();
+
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => vm.Score > 0,
+                2f,
+                "The replenished ball did not score.");
+
+            int score = vm.Score;
+            Assert.IsFalse(detector.TryRegisterScoreFrom(ball));
+            Assert.AreEqual(score, vm.Score);
+            Assert.AreEqual(MatchPhase.Playing, vm.Phase);
         }
 
         [UnityTest]
@@ -171,6 +229,24 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.AreEqual(BasketballHoopBalance.RoundSeconds, vm.SecondsLeft);
             Assert.AreEqual(0, vm.Score);
             Assert.IsTrue(vm.CanThrow);
+        }
+
+        static void AssertHeld(BasketballBallView[] balls)
+        {
+            for (int i = 0; i < balls.Length; i++)
+            {
+                Assert.IsTrue(balls[i].GetComponent<Rigidbody>().isKinematic, "A ball moved while the gate was shut.");
+                Assert.IsFalse(Grabbable(balls[i]), "A ball could be grabbed while the gate was shut.");
+            }
+        }
+
+        static bool Grabbable(ThrownPropView ball)
+        {
+            if (ball == null)
+                return false;
+
+            var grab = ball.GetComponent("XRGrabInteractable") as Behaviour;
+            return grab != null && grab.isActiveAndEnabled;
         }
     }
 }

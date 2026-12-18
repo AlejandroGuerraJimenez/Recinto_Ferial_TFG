@@ -44,7 +44,7 @@ namespace Fairground.Tests.EditMode.Attractions.BasketballHoop
         [Test]
         public void Match_TimeUp_LocksTheScore()
         {
-            var session = new BasketballHoopMatch(new BasketballHoopRules(2, 10));
+            var session = new BasketballHoopMatch(new BasketballHoopRules(2, 10, 1));
             session.Start();
             Assert.IsTrue(session.TryRegisterBasket());
             session.Tick(10f);
@@ -52,6 +52,51 @@ namespace Fairground.Tests.EditMode.Attractions.BasketballHoop
             Assert.AreEqual(MatchPhase.Won, session.Phase);
             Assert.AreEqual(2, session.Score);
             Assert.IsFalse(session.TryRegisterBasket());
+        }
+
+        [Test]
+        public void Match_ReachingTheWinLine_DoesNotEndTheRound()
+        {
+            var session = new BasketballHoopMatch(new BasketballHoopRules(
+                BasketballHoopBalance.PointsPerBasket,
+                BasketballHoopBalance.RoundSeconds,
+                BasketballHoopBalance.EasyBasketsToWin));
+            session.Start();
+            for (int i = 0; i < BasketballHoopBalance.EasyBasketsToWin; i++)
+                Assert.IsTrue(session.TryRegisterBasket());
+
+            Assert.AreEqual(MatchPhase.Playing, session.Phase);
+            session.Tick(BasketballHoopBalance.RoundSeconds);
+            Assert.AreEqual(MatchPhase.Won, session.Phase);
+        }
+
+        [Test]
+        public void Match_ShortOfTheLine_IsALoss_AndTenBasketsFitInTheRound()
+        {
+            var rules = new BasketballHoopRules(
+                BasketballHoopBalance.PointsPerBasket,
+                BasketballHoopBalance.RoundSeconds,
+                BasketballHoopBalance.EasyBasketsToWin);
+            var shortRound = new BasketballHoopMatch(rules);
+            shortRound.Start();
+            Assert.IsTrue(shortRound.TryRegisterBasket());
+            Assert.IsTrue(shortRound.TryRegisterBasket());
+            shortRound.Tick(BasketballHoopBalance.RoundSeconds);
+            Assert.AreEqual(MatchPhase.Lost, shortRound.Phase);
+            Assert.AreEqual(4, shortRound.Score);
+
+            var full = new BasketballHoopMatch(rules);
+            full.Start();
+            for (int i = 0; i < BasketballHoopBalance.FairBaskets; i++)
+            {
+                full.Tick(3f);
+                Assert.IsTrue(full.TryRegisterBasket(), "Basket " + (i + 1) + " did not fit before the clock ended.");
+            }
+
+            Assert.AreEqual(MatchPhase.Playing, full.Phase);
+            Assert.AreEqual(BasketballHoopBalance.FairTargetScore, full.Score);
+            full.Tick(BasketballHoopBalance.RoundSeconds);
+            Assert.AreEqual(MatchPhase.Won, full.Phase);
         }
 
         [Test]
@@ -91,7 +136,7 @@ namespace Fairground.Tests.EditMode.Attractions.BasketballHoop
             Assert.IsFalse(vm.CanThrow);
             Assert.IsFalse(vm.TryRegisterThrow());
             Assert.IsFalse(vm.TryRegisterBasket());
-            Assert.AreEqual("¡Tiempo!", BasketballHoopHud.Status(vm));
+            Assert.AreEqual("Derrota", BasketballHoopHud.Status(vm));
             vm.Restart();
             Assert.IsTrue(vm.CanThrow);
             Assert.AreEqual(8, vm.SecondsLeft);

@@ -15,6 +15,7 @@ namespace Fairground.View.Attractions.DuckFishing
 
         float _angle;
         bool _caught;
+        bool _cruise;
         Vector3 _restScale;
         Transform _ring;
         Collider _collider;
@@ -40,6 +41,14 @@ namespace Fairground.View.Attractions.DuckFishing
             ApplyOrbitPose(0f);
         }
 
+        /// <summary>The pond only moves while the match clock is running, at that mode's speed.</summary>
+        public void SetCruise(bool moving, float speed)
+        {
+            _cruise = moving;
+            if (speed > 0f)
+                pathSpeed = speed;
+        }
+
         void Awake()
         {
             _renderers = GetComponentsInChildren<Renderer>(true);
@@ -49,7 +58,7 @@ namespace Fairground.View.Attractions.DuckFishing
 
         void Update()
         {
-            if (_caught)
+            if (_caught || !_cruise)
                 return;
 
             ApplyOrbitPose(Time.deltaTime);

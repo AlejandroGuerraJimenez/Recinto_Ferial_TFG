@@ -35,7 +35,10 @@ namespace Fairground.View.Attractions.BasketballHoop
             if (collision.collider.GetComponent<BallOutOfPlayZone>() == null)
                 return;
 
-            ResolveAndDestroy();
+            LeavePlay();
         }
+
+        /// <summary>The shot is over (it left the court, or a test ends it). The magazine may offer the ball again.</summary>
+        public void LeavePlay() => ResolveAndDestroy();
     }
 }

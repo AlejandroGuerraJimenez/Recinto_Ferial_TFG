@@ -28,6 +28,7 @@ namespace Fairground.View
         TextMeshPro _competition;
         TextMeshPro _summary;
         GameObject _summaryCard;
+        ProgressResetControl _reset;
         bool _celebrationLatched;
         bool _celebrationArmed;
         readonly List<Material> _fonts = new List<Material>();
@@ -51,6 +52,13 @@ namespace Fairground.View
             _exploration = Meter(_root, "Exploracion", out _explorationFill);
             _competition = Meter(_root, "Competicion", out _competitionFill);
             BuildSummary();
+            BuildReset();
+        }
+
+        public void BindProgress(FairgroundProgress progress)
+        {
+            if (_reset != null)
+                _reset.Bind(progress);
         }
 
         public void Layout(float eastSpan, float northSpan, bool alongX)
@@ -81,6 +89,9 @@ namespace Fairground.View
             PlaceMeter("Competicion", width * 0.22f, south);
             if (_summaryCard != null)
                 _summaryCard.transform.localPosition = new Vector3(0f, 0.08f, south);
+
+            if (_reset != null)
+                _reset.Place(new Vector3(width * 0.38f, 0.04f, south));
         }
 
         /// <summary>True when the celebration flag was just stored and should be saved.</summary>
@@ -150,6 +161,43 @@ namespace Fairground.View
             _summary = Text(_summaryCard.transform, "SummaryText", new Vector3(0f, 0.02f, 0f), 1.6f);
             _summary.rectTransform.sizeDelta = new Vector2(0.4f, 0.14f);
             _summaryCard.SetActive(false);
+        }
+
+        void BuildReset()
+        {
+            var tab = Cube("Reiniciar", _root, Cyan);
+            tab.localScale = new Vector3(0.16f, 0.02f, 0.04f);
+            Text(tab, "Reiniciar progreso", new Vector3(0f, 0.03f, 0f), 0.55f);
+
+            var card = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            card.name = "ResetCard";
+            card.transform.SetParent(_root, false);
+            card.transform.localScale = new Vector3(0.5f, 0.01f, 0.22f);
+            PrimitiveMaterialApplier.Apply(card, Graphite);
+            Collider cardBody = card.GetComponent<Collider>();
+            if (cardBody != null)
+                Object.Destroy(cardBody);
+
+            TextMeshPro warning = Text(
+                card.transform,
+                "Se perderán los récords, los desbloqueos y las visitas.",
+                new Vector3(0f, 0.04f, 0.04f),
+                1.1f);
+            warning.rectTransform.sizeDelta = new Vector2(0.46f, 0.08f);
+
+            Transform cancel = Cube("Cancelar", card.transform, Cyan);
+            cancel.localPosition = new Vector3(-0.12f, 0.03f, -0.06f);
+            cancel.localScale = new Vector3(0.16f, 0.02f, 0.04f);
+            Text(cancel, "Cancelar", new Vector3(0f, 0.04f, 0f), 0.7f);
+
+            Transform confirm = Cube("Confirmar", card.transform, Cyan);
+            confirm.localPosition = new Vector3(0.12f, 0.03f, -0.06f);
+            confirm.localScale = new Vector3(0.16f, 0.02f, 0.04f);
+            Text(confirm, "Confirmar", new Vector3(0f, 0.04f, 0f), 0.7f);
+
+            card.SetActive(false);
+            _reset = tab.gameObject.AddComponent<ProgressResetControl>();
+            _reset.Assign(tab, card, cancel, confirm);
         }
 
         TextMeshPro Meter(Transform parent, string name, out Transform fill)
@@ -228,7 +276,7 @@ namespace Fairground.View
             cube.transform.SetParent(parent, false);
             PrimitiveMaterialApplier.Apply(cube, color);
             Collider collider = cube.GetComponent<Collider>();
-            if (collider != null && name != "Resumen")
+            if (collider != null && name != "Resumen" && name != "Reiniciar" && name != "Cancelar" && name != "Confirmar")
                 Object.Destroy(collider);
             return cube.transform;
         }

@@ -21,7 +21,19 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             var controller = AttractionSceneTestHelper.Require<PunchingBallAttractionHost>();
             yield return AttractionSceneTestHelper.WaitUntil(
-                () => controller.ViewModel != null && controller.ViewModel.IsPlaying,
+                () => controller.ViewModel != null,
+                3f,
+                "PunchingBall ViewModel was not created.");
+
+            Assert.AreEqual(MatchPhase.NotStarted, controller.ViewModel.Phase);
+            Assert.IsFalse(controller.ViewModel.CanPunch);
+            Assert.AreEqual(PunchingBallBalance.StartingPunches, controller.ViewModel.PunchesRemaining);
+            Assert.AreEqual(PunchingBallBalance.WinScoreThreshold, controller.ViewModel.WinScoreThreshold);
+            StringAssert.Contains("Pulsa START", PunchingBallHud.Status(controller.ViewModel));
+
+            controller.PressStart();
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => controller.ViewModel.IsPlaying && controller.ViewModel.CanPunch,
                 3f,
                 "PunchingBall ViewModel did not enter Playing.");
 
@@ -41,15 +53,19 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             var controller = AttractionSceneTestHelper.Require<PunchingBallAttractionHost>();
             yield return AttractionSceneTestHelper.WaitUntil(
-                () => controller.ViewModel != null && controller.ViewModel.CanPunch,
+                () => controller.ViewModel != null,
                 3f,
-                "PunchingBall ViewModel was not ready to punch.");
+                "PunchingBall ViewModel was not created.");
 
             var pad = AttractionSceneTestHelper.Require<PunchPadView>();
             PunchingBallViewModel vm = controller.ViewModel;
+            controller.PressStart();
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => vm.CanPunch && pad.CanAcceptPunch,
+                3f,
+                "PunchingBall ViewModel was not ready to punch.");
             int punchesBefore = vm.PunchesRemaining;
 
-            controller.PressStart();
             yield return AttractionSceneTestHelper.WaitUntil(
                 () => pad.CanAcceptPunch, 3f, "The arm did not deploy.");
             Assert.IsTrue(pad.TryApplyImpact(8f), "Strong impact should be accepted by the pad.");
@@ -71,13 +87,17 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             var controller = AttractionSceneTestHelper.Require<PunchingBallAttractionHost>();
             yield return AttractionSceneTestHelper.WaitUntil(
-                () => controller.ViewModel != null && controller.ViewModel.CanPunch,
+                () => controller.ViewModel != null,
                 3f,
-                "PunchingBall ViewModel was not ready to punch.");
+                "PunchingBall ViewModel was not created.");
 
             var pad = AttractionSceneTestHelper.Require<PunchPadView>();
             PunchingBallViewModel vm = controller.ViewModel;
             controller.PressStart();
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => vm.IsPlaying,
+                3f,
+                "PunchingBall ViewModel did not enter Playing.");
 
             while (vm.Phase == MatchPhase.Playing)
             {

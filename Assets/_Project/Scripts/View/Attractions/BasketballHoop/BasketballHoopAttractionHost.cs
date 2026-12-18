@@ -1,5 +1,7 @@
 using Fairground.Core.Attractions;
 using Fairground.Model.Attractions;
+using Fairground.View;
+using Fairground.ViewModel;
 using Fairground.ViewModel.Attractions.BasketballHoop;
 using UnityEngine;
 
@@ -19,6 +21,8 @@ namespace Fairground.View.Attractions.BasketballHoop
         BasketballHoopViewModel _viewModel;
         ThrownMatchSession _match;
         StartButtonView _startButton;
+        AttractionDifficulty _shown = AttractionDifficulty.Easy;
+        bool _primed;
 
         public AttractionId AttractionId => AttractionId.BasketballHoop;
         public BasketballHoopViewModel ViewModel => _viewModel;
@@ -44,6 +48,9 @@ namespace Fairground.View.Attractions.BasketballHoop
                 _startButton.Pressed += OnStartPressed;
 
             OpenMatch();
+            MatchEndChoices.Retry = PressStart;
+            MatchEndChoices.Leave = Leave;
+            MatchEndChoices.PlayHard = PlayHard;
             MatchProgressWatch.Attach(this, AttractionId.BasketballHoop, () => _viewModel.Phase, () => _viewModel.Score);
         }
 
@@ -56,6 +63,7 @@ namespace Fairground.View.Attractions.BasketballHoop
         void Update()
         {
             _match?.Tick();
+            Preview();
             if (_viewModel == null || !_viewModel.IsPlaying)
                 return;
 
@@ -120,8 +128,50 @@ namespace Fairground.View.Attractions.BasketballHoop
 
         void BeginRound()
         {
+            if (!_viewModel.IsPlaying)
+                PrepareRound();
+
             _match.Restart(null);
             machine.SetRunning(true);
+        }
+
+        void PrepareRound()
+        {
+            AttractionDifficulty mode = RoundStart.Lock();
+            _viewModel.LoadProfile(mode);
+            _shown = mode;
+            _primed = true;
+        }
+
+        void Preview()
+        {
+            if (_viewModel == null || _viewModel.Phase != MatchPhase.NotStarted)
+                return;
+
+            AttractionDifficulty mode = _shown;
+            if (RoundStart.TryPreview(out AttractionDifficulty selected))
+                mode = selected;
+
+            if (_primed && mode == _shown)
+                return;
+
+            _viewModel.LoadProfile(mode);
+            _shown = mode;
+            _primed = true;
+        }
+
+        void PlayHard()
+        {
+            if (FairgroundVisit.TryReceive(out FairgroundVisitState visit) && visit != null)
+                visit.SetDifficulty(AttractionDifficulty.Hard);
+
+            PressStart();
+        }
+
+        void Leave()
+        {
+            FairgroundVisit.TryReceive(out FairgroundVisitState visit);
+            AttractionExit.ReturnToFairground(visit);
         }
 
         void EndRound()

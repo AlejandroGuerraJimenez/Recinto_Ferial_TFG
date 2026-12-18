@@ -7,9 +7,9 @@ namespace Fairground.View.Attractions.BasketballHoop
 {
     /// <summary>
     /// The machine's four balls. They wait on the ramp behind the closed gate; when a round starts and the gate has
-    /// swung up they roll down to the stop bar, where the player picks them up. Nothing brings a ball back during
-    /// the round: a ball that is thrown, or that falls off the ramp, stays wherever it ends up, and the player is
-    /// left with the balls that remain. The next round puts all four behind the gate again.
+    /// swung up they roll down to the stop bar. A finished shot is put back on the ramp as a new shot, so the
+    /// player can keep throwing until the clock ends. The same shot cannot score twice: the ball forgets the
+    /// basket only when it is parked for the next throw.
     /// </summary>
     public sealed class BallMagazineView : MonoBehaviour, IBallSource
     {
@@ -183,18 +183,36 @@ namespace Fairground.View.Attractions.BasketballHoop
                 if (entry.Ball == null || entry.Ball.IsThrown || entry.Spent)
                     continue;
 
-                entry.Body.isKinematic = false;
-                entry.Body.WakeUp();
-                if (entry.Grab != null)
-                    entry.Grab.enabled = true;
+                ReleaseBall(entry);
             }
         }
 
-        /// <summary>The ball was thrown and resolved, or fell off the ramp: it stays put and leaves the stock.</summary>
+        static void ReleaseBall(Entry entry)
+        {
+            entry.Body.isKinematic = false;
+            entry.Body.WakeUp();
+            if (entry.Grab != null)
+                entry.Grab.enabled = true;
+        }
+
+        /// <summary>
+        /// The shot is over. While the round is on, the ball goes back to the ramp as a fresh shot.
+        /// A resolved ball keeps calling back until it is rearmed, so the first call is the one that parks it.
+        /// </summary>
         void OnBallDone(Entry entry)
         {
-            // A resolved ball keeps calling back every frame (its despawn time has passed): only the first one counts.
-            entry.Spent = true;
+            if (entry == null || entry.Ball == null)
+                return;
+
+            if (!_enabled)
+            {
+                entry.Spent = true;
+                return;
+            }
+
+            Park(entry);
+            if (_released)
+                ReleaseBall(entry);
         }
 
         void Park(Entry entry)

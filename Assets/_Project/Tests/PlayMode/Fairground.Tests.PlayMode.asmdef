@@ -6,6 +6,9 @@
         "Fairground.Model",
         "Fairground.ViewModel",
         "Fairground.View",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "CesiumForUnity",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

@@ -1,5 +1,6 @@
 using System;
 using Fairground.Core.Attractions;
+using Fairground.Model.Attractions;
 using Fairground.Model.Attractions.BalloonThrow;
 
 namespace Fairground.ViewModel.Attractions.BalloonThrow
@@ -11,7 +12,7 @@ namespace Fairground.ViewModel.Attractions.BalloonThrow
     {
         static readonly BalloonThrowRules Default = new BalloonThrowRules();
 
-        readonly BalloonThrowRules _rules;
+        BalloonThrowRules _rules;
 
         public BalloonThrowViewModel()
             : this(Default)
@@ -34,7 +35,37 @@ namespace Fairground.ViewModel.Attractions.BalloonThrow
         public int BalloonsRemaining => TargetsRemaining;
         public int BalloonsPopped => Successes;
         public int BalloonCount => _rules.BalloonCount;
+        public int ConfiguredThrows => _rules.StartingThrows;
+        public bool TargetsMove { get; private set; }
         public bool CanThrow => CanSpendAttempt;
+
+        /// <summary>
+        /// Swaps in the profile for the next round. A finished score stays on the board until restart.
+        /// </summary>
+        public void LoadProfile(AttractionDifficulty difficulty)
+        {
+            if (IsPlaying)
+                return;
+
+            BalloonThrowProfile profile = BalloonThrowBalance.Profile(difficulty);
+            _rules = new BalloonThrowRules(
+                BalloonThrowBalance.PointsPerBalloon,
+                profile.StartingThrows,
+                BalloonThrowBalance.BalloonCount,
+                BalloonThrowBalance.BombPenalty);
+            TargetsMove = profile.TargetsMove;
+            if (Phase == MatchPhase.Won || Phase == MatchPhase.Lost)
+                return;
+
+            Use(_rules.Attempt);
+            Notify();
+        }
+
+        public override void Restart()
+        {
+            Use(_rules.Attempt);
+            base.Restart();
+        }
 
         public bool TryRegisterThrow() => TrySpendAttempt();
 

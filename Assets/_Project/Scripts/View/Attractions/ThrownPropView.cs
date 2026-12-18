@@ -70,10 +70,15 @@ namespace Fairground.View.Attractions
             _resolved = false;
             _despawnAt = -1f;
             transform.SetPositionAndRotation(position, rotation);
+            // A kinematic body rejects velocity writes. Clear them only while it can still move.
+            if (!_rigidbody.isKinematic)
+            {
+                _rigidbody.linearVelocity = Vector3.zero;
+                _rigidbody.angularVelocity = Vector3.zero;
+            }
+
             _rigidbody.isKinematic = _startKinematic;
             _rigidbody.useGravity = _startGravity;
-            _rigidbody.linearVelocity = Vector3.zero;
-            _rigidbody.angularVelocity = Vector3.zero;
             _grabInteractable.enabled = true;
             gameObject.SetActive(true);
         }

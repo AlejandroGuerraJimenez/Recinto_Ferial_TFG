@@ -63,11 +63,26 @@ namespace Fairground.View.Attractions.BalloonThrow
         readonly List<Entry> _entries = new List<Entry>();
         Transform _machine;
         bool _enabled;
+        int _offer = int.MaxValue;
         float _putAwayAt = -1f;
 
         public event Action<IThrownProp> BallSpawned;
 
         public int Count => _entries.Count;
+
+        /// <summary>How many darts this round will lift. The rest stay inside the console.</summary>
+        public int Offered => _entries.Count < _offer ? _entries.Count : _offer;
+
+        /// <summary>Offers exactly <paramref name="count"/> darts. Extra grooves stay shut.</summary>
+        public void Offer(int count)
+        {
+            _offer = count < 1 ? 1 : count;
+            for (int i = 0; i < _entries.Count; i++)
+            {
+                if (i >= _offer)
+                    Hide(_entries[i]);
+            }
+        }
 
         /// <summary>Darts not thrown yet this round.</summary>
         public int Remaining
@@ -165,6 +180,9 @@ namespace Fairground.View.Attractions.BalloonThrow
             int turn = 0;
             for (int i = 0; i < _entries.Count; i++)
             {
+                if (i >= _offer)
+                    continue;
+
                 Entry entry = _entries[i];
                 if (entry.Stage == Stage.Hidden)
                     BeginDeploy(entry, -turn++ * StaggerSeconds);

@@ -1,6 +1,7 @@
 using System.Collections;
 using Fairground.Core.Attractions;
 using Fairground.Model;
+using Fairground.Tests.PlayMode.Support;
 using Fairground.View;
 using Fairground.ViewModel;
 using NUnit.Framework;
@@ -11,6 +12,11 @@ namespace Fairground.Tests.PlayMode.Fairground
 {
     public sealed class FairgroundProgressPlayModeTests
     {
+        readonly ProgressSaveGuard _save = new ProgressSaveGuard();
+
+        [SetUp]
+        public void SetUp() => _save.Capture();
+
         [UnityTest]
         public IEnumerator Store_RestoresALossThenAWinWithoutAddingTheCityAgain()
         {
@@ -54,10 +60,32 @@ namespace Fairground.Tests.PlayMode.Fairground
             yield return null;
         }
 
-        [TearDown]
-        public void TearDown()
+        [UnityTest]
+        public IEnumerator Erase_DropsTheSave_AndCancelWouldHaveKeptIt()
         {
             PlayerPrefs.DeleteKey(FairgroundProgressStore.Key);
+
+            var progress = new FairgroundProgress();
+            progress.RecordMatch(AttractionId.BalloonThrow, AttractionDifficulty.Easy, true, 20);
+            FairgroundProgressStore.Save(progress);
+
+            var cancelled = new FairgroundProgress();
+            FairgroundProgressStore.LoadInto(cancelled);
+            Assert.IsTrue(cancelled.TryGetRecord(AttractionId.BalloonThrow, AttractionDifficulty.Easy, out int kept));
+            Assert.AreEqual(20, kept);
+
+            FairgroundProgressStore.Erase(progress);
+            var reopened = new FairgroundProgress();
+            FairgroundProgressStore.LoadInto(reopened);
+            Assert.AreEqual(0, reopened.ExploredCount);
+            Assert.AreEqual(0, reopened.FairPoints);
+            Assert.IsFalse(reopened.TryGetRecord(AttractionId.BalloonThrow, AttractionDifficulty.Easy, out _));
+            Assert.IsFalse(reopened.IsHardUnlocked(AttractionId.BalloonThrow));
+
+            yield return null;
         }
+
+        [TearDown]
+        public void TearDown() => _save.Restore();
     }
 }

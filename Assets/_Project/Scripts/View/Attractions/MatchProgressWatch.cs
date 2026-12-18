@@ -9,7 +9,8 @@ namespace Fairground.View.Attractions
 {
     /// <summary>
     /// Writes a finished round once. Leaving while the round is still open writes nothing.
-    /// A second notice for the same finish is ignored.
+    /// The mode is the one captured when the round opened, even if the panel moves later.
+    /// A second notice for that same finish is a duplicate; the next round is a new match.
     /// </summary>
     public sealed class MatchProgressWatch : MonoBehaviour
     {
@@ -18,6 +19,8 @@ namespace Fairground.View.Attractions
         Func<int> _score;
         bool _roundOpen;
         bool _reported;
+        bool _wasPlaying;
+        AttractionDifficulty _locked = AttractionDifficulty.Easy;
 
         public static void Attach(MonoBehaviour host, AttractionId attraction, Func<MatchPhase> phase, Func<int> score)
         {
@@ -40,12 +43,19 @@ namespace Fairground.View.Attractions
             MatchPhase phase = _phase();
             if (phase == MatchPhase.Playing)
             {
-                _roundOpen = true;
-                _reported = false;
+                if (!_wasPlaying)
+                {
+                    Capture();
+                    _roundOpen = true;
+                    _reported = false;
+                }
+
+                _wasPlaying = true;
                 MatchResultBanner.Hide();
                 return;
             }
 
+            _wasPlaying = false;
             if (!_roundOpen || _reported)
                 return;
 
@@ -53,23 +63,33 @@ namespace Fairground.View.Attractions
                 return;
 
             _reported = true;
+            _roundOpen = false;
             if (!FairgroundVisit.TryReceive(out FairgroundVisitState visit) || visit == null)
                 return;
 
-            AttractionDifficulty mode = visit.PendingDifficulty == AttractionDifficulty.Hard
-                ? AttractionDifficulty.Hard
-                : AttractionDifficulty.Easy;
-            if (mode == AttractionDifficulty.Hard && !visit.Progress.IsHardUnlocked(_attraction))
-                mode = AttractionDifficulty.Easy;
-
             ProgressNotice notice = visit.Progress.RecordMatch(
                 _attraction,
-                mode,
+                _locked,
                 phase == MatchPhase.Won,
                 _score());
+            visit.EndRound();
             FairgroundProgressStore.Save(visit.Progress);
             if (notice.Announce)
                 MatchResultBanner.Show(_attraction, notice, phase == MatchPhase.Won);
+        }
+
+        void Capture()
+        {
+            if (!FairgroundVisit.TryReceive(out FairgroundVisitState visit) || visit == null)
+            {
+                _locked = AttractionDifficulty.Easy;
+                return;
+            }
+
+            visit.Progress.OpenRound();
+            _locked = visit.RoundOpen && visit.LockedDifficulty == AttractionDifficulty.Hard
+                ? AttractionDifficulty.Hard
+                : AttractionDifficulty.Easy;
         }
     }
 }

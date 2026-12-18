@@ -340,6 +340,7 @@ namespace Fairground.View
                 pad.SetExplored(progress != null && progress.IsExplored(pad.AttractionId));
             }
 
+            _dressing.BindProgress(progress);
             return _dressing.Apply(progress, summary);
         }
 

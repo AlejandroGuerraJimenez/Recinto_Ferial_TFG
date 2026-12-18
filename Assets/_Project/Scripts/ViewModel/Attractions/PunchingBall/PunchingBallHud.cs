@@ -10,7 +10,7 @@ namespace Fairground.ViewModel.Attractions.PunchingBall
     {
         public static string[] Opening()
         {
-            return Lines(0, PunchingBallBalance.StartingPunches, 0, PunchingBallBalance.WinScoreThreshold, MatchPhase.Playing);
+            return Lines(0, PunchingBallBalance.StartingPunches, 0, PunchingBallBalance.WinScoreThreshold, MatchPhase.NotStarted, false);
         }
 
         public static string[] Lines(PunchingBallViewModel viewModel)
@@ -20,27 +20,40 @@ namespace Fairground.ViewModel.Attractions.PunchingBall
                 viewModel.PunchesRemaining,
                 viewModel.LastPunchPower,
                 viewModel.WinScoreThreshold,
-                viewModel.Phase);
+                viewModel.Phase,
+                viewModel.WaitingForArm);
         }
 
         public static string Status(PunchingBallViewModel viewModel)
         {
-            return Status(viewModel.WinScoreThreshold, viewModel.Phase);
+            return Status(viewModel.WinScoreThreshold, viewModel.Phase, viewModel.WaitingForArm);
         }
 
-        static string[] Lines(int bestScore, int punchesRemaining, int lastPunch, int winScoreThreshold, MatchPhase phase)
+        static string[] Lines(
+            int bestScore,
+            int punchesRemaining,
+            int lastPunch,
+            int winScoreThreshold,
+            MatchPhase phase,
+            bool waitingForArm)
         {
             return new[]
             {
                 $"Mejor: {bestScore}",
                 $"Golpes: {punchesRemaining}",
                 $"Último: {lastPunch}",
-                Status(winScoreThreshold, phase),
+                Status(winScoreThreshold, phase, waitingForArm),
             };
         }
 
-        static string Status(int winScoreThreshold, MatchPhase phase)
+        static string Status(int winScoreThreshold, MatchPhase phase, bool waitingForArm)
         {
+            if (waitingForArm)
+                return "Desplegando";
+
+            if (phase == MatchPhase.NotStarted)
+                return "Pulsa START · " + winScoreThreshold;
+
             return MatchHud.Phase(phase, $"¡Supera {winScoreThreshold}!", "¡Fuerza!", "¡Muy flojo!");
         }
     }

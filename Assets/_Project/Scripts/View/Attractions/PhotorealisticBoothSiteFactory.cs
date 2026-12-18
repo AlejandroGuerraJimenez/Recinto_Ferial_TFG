@@ -113,19 +113,18 @@ namespace Fairground.View.Attractions
             // The tileset must see the play camera before it loads. Otherwise the Editor
             // scene camera, zoomed out, keeps the coarse aerial tile and the city stays flat.
             RegisterHeadsetCamera(georeference, xrOrigin, site.RenderDistanceMeters);
-            CreateTileset(georeference.transform, site);
-            BindCity(georeference, xrOrigin, site.PlaceName);
+            BindCity(georeference, xrOrigin, site);
         }
 
-        static void BindCity(CesiumGeoreference georeference, GameObject xrOrigin, string place)
+        static void BindCity(CesiumGeoreference georeference, GameObject xrOrigin, BoothSite site)
         {
             if (georeference == null)
                 return;
 
             Camera camera = xrOrigin != null ? xrOrigin.GetComponentInChildren<Camera>(true) : null;
             CesiumCameraManager manager = georeference.GetComponent<CesiumCameraManager>();
-            Cesium3DTileset tileset = georeference.GetComponentInChildren<Cesium3DTileset>(true);
-            ActivePhotorealisticCity.Open(georeference.gameObject, place, tileset, manager, camera);
+            ActivePhotorealisticCity.Open(georeference.gameObject, site.PlaceName,
+                () => CreateTileset(georeference.transform, site), manager, camera);
         }
 
         static CesiumGeoreference CreateGeoreference(BoothSite site)
@@ -151,7 +150,7 @@ namespace Fairground.View.Attractions
             return heading.transform;
         }
 
-        static void CreateTileset(Transform parent, BoothSite site)
+        static Cesium3DTileset CreateTileset(Transform parent, BoothSite site)
         {
             if (!CesiumIonToken.TryRead(out string token))
             {
@@ -159,7 +158,7 @@ namespace Fairground.View.Attractions
                     site.LogTag + " No Cesium ion token. The booth still works, but the " + site.PlaceName +
                     " tiles were not created. Add the token to " + CesiumIonToken.ProjectAssetPath +
                     " or set the " + CesiumIonToken.EnvironmentVariable + " environment variable.");
-                return;
+                return null;
             }
 
             var tilesetObject = new GameObject("GooglePhotorealisticTiles");
@@ -178,9 +177,9 @@ namespace Fairground.View.Attractions
             tileset.maximumCachedBytes = quest
                 ? QuestMaximumCachedBytes
                 : EditorMaximumCachedBytes;
-            tilesetObject.SetActive(true);
-            var align = parent.gameObject.AddComponent<BoothPlaneAlign>();
+            var align = tilesetObject.AddComponent<BoothPlaneAlign>();
             align.Begin(parent.GetComponent<CesiumGeoreference>(), tileset, site);
+            return tileset;
         }
 
         /// <summary>
@@ -321,6 +320,10 @@ namespace Fairground.View.Attractions
             _georeference = georeference;
             _tileset = tileset;
             _site = site;
+        }
+
+        void Start()
+        {
             StartCoroutine(Align());
         }
 
@@ -340,9 +343,14 @@ namespace Fairground.View.Attractions
                 if (_tileset == null || _georeference == null || _site == null)
                     yield break;
 
+                if (!ActivePhotorealisticCity.Owns(_tileset))
+                    yield break;
+
                 double3[] probes = StreetProbes(_site.Longitude, _site.Latitude);
                 var task = _tileset.SampleHeightMostDetailed(probes);
                 yield return new WaitForTask(task);
+                if (!ActivePhotorealisticCity.Owns(_tileset))
+                    yield break;
 
                 CesiumSampleHeightResult result;
                 try
@@ -352,12 +360,14 @@ namespace Fairground.View.Attractions
                 catch (Exception error)
                 {
                     Debug.LogWarning(_site.LogTag + " Street height sample failed: " + error.Message);
+                    NoteHeightMiss();
                     continue;
                 }
 
                 if (!TryMedianHeight(result, out double street))
                 {
                     Debug.LogWarning(_site.LogTag + " The city tiles did not report a street height yet.");
+                    NoteHeightMiss();
                     continue;
                 }
 
@@ -367,6 +377,7 @@ namespace Fairground.View.Attractions
                         _site.LogTag + " Street sample " + street.ToString("0.0") +
                         " m is too far from the estimate " + _site.GroundHeightMeters.ToString("0.0") +
                         " m. The booth stays on the estimate.");
+                    NoteHeightMiss();
                     continue;
                 }
 
@@ -374,10 +385,17 @@ namespace Fairground.View.Attractions
                     _site.Longitude,
                     _site.Latitude,
                     accepted + _site.LiftMeters);
+
                 yield break;
             }
 
             Debug.LogWarning(_site.LogTag + " No plausible street height arrived. The booth stays on the estimate.");
+        }
+
+        static void NoteHeightMiss()
+        {
+            if (ActivePhotorealisticCity.Current != null)
+                ActivePhotorealisticCity.Current.NoteHeightMiss();
         }
 
         static double3[] StreetProbes(double longitude, double latitude)

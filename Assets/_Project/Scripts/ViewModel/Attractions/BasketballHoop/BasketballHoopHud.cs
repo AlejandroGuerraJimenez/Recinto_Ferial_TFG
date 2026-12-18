@@ -38,7 +38,7 @@ namespace Fairground.ViewModel.Attractions.BasketballHoop
             if (phase == MatchPhase.NotStarted)
                 return "Pulsa START";
 
-            return MatchHud.Phase(phase, "¡A la canasta!", "¡Tiempo!", "¡Tiempo!");
+            return MatchHud.Phase(phase, "¡A la canasta!", "¡Ganaste!", "Derrota");
         }
     }
 }

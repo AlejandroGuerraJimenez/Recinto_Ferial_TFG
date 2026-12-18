@@ -34,6 +34,8 @@ namespace Fairground.View.Attractions.DuckFishing.Builders
         {
             Machine = _machineFactory.Create();
             Track(Machine != null ? Machine.transform : null);
+            if (Machine != null)
+                Machine.EnsureStartButton();
 
             // The pen hangs on the booth, so the booth's own root carries it into the site.
             Pen = DuckPen.Create(Machine.transform, DuckFishingBalance.DuckCount);

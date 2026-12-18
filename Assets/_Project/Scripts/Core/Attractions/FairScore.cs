@@ -6,8 +6,8 @@ namespace Fairground.Core.Attractions
     /// Fair points from the best local mark. Each scored game gives 40 on easy and 60 on hard.
     /// The ratio is the record divided by that mode's reference, clamped to 0..1, then rounded.
     /// Rides add none. A locked or unplayed mode adds none.
-    /// Both modes currently share the base rules. The reference is read from those rules,
-    /// so a later change to one mode changes only its share.
+    /// Both modes share one ceiling, read from AttractionBalance. A stored mark is kept
+    /// and the share is rebuilt from that ceiling whenever the progress is loaded.
     /// </summary>
     public static class FairScore
     {
@@ -37,11 +37,11 @@ namespace Fairground.Core.Attractions
             switch (attractionId)
             {
                 case AttractionId.BalloonThrow:
-                    return BalloonThrowBalance.BalloonCount * BalloonThrowBalance.PointsPerBalloon;
+                    return BalloonThrowBalance.FairReference;
                 case AttractionId.DuckFishing:
-                    return DuckFishingBalance.DuckCount;
+                    return DuckFishingBalance.FairReference;
                 case AttractionId.PunchingBall:
-                    return PunchingBallBalance.MaxScore;
+                    return PunchingBallBalance.FairReference;
                 case AttractionId.BasketballHoop:
                     return BasketballHoopBalance.FairTargetScore;
                 default:

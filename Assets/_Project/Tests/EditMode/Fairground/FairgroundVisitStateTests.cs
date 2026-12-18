@@ -63,6 +63,28 @@ namespace Fairground.Tests.EditMode.Fairground
         }
 
         [Test]
+        public void SetDifficulty_IsIgnoredWhileARoundIsOpen()
+        {
+            var session = new FairgroundVisitState();
+            session.Remember(Plane("floor"), AttractionId.DuckFishing, AttractionDifficulty.Easy);
+            session.Progress.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Easy, won: true, score: 6);
+            session.SetDifficulty(AttractionDifficulty.Easy);
+            session.BeginRound();
+
+            session.SetDifficulty(AttractionDifficulty.Hard);
+
+            Assert.IsTrue(session.RoundOpen);
+            Assert.AreEqual(AttractionDifficulty.Easy, session.LockedDifficulty);
+            Assert.AreEqual(AttractionDifficulty.Easy, session.PendingDifficulty);
+
+            session.EndRound();
+            session.SetDifficulty(AttractionDifficulty.Hard);
+            Assert.AreEqual(AttractionDifficulty.Hard, session.PendingDifficulty);
+            session.BeginRound();
+            Assert.AreEqual(AttractionDifficulty.Hard, session.LockedDifficulty);
+        }
+
+        [Test]
         public void SetDifficulty_FlipsBetweenEasyAndHard()
         {
             var session = new FairgroundVisitState();

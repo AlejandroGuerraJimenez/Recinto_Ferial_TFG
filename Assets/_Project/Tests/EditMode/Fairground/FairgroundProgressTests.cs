@@ -33,12 +33,16 @@ namespace Fairground.Tests.EditMode.Fairground
             progress.RecordMatch(AttractionId.PunchingBall, AttractionDifficulty.Easy, won: false, score: 400);
 
             ProgressNotice lower = progress.RecordMatch(AttractionId.PunchingBall, AttractionDifficulty.Easy, won: false, score: 200);
-            Assert.IsTrue(lower.Repeat);
+            Assert.IsFalse(lower.Repeat);
+            Assert.IsTrue(lower.Announce);
             Assert.IsFalse(lower.NewRecord);
             Assert.AreEqual(400, lower.Record);
+            Assert.IsTrue(lower.HadPrevious);
+            Assert.AreEqual(400, lower.PreviousRecord);
 
             ProgressNotice tie = progress.RecordMatch(AttractionId.PunchingBall, AttractionDifficulty.Easy, won: false, score: 400);
-            Assert.IsTrue(tie.Repeat);
+            Assert.IsFalse(tie.Repeat);
+            Assert.IsTrue(tie.Announce);
             Assert.IsFalse(tie.NewRecord);
             Assert.AreEqual(400, Read(progress));
         }
@@ -73,23 +77,21 @@ namespace Fairground.Tests.EditMode.Fairground
             var progress = new FairgroundProgress();
             progress.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Easy, won: false, score: 3);
             Assert.IsFalse(progress.IsHardUnlocked(AttractionId.DuckFishing));
+            Assert.AreEqual(20, progress.FairPoints);
 
             progress.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Easy, won: true, score: 6);
             Assert.IsTrue(progress.IsHardUnlocked(AttractionId.DuckFishing));
+            Assert.AreEqual(40, progress.FairPoints);
 
-            // The example keeps the easy mark at 3. Rebuild it that way: win is separate from the best catch count
-            // only when the win score is the one stored. The example's easy record is 3, which is not a win.
-            var example = new FairgroundProgress();
-            example.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Easy, won: true, score: 3);
-            example.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Hard, won: false, score: 4);
+            // Hard stays locked until the easy win. A full easy mark is 40; four of six on hard is another 40.
+            progress.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Hard, won: false, score: 4);
+            Assert.AreEqual(80, progress.FairPoints);
 
-            Assert.AreEqual(60, example.FairPoints);
+            progress.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Hard, won: false, score: 2);
+            Assert.AreEqual(80, progress.FairPoints);
 
-            example.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Hard, won: false, score: 2);
-            Assert.AreEqual(60, example.FairPoints);
-
-            example.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Hard, won: false, score: 5);
-            Assert.AreEqual(70, example.FairPoints);
+            progress.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Hard, won: false, score: 5);
+            Assert.AreEqual(90, progress.FairPoints);
         }
 
         [Test]
@@ -118,6 +120,7 @@ namespace Fairground.Tests.EditMode.Fairground
         public void DuplicateFinish_DoesNotAnnounceOrAddADestination()
         {
             var progress = new FairgroundProgress();
+            progress.OpenRound();
             ProgressNotice first = progress.RecordMatch(AttractionId.BasketballHoop, AttractionDifficulty.Easy, won: false, score: 8);
             int points = progress.FairPoints;
 
@@ -131,6 +134,25 @@ namespace Fairground.Tests.EditMode.Fairground
             Assert.IsFalse(again.FirstVisit);
             Assert.AreEqual(1, progress.ExploredCount);
             Assert.AreEqual(points, progress.FairPoints);
+        }
+
+        [Test]
+        public void TwoMatches_SameScore_BothAnnounceWithoutANewRecord()
+        {
+            var progress = new FairgroundProgress();
+            progress.OpenRound();
+            ProgressNotice first = progress.RecordMatch(AttractionId.BasketballHoop, AttractionDifficulty.Easy, won: false, score: 8);
+
+            progress.OpenRound();
+            ProgressNotice second = progress.RecordMatch(AttractionId.BasketballHoop, AttractionDifficulty.Easy, won: false, score: 8);
+
+            Assert.IsTrue(first.Announce);
+            Assert.IsFalse(first.NewRecord);
+            Assert.IsTrue(second.Announce);
+            Assert.IsFalse(second.Repeat);
+            Assert.IsFalse(second.NewRecord);
+            Assert.AreEqual(8, second.Record);
+            Assert.AreEqual(8, second.PreviousRecord);
         }
 
         [Test]
@@ -351,6 +373,119 @@ namespace Fairground.Tests.EditMode.Fairground
             cleared.TryRegisterCatch();
             cleared.TryRegisterCatch();
             Assert.AreEqual(MatchPhase.Won, cleared.Phase);
+        }
+
+        [Test]
+        public void Sequence_LossWinTieLowerAndImprovement_Restores()
+        {
+            var progress = new FairgroundProgress();
+            ProgressNotice loss = progress.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Easy, won: false, score: 0);
+            Assert.IsTrue(loss.FirstVisit);
+            Assert.IsFalse(progress.IsHardUnlocked(AttractionId.DuckFishing));
+            Assert.AreEqual("Fácil  0", Mode(AttractionId.DuckFishing, progress));
+            StringAssert.DoesNotContain(EntryCardText.NotPlayed, EntryCardText.Body(AttractionId.DuckFishing, progress).Split('\n')[1]);
+
+            ProgressNotice win = progress.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Easy, won: true, score: 6);
+            Assert.IsTrue(win.UnlockedHard);
+            Assert.IsTrue(win.NewRecord);
+            Assert.IsTrue(progress.IsHardUnlocked(AttractionId.DuckFishing));
+
+            ProgressNotice tie = progress.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Easy, won: true, score: 6);
+            Assert.IsTrue(tie.Announce);
+            Assert.IsFalse(tie.NewRecord);
+            Assert.AreEqual(6, tie.Record);
+
+            ProgressNotice lower = progress.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Easy, won: false, score: 2);
+            Assert.IsTrue(lower.Announce);
+            Assert.IsFalse(lower.NewRecord);
+            Assert.AreEqual(6, lower.Record);
+
+            ProgressNotice better = progress.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Hard, won: false, score: 4);
+            Assert.IsFalse(better.NewRecord);
+            better = progress.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Hard, won: false, score: 5);
+            Assert.IsTrue(better.NewRecord);
+            Assert.IsTrue(better.Announce);
+
+            var restored = new FairgroundProgress();
+            ProgressCodec.Decode(ProgressCodec.Encode(progress), restored);
+            Assert.IsTrue(restored.TryGetRecord(AttractionId.DuckFishing, AttractionDifficulty.Easy, out int easy));
+            Assert.AreEqual(6, easy);
+            Assert.IsTrue(restored.IsHardUnlocked(AttractionId.DuckFishing));
+            Assert.IsTrue(restored.TryGetRecord(AttractionId.DuckFishing, AttractionDifficulty.Hard, out int hard));
+            Assert.AreEqual(5, hard);
+            Assert.AreEqual(progress.FairPoints, restored.FairPoints);
+        }
+
+        [Test]
+        public void FullHouse_ReachesFourHundred_AndTheWheelDoesNot()
+        {
+            var progress = new FairgroundProgress();
+            ScoreBoth(progress, AttractionId.BalloonThrow, BalloonThrowBalance.FairReference);
+            ScoreBoth(progress, AttractionId.DuckFishing, DuckFishingBalance.FairReference);
+            ScoreBoth(progress, AttractionId.PunchingBall, PunchingBallBalance.FairReference);
+            ScoreBoth(progress, AttractionId.BasketballHoop, BasketballHoopBalance.FairTargetScore);
+
+            Assert.AreEqual(4, progress.ExploredCount);
+            Assert.AreEqual(FairScore.MaxPoints, progress.FairPoints);
+
+            int points = progress.FairPoints;
+            ProgressNotice ride = progress.RecordRide(AttractionId.FerrisWheel);
+            Assert.IsTrue(ride.FirstVisit);
+            Assert.IsFalse(ride.HasRecord);
+            Assert.AreEqual(points, progress.FairPoints);
+            Assert.AreEqual(5, progress.ExploredCount);
+            Assert.AreEqual(5, progress.DestinationCount);
+            Assert.IsFalse(progress.RecordRide(AttractionId.FerrisWheel).FirstVisit);
+            Assert.AreEqual(FairScore.MaxPoints, progress.FairPoints);
+            Assert.IsTrue(progress.TryBeginCelebration());
+            Assert.IsFalse(progress.TryBeginCelebration());
+        }
+
+        [Test]
+        public void ReferenceChange_KeepsTheMark_AndRebuildsTheShare()
+        {
+            var progress = new FairgroundProgress();
+            progress.RecordMatch(AttractionId.DuckFishing, AttractionDifficulty.Easy, won: false, score: 1);
+            string saved = ProgressCodec.Encode(progress);
+
+            var restored = new FairgroundProgress();
+            ProgressCodec.Decode(saved, restored);
+            Assert.IsTrue(restored.TryGetRecord(AttractionId.DuckFishing, AttractionDifficulty.Easy, out int mark));
+            Assert.AreEqual(1, mark);
+            int share = FairScore.Contribution(mark, FairScore.Reference(AttractionId.DuckFishing, AttractionDifficulty.Easy), FairScore.EasyWeight);
+            Assert.AreEqual(share, restored.FairPoints);
+            Assert.AreEqual(7, FairScore.Contribution(1, 6, 40));
+            Assert.AreEqual(12, FairScore.Contribution(6, BasketballHoopBalance.FairTargetScore, FairScore.EasyWeight));
+        }
+
+        [Test]
+        public void ClearSaved_DropsRecordsUnlocksAndVisits()
+        {
+            var progress = new FairgroundProgress();
+            progress.RecordMatch(AttractionId.BalloonThrow, AttractionDifficulty.Easy, won: true, score: 30);
+            progress.RecordRide(AttractionId.FerrisWheel);
+            progress.TryBeginCelebration();
+
+            progress.ClearSaved();
+
+            Assert.AreEqual(0, progress.ExploredCount);
+            Assert.AreEqual(0, progress.FairPoints);
+            Assert.IsFalse(progress.IsHardUnlocked(AttractionId.BalloonThrow));
+            Assert.IsFalse(progress.TryGetRecord(AttractionId.BalloonThrow, AttractionDifficulty.Easy, out _));
+            Assert.IsFalse(progress.CelebrationPlayed);
+        }
+
+        static string Mode(AttractionId id, FairgroundProgress progress)
+        {
+            string body = EntryCardText.Body(id, progress);
+            string[] lines = body.Split('\n');
+            return lines.Length > 1 ? lines[1] : body;
+        }
+
+        static void ScoreBoth(FairgroundProgress progress, AttractionId id, int score)
+        {
+            progress.RecordMatch(id, AttractionDifficulty.Easy, won: true, score: score);
+            progress.RecordMatch(id, AttractionDifficulty.Hard, won: true, score: score);
         }
 
         static int Read(FairgroundProgress progress)
