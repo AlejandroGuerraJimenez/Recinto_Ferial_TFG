@@ -165,8 +165,9 @@ namespace Fairground.View.Attractions.PunchingBall
                 return;
 
             // An open round is dropped. It is not stored as a loss.
-            _armed = false;
-            _arm?.Retract();
+            // Restart opens a playable round, even when the previous arm was retracting.
+            _armed = true;
+            _arm?.Deploy();
             if (!_viewModel.IsPlaying && !_viewModel.WaitingForArm)
                 PrepareRound();
 

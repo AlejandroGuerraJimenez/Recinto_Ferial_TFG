@@ -153,7 +153,9 @@ namespace Fairground.Tests.PlayMode.Attractions
                 5f,
                 "The arm did not open the easy round.");
             Assert.AreEqual(PunchingBallBalance.WinScoreThreshold, vm.WinScoreThreshold);
-            Assert.IsTrue(vm.TryRegisterPunch(PunchingBallBalance.MaxImpactSpeed));
+            // The pad also notifies the host to retract the arm after a win.
+            var pad = AttractionSceneTestHelper.Require<PunchPadView>();
+            Assert.IsTrue(pad.TryApplyImpact(PunchingBallBalance.MaxImpactSpeed));
 
             yield return OfferHard();
             yield return AttractionSceneTestHelper.WaitUntil(
@@ -166,8 +168,9 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             yield return PanelRefusesToFlip(AttractionId.PunchingBall, AttractionDifficulty.Hard);
             Assert.AreEqual(PunchingBallBalance.HardWinScoreThreshold, vm.WinScoreThreshold);
-            float weak = PunchingBallBalance.MaxImpactSpeed / 8f;
-            Assert.IsTrue(vm.TryRegisterPunch(weak));
+            const float weak = 1.5f; // Above the pad threshold, well below a winning hit.
+            yield return AttractionSceneTestHelper.WaitUntil(() => pad.CanAcceptPunch, 3f, "Hard pad did not arm.");
+            Assert.IsTrue(pad.TryApplyImpact(weak));
             host.RestartMatch();
             yield return AttractionSceneTestHelper.WaitUntil(
                 () => vm.IsPlaying && vm.CanPunch,
@@ -178,7 +181,10 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             int punches = vm.PunchesRemaining;
             for (int i = 0; i < punches; i++)
-                Assert.IsTrue(vm.TryRegisterPunch(weak));
+            {
+                yield return AttractionSceneTestHelper.WaitUntil(() => pad.CanAcceptPunch, 3f, "Restarted pad did not arm.");
+                Assert.IsTrue(pad.TryApplyImpact(weak));
+            }
 
             yield return Finished(() => vm.IsPlaying, () => vm.Phase);
             Assert.Greater(Read(AttractionId.PunchingBall, AttractionDifficulty.Hard), 0);
@@ -301,7 +307,7 @@ namespace Fairground.Tests.PlayMode.Attractions
 
         static IEnumerator PanelRefusesToFlip(AttractionId id, AttractionDifficulty locked)
         {
-            HudSignPanel sign = UnityEngine.Object.FindAnyObjectByType<HudSignPanel>();
+            HudSignPanel sign = AttractionSceneTestHelper.Require<AttractionDifficultyPanel>().GetComponentInChildren<HudSignPanel>();
             Assert.IsNotNull(sign, "The difficulty sign is missing.");
             yield return GazeInput.LookAndPress(sign.transform);
             TextMeshPro label = PanelLabel();
@@ -316,7 +322,7 @@ namespace Fairground.Tests.PlayMode.Attractions
         static IEnumerator BackToEasy()
         {
             yield return null;
-            HudSignPanel sign = UnityEngine.Object.FindAnyObjectByType<HudSignPanel>();
+            HudSignPanel sign = AttractionSceneTestHelper.Require<AttractionDifficultyPanel>().GetComponentInChildren<HudSignPanel>();
             Assert.IsNotNull(sign, "The difficulty sign is missing.");
             yield return GazeInput.LookAndPress(sign.transform);
             yield return AttractionSceneTestHelper.WaitUntil(

@@ -72,6 +72,10 @@ namespace Fairground.ViewModel.Attractions.PunchingBall
             if (IsPlaying)
                 return;
 
+            // Keep the previous result visible until START commits the selected profile.
+            if (Phase == MatchPhase.Won || Phase == MatchPhase.Lost)
+                _match = new PunchingBallMatch(_rules);
+
             WaitingForArm = true;
             Notify();
         }

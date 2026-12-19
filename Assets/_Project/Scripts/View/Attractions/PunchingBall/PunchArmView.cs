@@ -163,7 +163,8 @@ namespace Fairground.View.Attractions.PunchingBall
                 _progress = Mathf.MoveTowards(_progress, progressGoal, dt / Mathf.Max(0.05f, seconds));
                 changed = true;
             }
-            else if (lowerWanted && _progress >= 1f && !_announced)
+            // A delayed retraction still holds the arm down, but is not a new deployment.
+            else if (_retractAt < 0f && lowerWanted && _progress >= 1f && !_announced)
             {
                 _announced = true;
                 Extended?.Invoke();

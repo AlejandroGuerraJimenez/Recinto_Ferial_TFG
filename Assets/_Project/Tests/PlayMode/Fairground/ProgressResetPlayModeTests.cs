@@ -193,9 +193,12 @@ namespace Fairground.Tests.PlayMode.Fairground
 
         static IEnumerator Press(string plate)
         {
-            Transform target = GameObject.Find(plate).transform;
+            // The caption and its clickable plate share a name.
+            var button = System.Array.Find(Object.FindObjectsByType<BoxCollider>(), c => c.name == plate);
+            Assert.IsNotNull(button, $"Missing active button: {plate}");
+            Transform target = button.transform;
             Camera camera = Camera.main;
-            camera.transform.position = target.position - target.forward * 0.4f;
+            camera.transform.position = target.position + target.up * 0.4f;
             yield return GazeInput.LookAndPress(target);
         }
     }

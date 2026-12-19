@@ -19,6 +19,9 @@ namespace Fairground.View.Attractions
             if (_loading)
                 return;
 
+#if FERIA_EVALUACION
+            EvaluationRecorder.Begin(AttractionScenes.Fairground);
+#endif
             ActivePhotorealisticCity.ReleaseCurrent();
             visit?.LeaveAttraction();
             Debug.Log("[Fairground] Return to map");
@@ -34,6 +37,9 @@ namespace Fairground.View.Attractions
                 return false;
 
             Debug.Log("[Fairground] Enter " + sceneName);
+#if FERIA_EVALUACION
+            EvaluationRecorder.Begin(sceneName);
+#endif
             Load(sceneName);
             return true;
         }
@@ -53,7 +59,13 @@ namespace Fairground.View.Attractions
                 return;
             }
 
-            operation.completed += _ => _loading = false;
+            operation.completed += _ =>
+            {
+                _loading = false;
+#if FERIA_EVALUACION
+                EvaluationRecorder.Loaded();
+#endif
+            };
         }
     }
 }

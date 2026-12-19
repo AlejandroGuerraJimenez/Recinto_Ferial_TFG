@@ -1,3 +1,4 @@
+using Fairground.View.Attractions;
 using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
@@ -23,11 +24,47 @@ namespace Fairground.Tests.PlayMode.Support
 
             camera.transform.rotation = Quaternion.LookRotation(toward.normalized, Vector3.up);
 
-            Mouse mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
-            InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
-            yield return null;
-            InputSystem.QueueStateEvent(mouse, new MouseState());
-            yield return null;
+            // Batch-mode Game views have no focus. Route the virtual mouse to the game
+            // and keep desktop mouse-look from overriding the simulated headset pose.
+            var desktop = Object.FindAnyObjectByType<DesktopPlaySupport>();
+            bool restoreDesktop = desktop != null && desktop.enabled;
+            var settings = InputSystem.settings;
+            var background = settings.backgroundBehavior;
+#if UNITY_EDITOR
+            var routing = settings.editorInputBehaviorInPlayMode;
+#endif
+            Mouse mouse = null;
+            try
+            {
+                if (restoreDesktop)
+                    desktop.enabled = false;
+                settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+                settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+                mouse = InputSystem.AddDevice<Mouse>();
+                InputSystem.EnableDevice(mouse);
+                Physics.SyncTransforms();
+                var eyes = camera.transform;
+                Assert.IsTrue(Physics.Raycast(eyes.position, eyes.forward, out var hit, 5f), $"No hit on {target.name}");
+                Assert.AreEqual(target, hit.transform, $"Could not aim at {target.name}");
+                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
+                yield return null;
+                Assert.IsTrue(mouse.leftButton.isPressed, "The virtual click was not delivered.");
+                InputSystem.QueueStateEvent(mouse, new MouseState());
+                yield return null;
+            }
+            finally
+            {
+                if (mouse != null && mouse.added)
+                    InputSystem.RemoveDevice(mouse);
+#if UNITY_EDITOR
+                settings.editorInputBehaviorInPlayMode = routing;
+#endif
+                settings.backgroundBehavior = background;
+                if (restoreDesktop && desktop != null)
+                    desktop.enabled = true;
+            }
         }
     }
 }

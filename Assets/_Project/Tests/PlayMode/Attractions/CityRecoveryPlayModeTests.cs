@@ -54,6 +54,8 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             yield return GazeInput.LookAndPress(city.transform.Find("CityRecovery/Jugar sin ciudad"));
             Assert.IsTrue(city.PlayingPlain);
+            // Fault and the recovery card are refreshed in LateUpdate.
+            yield return null;
             Assert.IsNotNull(GameObject.Find("PlainCourt"));
             Assert.AreEqual(CityFault.None, city.Fault);
             Assert.IsFalse(city.transform.Find("CityRecovery").gameObject.activeSelf);
@@ -61,6 +63,7 @@ namespace Fairground.Tests.PlayMode.Attractions
             var next = new GameObject("Next");
             ActivePhotorealisticCity.Open(next, "Sydney", () => null, null, eyes);
             Assert.IsFalse(next.GetComponent<ActivePhotorealisticCity>().PlayingPlain);
+            yield return null; // Destroy removes the previous court at the end of the frame.
             Assert.IsNull(GameObject.Find("PlainCourt"));
 
             ActivePhotorealisticCity.ReleaseCurrent();
