@@ -312,6 +312,7 @@ namespace Fairground.Tests.EditMode.Fairground
             float size = ParcelMarkerFit.Size((float)width, nearest);
 
             Assert.Less(size, nearest);
+            Assert.GreaterOrEqual(ParcelMarkerFit.Size(2f, 0f), ParcelMarkerFit.MinPreferred);
             ParcelMarkerFit.Away(nyX, nyZ, chiX, chiZ, out double awayX, out double awayZ);
             Assert.Greater(awayX * dx + awayZ * dz, 0d);
         }

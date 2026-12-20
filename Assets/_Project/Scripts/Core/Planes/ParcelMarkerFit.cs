@@ -8,10 +8,10 @@ namespace Fairground.Core.Planes
     /// </summary>
     public static class ParcelMarkerFit
     {
-        public const float Fraction = 0.06f;
-        public const float MinPreferred = 0.06f;
-        public const float MaxPreferred = 0.16f;
-        public const float NeighborFraction = 0.38f;
+        public const float Fraction = 0.12f;
+        public const float MinPreferred = 0.14f;
+        public const float MaxPreferred = 0.30f;
+        public const float NeighborFraction = 0.42f;
         public const float AbsoluteMin = 0.004f;
 
         public static float Size(float longitudeSpan, float nearestNeighborMeters)

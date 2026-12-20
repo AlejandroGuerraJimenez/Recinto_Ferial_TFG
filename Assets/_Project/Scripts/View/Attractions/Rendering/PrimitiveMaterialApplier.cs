@@ -63,21 +63,16 @@ namespace Fairground.View.Attractions.Rendering
             }
             else
             {
-#if UNITY_EDITOR
-                var shader = ResolveShaderEditorFallback();
+                var shader = ResolveShaderFallback();
                 if (shader == null)
                 {
-                    Debug.LogError("PrimitiveMaterialApplier: no URP Lit template/shader available.");
+                    Debug.LogError(
+                        "PrimitiveMaterialApplier: missing AttractionPrimitiveLit. " +
+                        "Assign primitiveLitTemplate on the scene installer or place it under Resources.");
                     return null;
                 }
 
                 material = new Material(shader);
-#else
-                Debug.LogError(
-                    "PrimitiveMaterialApplier: missing AttractionPrimitiveLit. " +
-                    "Assign primitiveLitTemplate on the scene installer or place it under Resources.");
-                return null;
-#endif
             }
 
             if (material.HasProperty("_BaseColor"))
@@ -101,13 +96,12 @@ namespace Fairground.View.Attractions.Rendering
             return _template;
         }
 
-#if UNITY_EDITOR
-        static Shader ResolveShaderEditorFallback()
+        static Shader ResolveShaderFallback()
         {
             return Shader.Find("Universal Render Pipeline/Lit")
+                   ?? Shader.Find("Universal Render Pipeline/Unlit")
                    ?? Shader.Find("Sprites/Default")
                    ?? Shader.Find("Standard");
         }
-#endif
     }
 }

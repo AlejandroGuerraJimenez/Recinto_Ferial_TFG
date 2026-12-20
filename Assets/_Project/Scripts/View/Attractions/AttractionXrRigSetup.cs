@@ -24,6 +24,7 @@ namespace Fairground.View.Attractions
             DisableCharacterController(origin);
             EnsureComponent<AttractionStickMove>(origin);
             EnsureComponent<AttractionSpawnAlign>(origin);
+            EnsureComponent<HeadsetEyeHeight>(origin);
             EnsureTrackingSession();
         }
 

@@ -20,8 +20,8 @@ namespace Fairground.View
     /// </summary>
     public sealed class FairgroundParcelPads
     {
-        const float Lift = 0.02f;
-        const float MarkerHeight = 0.02f;
+        const float Lift = 0.03f;
+        const float MarkerHeight = 0.024f;
         const float FallbackWidth = 2f;
         const float FallbackDepth = 1f;
         const string MapResource = "Maps/WorldMap";
@@ -275,6 +275,7 @@ namespace Fairground.View
             if (_map != null)
             {
                 _map.localRotation = MapRotation(alongX);
+                _map.localPosition = new Vector3(0f, 0.006f, 0f);
                 _map.localScale = new Vector3((float)longitudeSpan * 0.94f, (float)latitudeSpan * 0.94f, 1f);
             }
 

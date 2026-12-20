@@ -34,6 +34,28 @@ namespace Fairground.View.Attractions
             button._rig = xrOrigin.transform;
         }
 
+        /// <summary>Keeps Salir inside the cabin after the rider boards.</summary>
+        public static void FollowCabin(Transform cabin)
+        {
+            if (cabin == null)
+                return;
+
+            AttractionExitButton exit = Object.FindAnyObjectByType<AttractionExitButton>();
+            if (exit == null)
+                return;
+
+            Camera camera = Camera.main;
+            if (camera == null)
+                return;
+
+            exit._rig = cabin;
+            exit._mover = MovablePanel.PlaceBeside(exit.gameObject, cabin, camera, LeftSide, 0.55f);
+            if (exit._sign != null)
+                exit._mover.Bind(exit._sign);
+            exit.transform.SetParent(cabin, true);
+            exit._placed = true;
+        }
+
         void OnEnable()
         {
             _select = new InputAction("ExitSign", InputActionType.Button);

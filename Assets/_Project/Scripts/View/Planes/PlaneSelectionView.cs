@@ -4,6 +4,8 @@ using Fairground.ViewModel;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.XR.ARFoundation;
+using Unity.XR.CoreUtils;
+using Fairground.View.Attractions;
 
 namespace Fairground.View
 {
@@ -82,6 +84,15 @@ namespace Fairground.View
         }
 
         /// <summary>
+        /// Hides the locked fill while the world map is on it. The plane stays as the map parent.
+        /// </summary>
+        internal void CoverLockedSurface()
+        {
+            if (LockedSurface)
+                LockedSurface.ApplyStyle(PlaneVisualStyle.Hidden);
+        }
+
+        /// <summary>
         /// Highest-ranked surface while the user is still choosing. The map waits until the user confirms one.
         /// </summary>
         public PlaneSurfaceVisual Proposal => _appearance != null ? _appearance.Proposal : null;
@@ -114,6 +125,14 @@ namespace Fairground.View
             _trackable = new SelectedTrackableGuard();
             CreateViewModel();
             OpenDetection();
+            EnsureEyeHeight();
+        }
+
+        static void EnsureEyeHeight()
+        {
+            XROrigin origin = UnityEngine.Object.FindAnyObjectByType<XROrigin>();
+            if (origin != null && origin.GetComponent<HeadsetEyeHeight>() == null)
+                origin.gameObject.AddComponent<HeadsetEyeHeight>();
         }
 
         void OnEnable()

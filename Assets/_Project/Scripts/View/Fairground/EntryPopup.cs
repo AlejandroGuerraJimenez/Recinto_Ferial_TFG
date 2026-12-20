@@ -8,27 +8,29 @@ using UnityEngine;
 namespace Fairground.View
 {
     /// <summary>
-    /// Entry card laid flat above one parcel, same facing as the name label.
-    /// The lay-flat rotation points local +Z down, so the button sits on local -Z,
-    /// the side a reader sees when looking down at the map. Glyphs yaw 180 so that
-    /// readable face points up instead of into the board.
+    /// Upright entry card above one parcel. The pad scales the miniature, so this card
+    /// keeps a world size and faces the headset.
     /// </summary>
     sealed class EntryPopup : MonoBehaviour
     {
-        const float CardScale = 0.24f;
-        const float CardLift = 0.95f;
-        const float AimScale = 1.1f;
+        const float CardWidth = 0.48f;
+        const float CardHeight = 0.40f;
+        const float CardLift = 0.22f;
+        const float AimScale = 1.08f;
 
         static readonly Color EnterColor = new Color(0.18f, 0.45f, 0.72f, 1f);
         static readonly Color BoardColor = new Color(0.08f, 0.1f, 0.16f, 1f);
 
         readonly List<Material> _fontMaterials = new List<Material>();
 
+        Transform _card;
+        Transform _bridge;
         Transform _button;
         Vector3 _buttonScale;
         TextMeshPro _title;
         TextMeshPro _body;
         AttractionId _attraction;
+        float _modelTop;
 
         public static EntryPopup Create(Transform pad, float modelTop, AttractionId attractionId)
         {
@@ -52,6 +54,7 @@ namespace Fairground.View
             if (!gameObject.activeSelf)
                 gameObject.SetActive(true);
 
+            FaceHeadset();
             if (_button == null)
                 return;
 
@@ -62,6 +65,11 @@ namespace Fairground.View
         {
             if (gameObject.activeSelf)
                 gameObject.SetActive(false);
+        }
+
+        void LateUpdate()
+        {
+            FaceHeadset();
         }
 
         void OnDestroy()
@@ -75,19 +83,46 @@ namespace Fairground.View
 
         void Build(float modelTop)
         {
-            float cardY = modelTop + CardLift;
+            _modelTop = modelTop;
             var card = new GameObject("Card");
             card.transform.SetParent(transform, false);
-            card.transform.localPosition = new Vector3(0f, cardY, 0f);
-            card.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            card.transform.localScale = Vector3.one * CardScale;
+            _card = card.transform;
 
             Board(card.transform);
-            _title = Label(card.transform, "Title", new Vector3(0f, 1.85f, -0.22f), new Vector2(4.4f, 0.9f), EntryCardText.Title(_attraction));
-            _body = Label(card.transform, "Body", new Vector3(0f, 0.45f, -0.22f), new Vector2(4.2f, 2.2f), "");
+            _title = Label(card.transform, "Title", new Vector3(0f, 0.12f, -0.012f), new Vector2(0.42f, 0.08f), EntryCardText.Title(_attraction));
+            _body = Label(card.transform, "Body", new Vector3(0f, 0.01f, -0.012f), new Vector2(0.42f, 0.16f), "");
             Button(card.transform);
-            Bridge(modelTop, cardY);
+            Bridge();
             Refresh();
+            FaceHeadset();
+        }
+
+        void FaceHeadset()
+        {
+            if (_card == null)
+                return;
+
+            float padScale = transform.parent != null ? Mathf.Abs(transform.parent.localScale.x) : 1f;
+            if (padScale < 0.0001f)
+                padScale = 1f;
+
+            transform.localScale = Vector3.one;
+            _card.localScale = Vector3.one / padScale;
+            _card.localPosition = new Vector3(0f, _modelTop + CardLift / padScale, 0f);
+            FitBridge(padScale);
+
+            Camera camera = Camera.main;
+            if (camera == null)
+            {
+                _card.localRotation = Quaternion.identity;
+                return;
+            }
+
+            Vector3 away = _card.position - camera.transform.position;
+            if (away.sqrMagnitude < 0.0001f)
+                return;
+
+            _card.rotation = Quaternion.LookRotation(away, Vector3.up);
         }
 
         void Refresh()
@@ -107,7 +142,7 @@ namespace Fairground.View
             var board = GameObject.CreatePrimitive(PrimitiveType.Cube);
             board.name = "Board";
             board.transform.SetParent(card, false);
-            board.transform.localScale = new Vector3(4.6f, 5.2f, 0.08f);
+            board.transform.localScale = new Vector3(CardWidth, CardHeight, 0.012f);
             PrimitiveMaterialApplier.Apply(board, BoardColor);
         }
 
@@ -116,13 +151,13 @@ namespace Fairground.View
             var button = GameObject.CreatePrimitive(PrimitiveType.Cube);
             button.name = "Enter";
             button.transform.SetParent(card, false);
-            button.transform.localPosition = new Vector3(0f, -1.55f, -0.16f);
-            button.transform.localScale = new Vector3(2.8f, 1.35f, 0.2f);
+            button.transform.localPosition = new Vector3(0f, -0.13f, -0.014f);
+            button.transform.localScale = new Vector3(0.28f, 0.09f, 0.02f);
             PrimitiveMaterialApplier.Apply(button, EnterColor);
             button.AddComponent<EntryButton>();
             _button = button.transform;
             _buttonScale = _button.localScale;
-            Label(card, "EnterLabel", _button.localPosition + new Vector3(0f, 0f, -0.22f), new Vector2(2.5f, 1.1f), "Entrar");
+            Label(card, "EnterLabel", _button.localPosition + new Vector3(0f, 0f, -0.016f), new Vector2(0.24f, 0.07f), "Entrar");
         }
 
         TextMeshPro Label(Transform parent, string name, Vector3 localPosition, Vector2 size, string value)
@@ -130,7 +165,7 @@ namespace Fairground.View
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPosition;
-            go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            go.transform.localRotation = Quaternion.identity;
             var text = go.AddComponent<TextMeshPro>();
             text.font = TmpFontResolver.Font();
             text.text = value;
@@ -140,24 +175,34 @@ namespace Fairground.View
             text.outlineColor = new Color32(0, 0, 0, 255);
             text.rectTransform.sizeDelta = size;
             text.enableAutoSizing = true;
-            text.fontSizeMin = 0.4f;
-            text.fontSizeMax = 3.2f;
+            text.fontSizeMin = 0.04f;
+            text.fontSizeMax = 0.18f;
             _fontMaterials.Add(text.fontMaterial);
             return text;
         }
 
-        void Bridge(float modelTop, float cardY)
+        void Bridge()
         {
-            float top = cardY - 0.05f;
-            if (top <= modelTop)
-                return;
-
             var bridge = new GameObject("HoverBridge");
             bridge.transform.SetParent(transform, false);
-            var box = bridge.AddComponent<BoxCollider>();
-            float height = top - modelTop;
-            box.center = new Vector3(0f, modelTop + height * 0.5f, 0f);
-            box.size = new Vector3(0.85f, height, 0.85f);
+            bridge.AddComponent<BoxCollider>();
+            _bridge = bridge.transform;
+            FitBridge(1f);
+        }
+
+        void FitBridge(float padScale)
+        {
+            if (_bridge == null)
+                return;
+
+            var box = _bridge.GetComponent<BoxCollider>();
+            if (box == null)
+                return;
+
+            float height = _modelTop + (CardLift + CardHeight) / padScale;
+            float width = 0.55f / padScale;
+            box.center = new Vector3(0f, height * 0.5f, 0f);
+            box.size = new Vector3(width, height, width);
         }
     }
 

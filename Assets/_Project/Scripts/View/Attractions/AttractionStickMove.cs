@@ -16,8 +16,26 @@ namespace Fairground.View.Attractions
         const float StickThresholdSqr = 0.04f;
 
         Transform _head;
+        Transform _confine;
+        float _confineRadius;
+        float _moveSpeed = MoveSpeed;
         InputAction _move;
         InputAction _turn;
+
+        /// <summary>Keeps stick walking inside a cabin floor, in <paramref name="space"/> local XZ.</summary>
+        public void ConfineTo(Transform space, float radius, float speed)
+        {
+            _confine = space;
+            _confineRadius = Mathf.Max(0.2f, radius);
+            _moveSpeed = Mathf.Max(0.2f, speed);
+        }
+
+        public void ReleaseConfine()
+        {
+            _confine = null;
+            _confineRadius = 0f;
+            _moveSpeed = MoveSpeed;
+        }
 
         void Awake()
         {
@@ -79,7 +97,29 @@ namespace Fairground.View.Attractions
                 planar.Normalize();
 
             Vector3 world = Quaternion.Euler(0f, _head.eulerAngles.y, 0f) * planar;
-            transform.position += world * MoveSpeed * Time.deltaTime;
+            transform.position += world * _moveSpeed * Time.deltaTime;
+            ClampToConfine();
+        }
+
+        void LateUpdate()
+        {
+            ClampToConfine();
+        }
+
+        void ClampToConfine()
+        {
+            if (_confine == null || _confineRadius <= 0f)
+                return;
+
+            Vector3 local = _confine.InverseTransformPoint(transform.position);
+            Vector2 planar = new Vector2(local.x, local.z);
+            if (planar.sqrMagnitude > _confineRadius * _confineRadius)
+                planar = planar.normalized * _confineRadius;
+
+            local.x = planar.x;
+            local.z = planar.y;
+            local.y = 0f;
+            transform.position = _confine.TransformPoint(local);
         }
 
         void ApplyTurn(float x)

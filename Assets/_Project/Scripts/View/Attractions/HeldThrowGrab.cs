@@ -15,7 +15,9 @@ namespace Fairground.View.Attractions
                 return;
 
             grab.farAttachMode = InteractableFarAttachMode.Near;
-            grab.useDynamicAttach = false;
+            // Dynamic attach lets matchAttachRotation snap the dart to the controller.
+            // Without it the grab keeps the rack pose, so a dart picked up while aiming down ends up pointing up.
+            grab.useDynamicAttach = true;
             grab.matchAttachPosition = true;
             grab.matchAttachRotation = true;
             grab.snapToColliderVolume = false;

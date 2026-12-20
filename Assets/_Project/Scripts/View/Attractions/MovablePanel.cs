@@ -52,6 +52,11 @@ namespace Fairground.View.Attractions
         /// </summary>
         public static MovablePanel PlaceBeside(GameObject root, Transform rig, Camera head, float side)
         {
+            return PlaceBeside(root, rig, head, side, SideMeters);
+        }
+
+        public static MovablePanel PlaceBeside(GameObject root, Transform rig, Camera head, float side, float distance)
+        {
             MovablePanel panel = root.GetComponent<MovablePanel>();
             if (panel == null)
                 panel = root.AddComponent<MovablePanel>();
@@ -68,7 +73,7 @@ namespace Fairground.View.Attractions
 
             Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
             Vector3 sideDirection = right * Mathf.Sign(side);
-            Vector3 position = head.transform.position + sideDirection * SideMeters;
+            Vector3 position = head.transform.position + sideDirection * Mathf.Max(0.25f, distance);
             position.y = head.transform.position.y - DropBelowEyesMeters;
 
             // The sign reads from its -Z side, so +Z points away from the player.

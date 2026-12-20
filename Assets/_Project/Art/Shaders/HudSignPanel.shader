@@ -2,9 +2,9 @@ Shader "Fairground/HudSignPanel"
 {
     Properties
     {
-        _FillTop ("Fill Top", Color) = (0.04, 0.09, 0.30, 1)
-        _FillBottom ("Fill Bottom", Color) = (0.24, 0.05, 0.40, 1)
-        _FrameColor ("Frame", Color) = (0.35, 0.86, 1, 1)
+        _FillTop ("Fill Top", Color) = (0.04, 0.07, 0.11, 1)
+        _FillBottom ("Fill Bottom", Color) = (0.06, 0.08, 0.12, 1)
+        _FrameColor ("Frame", Color) = (0.20, 0.86, 0.95, 1)
         _Glow ("Glow", Range(0, 3)) = 1
         _Aspect ("Aspect", Float) = 1.85
     }

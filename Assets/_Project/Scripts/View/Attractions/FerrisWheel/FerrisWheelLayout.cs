@@ -28,6 +28,9 @@ namespace Fairground.View.Attractions.FerrisWheel
         /// <summary>Where a rider's feet are, relative to the pod's hinge: the middle of the pod floor.</summary>
         public static readonly Vector3 PodSeatLocal = new Vector3(0f, -6.5f, 0f);
 
+        /// <summary>Walk radius inside the pod, clear of the glass and the side benches.</summary>
+        public const float PodWalkRadius = 1.55f;
+
         public static Vector3 WheelCenter => Vector3.zero;
 
         /// <summary>Editor camera when Cesium is not around: on the platform in front of the wheel.</summary>

@@ -153,10 +153,15 @@ namespace Fairground.View.Attractions.FerrisWheel
 
             AttractionStickMove move = _xrOrigin.GetComponent<AttractionStickMove>();
             if (move != null)
-                move.enabled = false;
+            {
+                move.enabled = true;
+                // Floor disc is 3 m; benches sit near the rim, so the walk stays in the open middle.
+                move.ConfineTo(anchor.transform, FerrisWheelLayout.PodWalkRadius, 1.15f);
+            }
 
             _boarded = true;
             LondonLandmarkGuide.FollowCabin(anchor.transform);
+            AttractionExitButton.FollowCabin(anchor.transform);
             if (_question != null)
                 _question.text = "¡Buen viaje!";
             Hide(_yes);

@@ -69,19 +69,19 @@ namespace Fairground.View
             float width = alongX ? eastSpan : northSpan;
             float depth = alongX ? northSpan : eastSpan;
             _slab.localScale = new Vector3(width, 0.008f, depth);
-            _slab.localPosition = new Vector3(0f, -0.006f, 0f);
+            _slab.localPosition = new Vector3(0f, -0.01f, 0f);
 
             const float lip = 0.012f;
-            PlaceEdge("EdgeNorth", new Vector3(0f, 0.002f, depth * 0.5f - lip * 0.5f), new Vector3(width, 0.01f, lip));
-            PlaceEdge("EdgeSouth", new Vector3(0f, 0.002f, -depth * 0.5f + lip * 0.5f), new Vector3(width, 0.01f, lip));
-            PlaceEdge("EdgeEast", new Vector3(width * 0.5f - lip * 0.5f, 0.002f, 0f), new Vector3(lip, 0.01f, depth));
-            PlaceEdge("EdgeWest", new Vector3(-width * 0.5f + lip * 0.5f, 0.002f, 0f), new Vector3(lip, 0.01f, depth));
+            PlaceEdge("EdgeNorth", new Vector3(0f, 0.01f, depth * 0.5f - lip * 0.5f), new Vector3(width, 0.01f, lip));
+            PlaceEdge("EdgeSouth", new Vector3(0f, 0.01f, -depth * 0.5f + lip * 0.5f), new Vector3(width, 0.01f, lip));
+            PlaceEdge("EdgeEast", new Vector3(width * 0.5f - lip * 0.5f, 0.01f, 0f), new Vector3(lip, 0.01f, depth));
+            PlaceEdge("EdgeWest", new Vector3(-width * 0.5f + lip * 0.5f, 0.01f, 0f), new Vector3(lip, 0.01f, depth));
 
             for (int i = 0; i < 3; i++)
             {
                 float t = (i + 1) / 4f - 0.5f;
-                Place(_root, "GridLon" + i, new Vector3(width * t, 0.004f, 0f), new Vector3(0.003f, 0.004f, depth * 0.92f));
-                Place(_root, "GridLat" + i, new Vector3(0f, 0.004f, depth * t), new Vector3(width * 0.92f, 0.004f, 0.003f));
+                Place(_root, "GridLon" + i, new Vector3(width * t, 0.012f, 0f), new Vector3(0.003f, 0.004f, depth * 0.92f));
+                Place(_root, "GridLat" + i, new Vector3(0f, 0.012f, depth * t), new Vector3(width * 0.92f, 0.004f, 0.003f));
             }
 
             float south = -depth * 0.5f + 0.05f;
@@ -166,8 +166,8 @@ namespace Fairground.View
         void BuildReset()
         {
             var tab = Cube("Reiniciar", _root, Cyan);
-            tab.localScale = new Vector3(0.16f, 0.02f, 0.04f);
-            Text(tab, "Reiniciar progreso", new Vector3(0f, 0.03f, 0f), 0.55f);
+            tab.localScale = new Vector3(0.22f, 0.02f, 0.06f);
+            Text(tab, "Reiniciar", new Vector3(0f, 0.03f, 0f), 0.7f);
 
             var card = GameObject.CreatePrimitive(PrimitiveType.Cube);
             card.name = "ResetCard";
@@ -255,16 +255,39 @@ namespace Fairground.View
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPosition;
+            Vector3 parentScale = parent.localScale;
+            // Cube buttons are thin slabs. A label parented to them inherits that squash
+            // and disappears, so the caption keeps a world size and sits just above the face.
+            float sx = Mathf.Max(0.0001f, Mathf.Abs(parentScale.x));
+            float sy = Mathf.Max(0.0001f, Mathf.Abs(parentScale.y));
+            float sz = Mathf.Max(0.0001f, Mathf.Abs(parentScale.z));
+            bool slab = sy < 0.05f && (sx > sy * 2f || sz > sy * 2f);
+            if (slab)
+            {
+                go.transform.localPosition = new Vector3(0f, 0.55f / sy, 0f);
+                go.transform.localScale = new Vector3(0.12f / sx, 0.12f / sy, 0.12f / sz);
+            }
+            else
+            {
+                go.transform.localPosition = localPosition;
+                go.transform.localScale = Vector3.one * 0.12f;
+            }
+
             go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            go.transform.localScale = Vector3.one * 0.12f;
             var text = go.AddComponent<TextMeshPro>();
             text.font = TmpFontResolver.Font();
             text.text = name;
             text.alignment = TextAlignmentOptions.Center;
             text.color = Color.white;
             text.fontSize = font;
-            text.rectTransform.sizeDelta = new Vector2(0.34f, 0.06f);
+            text.rectTransform.sizeDelta = new Vector2(slab ? 1.6f : 0.34f, slab ? 0.4f : 0.06f);
+            text.enableAutoSizing = slab;
+            if (slab)
+            {
+                text.fontSizeMin = 0.35f;
+                text.fontSizeMax = font;
+            }
+
             _fonts.Add(text.fontMaterial);
             return text;
         }

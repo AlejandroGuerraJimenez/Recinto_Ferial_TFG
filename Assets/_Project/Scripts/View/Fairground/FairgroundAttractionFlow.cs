@@ -71,6 +71,7 @@ namespace Fairground.View
                 aim = ray;
 
             bool began = _parcels.Show(planeSelection.LockedSurface, aim, _visit != null ? _visit.Progress : null);
+            planeSelection.CoverLockedSurface();
             if (_parcels.TryBoardSize(out float width, out float depth))
                 _shelf.Attach(_parcels.Root, width, depth);
             _shelf.Present(aim);
@@ -82,6 +83,7 @@ namespace Fairground.View
         {
             _locked = plane;
             _parcels.PinTo(planeSelection.LockedSurface);
+            planeSelection.CoverLockedSurface();
             EnsureVisit().Remember(plane);
             FairgroundVisit.Deliver(_visit);
         }
