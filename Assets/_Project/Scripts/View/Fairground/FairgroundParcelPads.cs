@@ -21,7 +21,7 @@ namespace Fairground.View
     public sealed class FairgroundParcelPads
     {
         const float Lift = 0.02f;
-        const float MarkerHeight = 3f;
+        const float MarkerHeight = 0.02f;
         const float FallbackWidth = 2f;
         const float FallbackDepth = 1f;
         const string MapResource = "Maps/WorldMap";
@@ -37,6 +37,8 @@ namespace Fairground.View
         int _boundaryStamp;
         Vector3 _surfacePosition;
         Quaternion _surfaceRotation;
+        float _boardWidth;
+        float _boardDepth;
 
         const float MoveEpsilonSqr = 0.0001f;
         const float TurnEpsilon = 0.25f;
@@ -89,16 +91,29 @@ namespace Fairground.View
         {
             attractionId = AttractionId.None;
             confirmed = false;
-            if (!Physics.Raycast(ray, out var hit, 16f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            var hits = Physics.RaycastAll(ray, 16f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (hits == null || hits.Length == 0)
                 return false;
 
-            var pad = hit.collider.GetComponentInParent<ParcelPad>();
-            if (pad == null)
-                return false;
+            System.Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
+            for (var i = 0; i < hits.Length; i++)
+            {
+                var hit = hits[i];
+                var pad = hit.collider.GetComponentInParent<ParcelPad>();
+                if (pad != null)
+                {
+                    attractionId = pad.AttractionId;
+                    confirmed = hit.collider.GetComponentInParent<EntryButton>() != null;
+                    return true;
+                }
 
-            attractionId = pad.AttractionId;
-            confirmed = hit.collider.GetComponentInParent<EntryButton>() != null;
-            return true;
+                if (hit.collider.GetComponentInParent<PlaneSurfaceVisual>() != null)
+                    continue;
+
+                return false;
+            }
+
+            return false;
         }
 
         public void Hide()
@@ -120,6 +135,17 @@ namespace Fairground.View
             _planeId = null;
             _pads.Clear();
             _hasLayout = false;
+            _boardWidth = 0f;
+            _boardDepth = 0f;
+        }
+
+        public Transform Root => _root;
+
+        public bool TryBoardSize(out float width, out float depth)
+        {
+            width = _boardWidth;
+            depth = _boardDepth;
+            return _root != null && width > 0.05f && depth > 0.05f;
         }
 
         void CreatePads(PlaneSurfaceVisual surface)
@@ -135,8 +161,15 @@ namespace Fairground.View
             var attractions = AttractionCatalog.Playable;
             for (var i = 0; i < attractions.Length; i++)
             {
-                Site(attractions[i].Id, out double latitude, out double longitude);
-                _pads.Add(ParcelPad.Create(_root, attractions[i], latitude, longitude));
+                try
+                {
+                    Site(attractions[i].Id, out double latitude, out double longitude);
+                    _pads.Add(ParcelPad.Create(_root, attractions[i], latitude, longitude));
+                }
+                catch (Exception error)
+                {
+                    Debug.LogException(error);
+                }
             }
 
             Debug.Log("[Parcelas] " + attractions.Length + " sobre " + _planeId);
@@ -245,6 +278,8 @@ namespace Fairground.View
                 _map.localScale = new Vector3((float)longitudeSpan * 0.94f, (float)latitudeSpan * 0.94f, 1f);
             }
 
+            _boardWidth = alongX ? (float)longitudeSpan : (float)latitudeSpan;
+            _boardDepth = alongX ? (float)latitudeSpan : (float)longitudeSpan;
             _dressing.Layout((float)longitudeSpan, (float)latitudeSpan, alongX);
 
             var placed = new Vector2[_pads.Count];
@@ -553,8 +588,13 @@ namespace Fairground.View
 
         void FitCollider()
         {
+            var box = gameObject.AddComponent<BoxCollider>();
             if (!TryRendererBounds(out Vector3 min, out Vector3 max))
+            {
+                box.center = new Vector3(0f, 0.5f, 0f);
+                box.size = new Vector3(1.2f, 1f, 1.2f);
                 return;
+            }
 
             var size = max - min;
             var center = (min + max) * 0.5f;
@@ -565,7 +605,6 @@ namespace Fairground.View
                 center.y += extra * 0.5f;
             }
 
-            var box = gameObject.AddComponent<BoxCollider>();
             box.center = center;
             box.size = size;
         }

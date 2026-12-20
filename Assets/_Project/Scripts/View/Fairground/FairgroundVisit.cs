@@ -60,6 +60,7 @@ namespace Fairground.View
 
             var visit = _active;
             _active = null;
+            WorkshopAnchor.Release(visit.State);
             visit.State?.Clear();
             visit.State = null;
             Destroy(visit.gameObject);

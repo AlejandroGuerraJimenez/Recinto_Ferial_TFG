@@ -15,9 +15,11 @@ namespace Fairground.View.Attractions
         readonly InputAction _restart;
         readonly InputAction _play;
         readonly InputAction _look;
+        readonly bool _headsetTriggers;
 
         public AttractionInput(bool restart = true, bool play = true, bool headsetTriggers = false)
         {
+            _headsetTriggers = headsetTriggers;
             if (restart)
             {
                 _restart = Button("RestartAttraction");
@@ -30,10 +32,7 @@ namespace Fairground.View.Attractions
                 _play.AddBinding("<Keyboard>/space");
                 _play.AddBinding("<Mouse>/leftButton");
                 if (headsetTriggers)
-                {
-                    _play.AddBinding("<XRController>{RightHand}/triggerPressed");
-                    _play.AddBinding("<XRController>{LeftHand}/triggerPressed");
-                }
+                    QuestSelect.AddTriggerBindings(_play);
             }
 
             _look = new InputAction("DesktopLook", InputActionType.Value, "<Mouse>/delta");
@@ -41,9 +40,12 @@ namespace Fairground.View.Attractions
 
         public bool RestartPressed => _restart != null && !ExitPrompt.IsOpen && _restart.WasPressedThisFrame();
 
-        public bool PlayPressed => _play != null && !ExitPrompt.IsOpen && _play.WasPressedThisFrame();
+        public bool PlayPressed => _play != null && !ExitPrompt.IsOpen
+            && (_headsetTriggers ? QuestSelect.WasPressed(_play) : _play.WasPressedThisFrame());
 
-        public bool PlayHeld => _play != null && !ExitPrompt.IsOpen && _play.IsPressed();
+        public bool PlayHeld => _play != null && !ExitPrompt.IsOpen
+            && (_play.IsPressed()
+                || (_headsetTriggers && (QuestSelect.TriggerHeld(true) || QuestSelect.TriggerHeld(false))));
 
         public Vector2 LookDelta => _look.ReadValue<Vector2>();
 

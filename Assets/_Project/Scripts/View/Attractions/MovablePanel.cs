@@ -36,6 +36,8 @@ namespace Fairground.View.Attractions
         InputAction _gripLeft;
         InputAction _gripRight;
         InputAction _gripGaze;
+        bool _prevGripLeft;
+        bool _prevGripRight;
 
         Source _source = Source.None;
         float _grabDistance;
@@ -119,7 +121,7 @@ namespace Fairground.View.Attractions
                 return;
             }
 
-            if (!ActionFor(_source).IsPressed())
+            if (!Held(_source))
             {
                 _source = Source.None;
                 return;
@@ -130,9 +132,15 @@ namespace Fairground.View.Attractions
 
         void TryGrab(Camera head)
         {
-            if (_gripLeft.WasPressedThisFrame() && TryGrabWith(Source.LeftHand, head))
+            bool left = QuestSelect.GripHeld(false);
+            bool right = QuestSelect.GripHeld(true);
+            bool leftPressed = (_gripLeft != null && _gripLeft.WasPressedThisFrame()) || (left && !_prevGripLeft);
+            bool rightPressed = (_gripRight != null && _gripRight.WasPressedThisFrame()) || (right && !_prevGripRight);
+            _prevGripLeft = left;
+            _prevGripRight = right;
+            if (leftPressed && TryGrabWith(Source.LeftHand, head))
                 return;
-            if (_gripRight.WasPressedThisFrame() && TryGrabWith(Source.RightHand, head))
+            if (rightPressed && TryGrabWith(Source.RightHand, head))
                 return;
             if (_gripGaze.WasPressedThisFrame())
                 TryGrabWith(Source.Gaze, head);
@@ -201,6 +209,17 @@ namespace Fairground.View.Attractions
                 default:
                     return _gripGaze;
             }
+        }
+
+        bool Held(Source source)
+        {
+            if (source == Source.LeftHand)
+                return QuestSelect.GripHeld(false) || (_gripLeft != null && _gripLeft.IsPressed());
+            if (source == Source.RightHand)
+                return QuestSelect.GripHeld(true) || (_gripRight != null && _gripRight.IsPressed());
+
+            InputAction action = ActionFor(source);
+            return action != null && action.IsPressed();
         }
 
         Transform Hand(bool left)

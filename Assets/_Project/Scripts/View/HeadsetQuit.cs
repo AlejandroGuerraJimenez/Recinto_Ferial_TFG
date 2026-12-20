@@ -13,6 +13,7 @@ namespace Fairground.View
         static bool _installed;
 
         InputAction _quit;
+        bool _prevY;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Install()
@@ -35,7 +36,10 @@ namespace Fairground.View
 
         void Update()
         {
-            if (_quit != null && _quit.WasPressedThisFrame())
+            bool y = QuestSelect.SecondaryHeld(false);
+            bool pressed = (_quit != null && _quit.WasPressedThisFrame()) || (y && !_prevY);
+            _prevY = y;
+            if (pressed)
                 ExitPrompt.ToggleQuit();
         }
 

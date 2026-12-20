@@ -42,8 +42,7 @@ namespace Fairground.View.Attractions
         void OnEnable()
         {
             _select = new InputAction("DifficultySign", InputActionType.Button);
-            _select.AddBinding("<XRController>{RightHand}/triggerPressed");
-            _select.AddBinding("<XRController>{LeftHand}/triggerPressed");
+            QuestSelect.AddTriggerBindings(_select);
             _select.AddBinding("<Mouse>/leftButton");
             _select.AddBinding("<Keyboard>/enter");
             _select.Enable();
@@ -70,14 +69,14 @@ namespace Fairground.View.Attractions
                 return;
 
             bool dragging = _mover != null && _mover.Dragging;
-            bool aimed = dragging || LooksAt(camera, _sign);
+            bool aimed = dragging || QuestUiAim.Hits(_sign, ReachMeters);
             _sign.localScale = aimed ? _signScale * 1.08f : _signScale;
             HudSignPanel.SetAimed(_sign, aimed);
             bool roundOpen = _visit != null && _visit.RoundOpen;
             ReadMode();
             Paint();
 
-            if (dragging || !aimed || ExitPrompt.IsOpen || roundOpen || _select == null || !_select.WasPressedThisFrame())
+            if (dragging || !aimed || ExitPrompt.IsOpen || roundOpen || !QuestSelect.WasPressed(_select))
                 return;
 
             AttractionDifficulty next = _mode == AttractionDifficulty.Hard
@@ -171,15 +170,6 @@ namespace Fairground.View.Attractions
         static Camera Headset()
         {
             return Camera.main;
-        }
-
-        static bool LooksAt(Camera camera, Transform sign)
-        {
-            Ray ray = new Ray(camera.transform.position, camera.transform.forward);
-            if (!Physics.Raycast(ray, out RaycastHit hit, ReachMeters, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                return false;
-
-            return hit.transform == sign || hit.transform.IsChildOf(sign);
         }
     }
 }

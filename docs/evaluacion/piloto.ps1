@@ -38,7 +38,7 @@ foreach ($f in $capturas) {
     }
     $reales = foreach ($m in $movimientos) { "$($m.escena)/$($m.visita)/$($m.fase)/$($m.estado)" }
     if (($esperados -join "|") -ceq ($reales -join "|")) {
-        Write-Output "OK: 10 visitas y 20 transiciones completas en el orden previsto."
+        Write-Output "OK: 12 visitas y 24 transiciones completas en el orden previsto."
     } else {
         Write-Warning "Revisa las entradas, regresos y orden de las visitas de esta sesion."
     }
@@ -52,3 +52,4 @@ foreach ($f in $capturas) {
     }
 }
 Write-Output "Datos y resumenes en $destino"
+

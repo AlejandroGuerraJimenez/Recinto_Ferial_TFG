@@ -75,8 +75,7 @@ namespace Fairground.View
         {
             Build();
             _select = new InputAction("ExitPromptSelect", InputActionType.Button);
-            _select.AddBinding("<XRController>{RightHand}/triggerPressed");
-            _select.AddBinding("<XRController>{LeftHand}/triggerPressed");
+            QuestSelect.AddTriggerBindings(_select);
             _select.AddBinding("<Mouse>/leftButton");
             _select.AddBinding("<Keyboard>/enter");
             _select.Enable();
@@ -97,14 +96,14 @@ namespace Fairground.View
                 return;
 
             Place(camera);
-            bool confirmAimed = LooksAt(camera, _confirm);
-            bool cancelAimed = LooksAt(camera, _cancel);
+            bool confirmAimed = QuestUiAim.HitsAny(_confirm, Reach);
+            bool cancelAimed = QuestUiAim.HitsAny(_cancel, Reach);
             if (_confirm != null)
                 _confirm.localScale = confirmAimed ? _confirmScale * 1.08f : _confirmScale;
             if (_cancel != null)
                 _cancel.localScale = cancelAimed ? _cancelScale * 1.08f : _cancelScale;
 
-            if (_select == null || !_select.WasPressedThisFrame())
+            if (!QuestSelect.WasPressed(_select))
                 return;
 
             if (confirmAimed || KeyboardConfirmed())
@@ -161,23 +160,6 @@ namespace Fairground.View
             transform.SetPositionAndRotation(
                 eyes.position + forward * Distance,
                 Quaternion.LookRotation(-forward, eyes.up));
-        }
-
-        static bool LooksAt(Camera camera, Transform button)
-        {
-            if (button == null)
-                return false;
-
-            Ray ray = new Ray(camera.transform.position, camera.transform.forward);
-            RaycastHit[] hits = Physics.RaycastAll(ray, Reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < hits.Length; i++)
-            {
-                Transform hit = hits[i].transform;
-                if (hit == button || hit.IsChildOf(button))
-                    return true;
-            }
-
-            return false;
         }
 
         void Build()

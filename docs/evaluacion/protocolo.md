@@ -8,7 +8,7 @@ Copiar las plantillas a una carpeta privada por sesión. Usar un código sin nom
 
 ## Recorrido técnico
 
-Hacer tres recorridos como mínimo por configuración. Reiniciar la aplicación al comenzar cada recorrido. Visitar dos veces cada destino consecutivamente y volver al mapa después de cada visita. Primera significa primera visita del recorrido. Registrar caché desconocida si no se ha verificado su estado.
+Hacer tres recorridos como mínimo por configuración. Reiniciar la aplicación al comenzar cada recorrido. Visitar dos veces cada destino consecutivamente (cinco ciudades y taller) y volver al mapa después de cada visita. Primera significa primera visita del recorrido. Registrar caché desconocida si no se ha verificado su estado.
 
 | Orden | Escena | Referencia para reconocer el entorno | Acción |
 |---|---|---|---|
@@ -17,6 +17,7 @@ Hacer tres recorridos como mínimo por configuración. Reiniciar la aplicación 
 | 3 | PunchingBall | Calle junto al Madison Square Garden, Nueva York | Golpear la bola |
 | 4 | BasketballHoop | United Center, Chicago | Lanzar a canasta |
 | 5 | FerrisWheel | Vista urbana desde la noria de Londres | Iniciar el recorrido |
+| 6 | RollerCoaster | Mesa del taller visible tras pulsar X | Simular la misma vía y comprobar persistencia al regresar |
 
 1. Capturar 15 s de mapa estable. Al confirmar el destino iniciar la ventana de entrada. Medir desde esa confirmación por separado hasta la primera respuesta visible a una acción y hasta reconocer la referencia de la tabla. Intentar interactuar en cuanto aparezcan los controles. Anotar si la referencia queda fuera de campo.
 2. Cerrar entrada al poder interactuar. Capturar 30 s de juego desde el inicio de la actividad, repitiendo la acción cuando sea posible. Registrar duración real si termina antes. Identificar por separado el entorno alternativo, los errores y los tiempos sin observar.
@@ -53,7 +54,7 @@ Desde la raíz del proyecto con adb en PATH, usar un directorio privado fuera de
 
 ~~~powershell
 adb devices
-adb pull /sdcard/Android/data/com.ulpgc.feria_tfg/files/Evaluacion "$HOME/FeriaPiloto"
+adb pull /sdcard/Android/data/com.ulpgc.feria_tfg.piloto/files/Evaluacion "$HOME/FeriaPiloto"
 python docs/evaluacion/analizar.py RUTA/frames.csv RUTA/visitas.csv
 python docs/evaluacion/usabilidad.py RUTA
 ~~~
@@ -63,3 +64,4 @@ El segundo argumento de analizar.py es opcional. Aportar visitas.csv en orden cr
 Leer eventos.resumen.csv para duraciones técnicas desde la solicitud hasta completar la operación asíncrona. Descartar transiciones interrumpidas o incompletas. Contrastar con vídeo para interacción, visibilidad y partida efectiva. La fase juego automática incluye menús y espera dentro de la atracción. Para estudiar solo los 30 s de actividad, filtrar una copia por t_s antes del análisis. La fase se asigna al final del intervalo. Una carga muy breve puede carecer de muestras intermedias.
 
 En frames.resumen.csv, n/total indica cobertura. FPS deriva del intervalo entre LateUpdate. CPU y GPU proceden de FrameTimingManager y pueden llegar con retraso. Revisar los límites de fase y excluir conclusiones con datos insuficientes. Sin Hz se omite la comparación. Un p95 superior al presupuesto se marca con 1. Medir pérdidas del compositor por separado. Registrar pausas y repetir las ventanas afectadas. Contrastar el coste de escritura y asignaciones con el APK sin captura.
+

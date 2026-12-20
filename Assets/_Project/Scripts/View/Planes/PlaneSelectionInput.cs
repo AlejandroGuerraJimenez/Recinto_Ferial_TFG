@@ -10,6 +10,8 @@ namespace Fairground.View
         readonly Action _onConfirm;
         readonly Action _onRestart;
         readonly Func<EditorInputContext> _editorContext;
+        bool _prevTrigger;
+        bool _prevRestart;
 
         public PlaneSelectionInput(Action onConfirm, Action onRestart, Func<EditorInputContext> editorContext)
         {
@@ -41,9 +43,15 @@ namespace Fairground.View
         public void Read()
         {
             ReadEditor();
-            if (_confirm.WasPressedThisFrame())
+            bool trigger = QuestSelect.TriggerHeld(true);
+            bool restart = QuestSelect.SecondaryHeld(true);
+            bool triggerPressed = _confirm.WasPressedThisFrame() || (trigger && !_prevTrigger);
+            bool restartPressed = _restart.WasPressedThisFrame() || (restart && !_prevRestart);
+            _prevTrigger = trigger;
+            _prevRestart = restart;
+            if (triggerPressed)
                 _onConfirm();
-            if (_restart.WasPressedThisFrame())
+            if (restartPressed)
                 _onRestart();
         }
 
@@ -57,8 +65,7 @@ namespace Fairground.View
         static InputAction ConfirmAction()
         {
             var action = Button("ConfirmPlane");
-            action.AddBinding("<XRController>{RightHand}/triggerPressed");
-            action.AddBinding("<XRController>{RightHand}/trigger").WithInteraction("Press");
+            QuestSelect.AddTriggerBindings(action, false);
             return action;
         }
 

@@ -52,7 +52,7 @@ namespace Fairground.View
                 return PlaneVisualStyle.Hidden;
             if (_aim.Hovered == visual)
                 return PlaneVisualStyle.Highlighted;
-            return visual == Proposal ? PlaneVisualStyle.Proposed : PlaneVisualStyle.Dimmed;
+            return PlaneVisualStyle.Dimmed;
         }
 
         PlaneVisualStyle LockedStyle(PlaneSurfaceVisual visual)

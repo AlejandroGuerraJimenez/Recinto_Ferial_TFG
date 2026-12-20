@@ -71,8 +71,7 @@ namespace Fairground.View.Attractions.FerrisWheel
         void OnEnable()
         {
             _select = new InputAction("LandmarkSelect", InputActionType.Button);
-            _select.AddBinding("<XRController>{RightHand}/triggerPressed");
-            _select.AddBinding("<XRController>{LeftHand}/triggerPressed");
+            QuestSelect.AddTriggerBindings(_select);
             _select.AddBinding("<Mouse>/leftButton");
             _select.Enable();
         }
@@ -109,8 +108,8 @@ namespace Fairground.View.Attractions.FerrisWheel
                     _pins[i].Label.gameObject.SetActive(show);
             }
 
-            if (_select != null && _select.WasPressedThisFrame() && !_hidden)
-                TrySelect(camera);
+            if (QuestSelect.WasPressed(_select) && !_hidden)
+                TrySelect();
 
             if (_toggle != null)
                 _toggle.SetActive(true);
@@ -141,9 +140,9 @@ namespace Fairground.View.Attractions.FerrisWheel
             return false;
         }
 
-        void TrySelect(Camera camera)
+        void TrySelect()
         {
-            if (Aiming(_toggle != null ? _toggle.transform : null, camera))
+            if (QuestUiAim.Hits(_toggle != null ? _toggle.transform : null, 8f))
             {
                 _hidden = !_hidden;
                 if (_hidden)
@@ -151,23 +150,16 @@ namespace Fairground.View.Attractions.FerrisWheel
                 return;
             }
 
-            if (_readingOpen && Aiming(_reading, camera))
+            if (_readingOpen && QuestUiAim.Hits(_reading, 8f))
             {
                 CloseReading();
                 return;
             }
 
-            Ray ray = new Ray(camera.transform.position, camera.transform.forward);
-            if (!Physics.Raycast(ray, out RaycastHit hit, MaxDistanceMeters, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                return;
-
             for (int i = 0; i < _pins.Length; i++)
             {
-                if (hit.transform != _pins[i].Anchor && !hit.transform.IsChildOf(_pins[i].Anchor))
+                if (!_pins[i].InFront || !QuestUiAim.Hits(_pins[i].Anchor, MaxDistanceMeters))
                     continue;
-
-                if (!_pins[i].InFront)
-                    return;
 
                 OpenReading(_pins[i].Landmark);
                 return;
@@ -276,18 +268,6 @@ namespace Fairground.View.Attractions.FerrisWheel
                 return;
 
             anchor.rotation = Quaternion.LookRotation(away.normalized, Vector3.up);
-        }
-
-        static bool Aiming(Transform target, Camera camera)
-        {
-            if (target == null || !target.gameObject.activeInHierarchy)
-                return false;
-
-            Ray ray = new Ray(camera.transform.position, camera.transform.forward);
-            if (!Physics.Raycast(ray, out RaycastHit hit, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                return false;
-
-            return hit.transform == target || hit.transform.IsChildOf(target);
         }
     }
 }

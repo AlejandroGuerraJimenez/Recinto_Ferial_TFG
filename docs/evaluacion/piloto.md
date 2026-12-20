@@ -1,6 +1,6 @@
-# Piloto técnico de las cinco atracciones en Quest 3
+# Piloto técnico de las seis atracciones en Quest 3
 
-Objetivo — validar la captura y detectar problemas del recorrido antes del estudio. Una sesión, diez visitas y diez regresos. Reservar unos 20–30 minutos. No hace falta borrar datos de la feria.
+Objetivo — validar la captura y detectar problemas del recorrido antes del estudio. Una sesión, doce visitas y doce regresos. Reservar unos 25–35 minutos. No hace falta borrar datos de la feria.
 
 ## Preparación
 
@@ -31,7 +31,10 @@ Antes de empezar abrir una copia de visitas_piloto.csv en otro dispositivo o imp
 10. **Chicago 1 y 2.** Repetir el ciclo dos veces en baloncesto. Identificar el entorno del United Center, pulsar START, recoger el balón, lanzar y comprobar si registra la canasta.
 11. **Londres 1.** Apuntar a la noria. La entrada es directa. Cronometrar desde la selección. Cuando aparezca la taquilla, mirar Sí en «¿Subir a la noria?» y pulsar el gatillo derecho o A. Anotar cuándo responde y cuándo se reconoce el entorno de Londres. Observar el recorrido 30 segundos, localizar un punto de interés y volver como en el paso 7. Esperar 15 segundos.
 12. Repetir el paso 11 para **Londres 2**. Tras el último regreso esperar otros 15 segundos. Si aparece el escenario alternativo, se interrumpe la red o hay un reintento, anotarlo. No considerar ese intento una carga correcta de la ciudad. Si hay malestar, interrumpir la sesión.
-13. Abrir el menú del sistema y dejar la aplicación en segundo plano para que guarde los búferes. Reconectar por USB, aceptar la depuración si se solicita y ejecutar desde el mismo PowerShell:
+13. **Montaña rusa 1.** Con el mapa fijado, pulsa una vez X en el mando izquierdo. Suelta el botón, porque dentro del taller X deshace cambios. Si pide una superficie, elige una plana con el gatillo. Cronometra desde X hasta que se vea la mesa y, por separado, hasta que responda un control. En esta escena entorno_s significa mesa visible. No hay ciudad que descargar.
+14. Apunta con el mando derecho y pulsa el gatillo sobre **Demo** solo si el taller está vacío y no hay un trazado que quieras conservar. Los cambios se guardan automáticamente. Si tienes un trazado válido, usa ese mismo en ambas visitas. Anota longitud y número de puntos. Pulsa **Simular / pausa**, observa el carro hasta Fin o 30 segundos, pausa y reanuda si sigue en marcha. Pulsa **Detener** y **Salir**. Comprueba la posición del mapa, anota si pide recolocarlo y espera 15 segundos desde que responda.
+15. **Montaña rusa 2.** Vuelve con X. Antes de tocar nada, comprueba si se mantienen trazado, longitud y puntos. Repite la simulación con la misma velocidad. Si no reaparece la vía, anota la incidencia antes de recuperarla. Sal al mapa y espera 15 segundos. Si una vía previa impide simular, registra el aviso en vez de borrarla.
+16. Abrir el menú del sistema y dejar la aplicación en segundo plano para que guarde los búferes. Reconectar por USB, aceptar la depuración si se solicita y ejecutar desde el mismo PowerShell:
 
 ~~~powershell
 .\docs\evaluacion\piloto.ps1 extraer
@@ -41,7 +44,7 @@ El script copia todas las sesiones a una carpeta nueva dentro de FeriaPiloto en 
 
 ## Comprobar resultados
 
-- eventos.resumen.csv debe contener 20 transiciones completas. Por orden, BalloonThrow, DuckFishing, PunchingBall, BasketballHoop y FerrisWheel, cada una con visitas 1 y 2, cada visita con entrada y regreso. Si hubo una pausa en la transición, repetir el piloto.
+- eventos.resumen.csv debe contener 24 transiciones completas. Por orden, BalloonThrow, DuckFishing, PunchingBall, BasketballHoop, FerrisWheel y RollerCoaster, cada una con visitas 1 y 2, cada visita con entrada y regreso. Si hubo una pausa en la transición, repetir el piloto.
 - frames.csv debe incluir intervalos positivos y frecuencias detectadas. En frames.resumen.csv comprobar n y total para CPU y GPU. Si n es cero, falta la medición. Revisar p95_excede por fase y registrar qué fase supera el presupuesto.
 - La carga técnica acaba al cargar la escena. Los tiempos de interacción y de entorno se anotan aparte en visitas.csv. Si no se distingue un hito, dejarlo vacío y explicar el motivo. La memoria reservada por Unity y la memoria total de la aplicación son medidas diferentes. No deducir fotogramas perdidos del compositor a partir de los FPS.
 - Conservar cada sesión por separado. Identificar versión con Get-FileHash .\build\Feria_TFG_Piloto.apk. No usar estos datos como evaluación final.
@@ -58,4 +61,5 @@ New-Item -ItemType Directory -Path $destino
 & $adb pull /sdcard/Android/data/com.ulpgc.feria_tfg.piloto/files/Evaluacion $destino
 Get-ChildItem $destino -Recurse -Filter frames.csv | ForEach-Object { python -B .\docs\evaluacion\analizar.py $_.FullName }
 ~~~
+
 

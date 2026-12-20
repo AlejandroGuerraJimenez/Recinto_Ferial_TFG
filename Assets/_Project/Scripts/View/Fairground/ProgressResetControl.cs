@@ -40,8 +40,7 @@ namespace Fairground.View
         void OnEnable()
         {
             _select = new InputAction("ResetProgress", InputActionType.Button);
-            _select.AddBinding("<XRController>{RightHand}/triggerPressed");
-            _select.AddBinding("<XRController>{LeftHand}/triggerPressed");
+            QuestSelect.AddTriggerBindings(_select);
             _select.AddBinding("<Mouse>/leftButton");
             _select.Enable();
         }
@@ -59,28 +58,20 @@ namespace Fairground.View
 
         void Update()
         {
-            if (_select == null || !_select.WasPressedThisFrame())
-                return;
-
-            Camera camera = Camera.main;
-            if (camera == null)
-                return;
-
-            Ray ray = new Ray(camera.transform.position, camera.transform.forward);
-            if (!Physics.Raycast(ray, out RaycastHit hit, Reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            if (!QuestSelect.WasPressed(_select))
                 return;
 
             if (!_asking)
             {
-                if (Hits(hit, _tab))
+                if (QuestUiAim.Hits(_tab, Reach))
                     Ask();
 
                 return;
             }
 
-            if (Hits(hit, _cancel))
+            if (QuestUiAim.Hits(_cancel, Reach))
                 Close();
-            else if (Hits(hit, _confirm))
+            else if (QuestUiAim.Hits(_confirm, Reach))
                 Confirm();
         }
 
@@ -102,11 +93,6 @@ namespace Fairground.View
         {
             FairgroundProgressStore.Erase(_progress);
             Close();
-        }
-
-        static bool Hits(RaycastHit hit, Transform plate)
-        {
-            return plate != null && (hit.transform == plate || hit.transform.IsChildOf(plate));
         }
     }
 }

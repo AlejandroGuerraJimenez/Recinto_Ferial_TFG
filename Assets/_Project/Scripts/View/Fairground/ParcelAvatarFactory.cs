@@ -210,8 +210,30 @@ namespace Fairground.View
             visual.transform.localScale = scale;
             visual.transform.localPosition = Vector3.zero;
             StripPhysics(visual);
+            PaintImported(visual);
             Quiet(visual);
             return true;
+        }
+
+        static void PaintImported(GameObject visual)
+        {
+            var leather = new Color(0.72f, 0.08f, 0.06f, 1f);
+            var hardware = new Color(0.10f, 0.10f, 0.12f, 1f);
+            Renderer[] renderers = visual.GetComponentsInChildren<Renderer>();
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Material[] slots = renderers[i].sharedMaterials;
+                var painted = new Material[slots.Length];
+                for (int slot = 0; slot < slots.Length; slot++)
+                {
+                    string materialName = slots[slot] != null ? slots[slot].name : string.Empty;
+                    string name = (materialName + " " + renderers[i].gameObject.name).ToLowerInvariant();
+                    bool metal = name.Contains("cap") || name.Contains("swivel");
+                    painted[slot] = PrimitiveMaterialApplier.Shared(metal ? hardware : leather);
+                }
+
+                renderers[i].sharedMaterials = painted;
+            }
         }
 
         static void Part(

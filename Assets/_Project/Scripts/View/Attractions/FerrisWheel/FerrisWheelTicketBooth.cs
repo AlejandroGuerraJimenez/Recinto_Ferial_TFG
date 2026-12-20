@@ -24,6 +24,7 @@ namespace Fairground.View.Attractions.FerrisWheel
         Transform _no;
         TextMeshPro _question;
         bool _boarded;
+        bool _prevA;
         InputAction _select;
 
         public static void Place(Transform axis, FerrisWheelRigView rig, GameObject xrOrigin)
@@ -71,7 +72,7 @@ namespace Fairground.View.Attractions.FerrisWheel
         void OnEnable()
         {
             _select = Button("TicketSelect");
-            _select.AddBinding("<XRController>{RightHand}/triggerPressed");
+            QuestSelect.AddTriggerBindings(_select, false);
             _select.AddBinding("<XRController>{RightHand}/primaryButton");
             _select.Enable();
         }
@@ -112,25 +113,16 @@ namespace Fairground.View.Attractions.FerrisWheel
                 return;
             }
 
-            if (_select == null || !_select.WasPressedThisFrame())
+            bool a = QuestSelect.PrimaryHeld(true);
+            bool pressed = QuestSelect.WasPressed(_select) || (a && !_prevA);
+            _prevA = a;
+            if (!pressed)
                 return;
 
-            if (LooksAt(camera, _yes))
+            if (QuestUiAim.Hits(_yes, ReachMeters))
                 Board();
-            else if (LooksAt(camera, _no))
+            else if (QuestUiAim.Hits(_no, ReachMeters))
                 Decline();
-        }
-
-        static bool LooksAt(Camera camera, Transform button)
-        {
-            if (button == null)
-                return false;
-
-            Ray ray = new Ray(camera.transform.position, camera.transform.forward);
-            if (!Physics.Raycast(ray, out RaycastHit hit, ReachMeters))
-                return false;
-
-            return hit.transform == button || hit.transform.IsChildOf(button);
         }
 
         void Board()

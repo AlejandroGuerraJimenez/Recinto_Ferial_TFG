@@ -14,6 +14,9 @@ namespace Fairground.ViewModel
         public FairgroundProgress Progress { get; } = new FairgroundProgress();
 
         public DetectedPlane? SelectedPlane { get; private set; }
+        public System.Guid AnchorId { get; set; }
+        public PlanePose AnchorOffset { get; set; }
+        public bool ReturningFromWorkshop { get; set; }
 
         public AttractionId PendingAttraction { get; private set; } = AttractionId.None;
 
@@ -90,6 +93,8 @@ namespace Fairground.ViewModel
         public void Clear()
         {
             SelectedPlane = null;
+            AnchorId = System.Guid.Empty;
+            ReturningFromWorkshop = false;
             PendingAttraction = AttractionId.None;
             PendingDifficulty = AttractionDifficulty.None;
             RoundOpen = false;

@@ -112,8 +112,7 @@ namespace Fairground.View.Attractions
         void OnEnable()
         {
             _select = new InputAction("MatchResult", InputActionType.Button);
-            _select.AddBinding("<XRController>{RightHand}/triggerPressed");
-            _select.AddBinding("<XRController>{LeftHand}/triggerPressed");
+            QuestSelect.AddTriggerBindings(_select);
             _select.AddBinding("<Mouse>/leftButton");
             _select.AddBinding("<Keyboard>/enter");
             _select.Enable();
@@ -134,28 +133,16 @@ namespace Fairground.View.Attractions
 
         void Update()
         {
-            if (_select == null || !_select.WasPressedThisFrame())
+            if (!QuestSelect.WasPressed(_select))
                 return;
 
-            Camera camera = Camera.main;
-            if (camera == null)
-                return;
-
-            Ray ray = new Ray(camera.transform.position, camera.transform.forward);
-            if (!Physics.Raycast(ray, out RaycastHit hit, ReachMeters, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
-                return;
-
-            if (Hits(hit, _retry))
+            if (QuestUiAim.Hits(_retry, ReachMeters, QueryTriggerInteraction.Collide))
                 MatchEndChoices.Retry?.Invoke();
-            else if (Hits(hit, _leave))
+            else if (QuestUiAim.Hits(_leave, ReachMeters, QueryTriggerInteraction.Collide))
                 MatchEndChoices.Leave?.Invoke();
-            else if (_playHard != null && _playHard.gameObject.activeSelf && Hits(hit, _playHard))
+            else if (_playHard != null && _playHard.gameObject.activeSelf
+                && QuestUiAim.Hits(_playHard, ReachMeters, QueryTriggerInteraction.Collide))
                 MatchEndChoices.PlayHard?.Invoke();
-        }
-
-        static bool Hits(RaycastHit hit, Transform plate)
-        {
-            return plate != null && (hit.transform == plate || hit.transform.IsChildOf(plate));
         }
     }
 }

@@ -7,8 +7,9 @@ using UnityEngine;
 namespace Fairground.View
 {
     /// <summary>
-    /// Keeps parcels on the confirmed flat surface. The wheel loads when aimed.
+    /// Keeps parcels on the surface the user confirmed. The wheel loads when aimed.
     /// The other attractions load once the user confirms Entrar. They start on easy.
+    /// The roller-coaster workshop opens from the upright shelf beside the map.
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(50)]
@@ -18,8 +19,10 @@ namespace Fairground.View
         [SerializeField] PlaneSelectionView planeSelection;
 
         readonly FairgroundParcelPads _parcels = new FairgroundParcelPads();
+        readonly CoasterShelfEntrance _shelf = new CoasterShelfEntrance();
         DetectedPlane? _locked;
         FairgroundVisitState _visit;
+        bool _transition;
 
         void OnEnable()
         {
@@ -48,18 +51,29 @@ namespace Fairground.View
             }
 
             _parcels.Hide();
+            _shelf.Hide();
         }
 
         void LateUpdate()
         {
-            if (planeSelection == null)
+            if (planeSelection == null || _transition)
                 return;
+
+            if (!_locked.HasValue)
+            {
+                _parcels.Hide();
+                _shelf.Hide();
+                return;
+            }
 
             Ray? aim = null;
             if (planeSelection.TryGetAim(out var ray))
                 aim = ray;
 
-            bool began = _parcels.Show(planeSelection.Proposal, aim, _visit != null ? _visit.Progress : null);
+            bool began = _parcels.Show(planeSelection.LockedSurface, aim, _visit != null ? _visit.Progress : null);
+            if (_parcels.TryBoardSize(out float width, out float depth))
+                _shelf.Attach(_parcels.Root, width, depth);
+            _shelf.Present(aim);
             if (began && _visit != null)
                 FairgroundProgressStore.Save(_visit.Progress);
         }
@@ -67,18 +81,14 @@ namespace Fairground.View
         void HandlePlaneSelected(DetectedPlane plane)
         {
             _locked = plane;
-            _parcels.PinTo(planeSelection.LockedSurface != null ? planeSelection.LockedSurface : planeSelection.Proposal);
+            _parcels.PinTo(planeSelection.LockedSurface);
             EnsureVisit().Remember(plane);
             FairgroundVisit.Deliver(_visit);
         }
 
         void HandleEnter()
         {
-            AttractionId aimed = AttractionId.None;
-            bool confirmed = false;
-            bool hit = TryAimedParcel(out aimed, out confirmed);
-            if (!ParcelEntry.TryChoose(_locked.HasValue && hit, aimed, confirmed, out AttractionId chosen))
-                return;
+            if (_transition) return;
 
             if (AttractionExit.IsBusy)
                 return;
@@ -88,6 +98,18 @@ namespace Fairground.View
                 ActivePhotorealisticCity.ReleaseCurrent();
                 return;
             }
+
+            if (TryAimedShelf(out bool shelfConfirmed) && shelfConfirmed && _locked.HasValue)
+            {
+                EnterWorkshop();
+                return;
+            }
+
+            AttractionId aimed = AttractionId.None;
+            bool confirmed = false;
+            bool hit = TryAimedParcel(out aimed, out confirmed);
+            if (!ParcelEntry.TryChoose(_locked.HasValue && hit, aimed, confirmed, out AttractionId chosen))
+                return;
 
             var visit = EnsureVisit();
             AttractionDifficulty mode = chosen == AttractionId.FerrisWheel
@@ -99,19 +121,47 @@ namespace Fairground.View
                 return;
         }
 
-        void RestoreParcelMenu()
+        async void EnterWorkshop()
+        {
+            _transition = true;
+            var visit = EnsureVisit();
+            visit.Remember(_locked.Value);
+            FairgroundVisit.Deliver(visit);
+            using var timeout = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
+            timeout.CancelAfter(5000);
+            await WorkshopAnchor.Save(visit, timeout.Token);
+            if (!this) return;
+            if (!_locked.HasValue || !AttractionExit.TryEnter("RollerCoaster")) _transition = false;
+        }
+
+        async void RestoreParcelMenu()
         {
             if (!FairgroundVisit.TryReceive(out var visit) || !visit.SelectedPlane.HasValue)
                 return;
 
             _visit = visit;
+            if (visit.ReturningFromWorkshop && !WorkshopAnchor.Desktop)
+            {
+                visit.ReturningFromWorkshop = false;
+                using var timeout = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
+                timeout.CancelAfter(5000);
+                var anchor = await WorkshopAnchor.Load(visit, timeout.Token);
+                if (!this || _locked.HasValue) return;
+                if (anchor && planeSelection.TryRestore(WorkshopAnchor.At(visit.SelectedPlane.Value,
+                        WorkshopAnchor.Resolve(anchor, visit)))) return;
+                WorkshopAnchor.Release(visit);
+                return;
+            }
+            visit.ReturningFromWorkshop = false;
             planeSelection.TryRestore(visit.SelectedPlane.Value);
         }
 
         void HandleRestarted()
         {
+            WorkshopAnchor.Release(_visit);
             _locked = null;
             _parcels.Release();
+            _shelf.Hide();
         }
 
         bool TryAimedParcel(out AttractionId attractionId, out bool confirmed)
@@ -121,6 +171,14 @@ namespace Fairground.View
             return planeSelection != null
                 && planeSelection.TryGetAim(out var ray)
                 && _parcels.TryPick(ray, out attractionId, out confirmed);
+        }
+
+        bool TryAimedShelf(out bool confirmed)
+        {
+            confirmed = false;
+            return planeSelection != null
+                && planeSelection.TryGetAim(out var ray)
+                && _shelf.TryPick(ray, out _, out confirmed);
         }
 
         FairgroundVisitState EnsureVisit()

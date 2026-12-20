@@ -1,0 +1,115 @@
+{
+  "rail_spacing": 1.2,
+  "rail_diameter": 0.15,
+  "rail_radius": 0.075,
+  "rail_axis_y": -0.075,
+  "rolling_surface_y": 0.0,
+  "tie_pitch": 1.0,
+  "spine_drop": 0.55,
+  "station_length": 12.0,
+  "station_entry": {
+    "position": [
+      0.0,
+      0.0,
+      -6.0
+    ],
+    "direction": [
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  "station_exit": {
+    "position": [
+      0.0,
+      0.0,
+      6.0
+    ],
+    "direction": [
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  "vehicle_length": 3.0,
+  "vehicle_pivot": "centre between wheels at rolling height, +Z forward",
+  "crosstie_pivot": "midpoint between rail axes",
+  "support_head_pivot": "connection with the track spine",
+  "mockup_scale": 0.01,
+  "table_surface_y": 0.06,
+  "station_board": [
+    -30.0,
+    3.0,
+    0.0
+  ],
+  "demo_length_m": 180.969,
+  "demo_knots": [
+    [
+      -30.0,
+      3.0,
+      6.0
+    ],
+    [
+      -25.0,
+      4.0,
+      18.0
+    ],
+    [
+      -13.0,
+      6.0,
+      23.0
+    ],
+    [
+      12.0,
+      9.0,
+      23.0
+    ],
+    [
+      25.0,
+      8.0,
+      17.0
+    ],
+    [
+      30.0,
+      6.0,
+      0.0
+    ],
+    [
+      25.0,
+      4.0,
+      -17.0
+    ],
+    [
+      12.0,
+      3.0,
+      -23.0
+    ],
+    [
+      -13.0,
+      3.0,
+      -23.0
+    ],
+    [
+      -25.0,
+      3.0,
+      -18.0
+    ],
+    [
+      -30.0,
+      3.0,
+      -6.0
+    ]
+  ],
+  "exports": [
+    "Table",
+    "Pedestal",
+    "Button",
+    "Dial",
+    "Station",
+    "Vehicle",
+    "CrossTie",
+    "SupportBase",
+    "SupportColumn",
+    "SupportHead"
+  ]
+}

@@ -73,8 +73,16 @@ namespace Fairground.View
         /// </summary>
         public ARPlane SelectedTrackable => _trackable != null ? _trackable.Plane : null;
 
+        internal void ShowWorkshop(bool active)
+        {
+            _aimView.Draw(false, default, default, false);
+            if (_status) _status.gameObject.SetActive(!active);
+            if (LockedSurface) LockedSurface.ApplyStyle(active ? PlaneVisualStyle.Hidden : PlaneVisualStyle.Selected);
+            enabled = !active;
+        }
+
         /// <summary>
-        /// Highest-ranked surface while the user is still choosing. Parcels are drawn on this one.
+        /// Highest-ranked surface while the user is still choosing. The map waits until the user confirms one.
         /// </summary>
         public PlaneSurfaceVisual Proposal => _appearance != null ? _appearance.Proposal : null;
 
@@ -339,7 +347,7 @@ namespace Fairground.View
             if (hovered != null && hovered.IsCandidate)
                 return hovered;
 
-            return _appearance.Proposal;
+            return null;
         }
 
         void ReleaseHold()

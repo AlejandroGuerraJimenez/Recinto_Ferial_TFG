@@ -273,8 +273,7 @@ namespace Fairground.View.Attractions
         void OnEnable()
         {
             _select = new InputAction("CityRecovery", InputActionType.Button);
-            _select.AddBinding("<XRController>{RightHand}/triggerPressed");
-            _select.AddBinding("<XRController>{LeftHand}/triggerPressed");
+            QuestSelect.AddTriggerBindings(_select);
             _select.AddBinding("<Mouse>/leftButton");
             _select.Enable();
         }
@@ -327,25 +326,18 @@ namespace Fairground.View.Attractions
                 _cardPlaced = true;
             }
 
-            if (_select != null && _select.WasPressedThisFrame())
+            if (QuestSelect.WasPressed(_select))
                 Pick();
         }
 
         void Pick()
         {
-            Camera camera = _headset != null ? _headset : Camera.main;
-            if (camera == null)
-                return;
-
-            Ray ray = new Ray(camera.transform.position, camera.transform.forward);
-            if (!Physics.Raycast(ray, out RaycastHit hit, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
-                return;
-
-            if (Hits(hit, _retry))
+            if (QuestUiAim.Hits(_retry, 3f, QueryTriggerInteraction.Collide))
                 Retry();
-            else if (Hits(hit, _map))
+            else if (QuestUiAim.Hits(_map, 3f, QueryTriggerInteraction.Collide))
                 BackToMap();
-            else if (_plain != null && _plain.gameObject.activeSelf && Hits(hit, _plain))
+            else if (_plain != null && _plain.gameObject.activeSelf
+                && QuestUiAim.Hits(_plain, 3f, QueryTriggerInteraction.Collide))
                 PlayWithoutCity();
         }
 
@@ -423,11 +415,6 @@ namespace Fairground.View.Attractions
             text.text = caption;
             text.rectTransform.sizeDelta = new Vector2(1f, 1f);
             return plate.transform;
-        }
-
-        static bool Hits(RaycastHit hit, Transform plate)
-        {
-            return plate != null && (hit.transform == plate || hit.transform.IsChildOf(plate));
         }
     }
 }
