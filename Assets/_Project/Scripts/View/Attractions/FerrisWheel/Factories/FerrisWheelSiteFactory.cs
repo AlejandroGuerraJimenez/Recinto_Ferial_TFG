@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CesiumForUnity;
+using Fairground.Core.Attractions;
 using Fairground.View.Attractions.Rendering;
 using Unity.Mathematics;
 using UnityEngine;
@@ -74,6 +75,8 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
             tileset.maximumCachedBytes = quest
                 ? FerrisWheelSiteLayout.QuestMaximumCachedBytes
                 : FerrisWheelSiteLayout.EditorMaximumCachedBytes;
+            tileset.maximumSimultaneousTileLoads = FerrisWheelSiteLayout.MaximumSimultaneousTileLoads;
+            tileset.preloadSiblings = false;
 
             CutOutLondonEye(tilesetObject);
             return tileset;
@@ -194,13 +197,17 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
         }
 
         /// <summary>
-        /// The wheel keeps its own camera registration. The booth far-clip rule is not applied here.
+        /// Registers the headset camera and writes the explicit London far clip (1000 m).
         /// </summary>
         static void RegisterHeadsetCamera(CesiumGeoreference georeference, GameObject xrOrigin)
         {
             Camera camera = xrOrigin != null ? xrOrigin.GetComponentInChildren<Camera>(true) : null;
             if (camera == null || georeference == null)
                 return;
+
+            camera.farClipPlane = HeadsetClip.Resolve(
+                camera.farClipPlane,
+                FerrisWheelSiteLayout.HeadsetFarClipMeters);
 
             CesiumCameraManager manager = CesiumCameraManager.GetOrCreate(georeference.gameObject);
             if (!manager.additionalCameras.Contains(camera))

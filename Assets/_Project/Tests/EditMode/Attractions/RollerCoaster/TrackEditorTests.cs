@@ -1,7 +1,9 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using Fairground.Model.Attractions.RollerCoaster;
+using Fairground.ViewModel.Attractions.RollerCoaster;
 using NUnit.Framework;
 
 namespace Fairground.Tests.EditMode.Attractions.RollerCoaster
@@ -350,6 +352,42 @@ namespace Fairground.Tests.EditMode.Attractions.RollerCoaster
             ride.Reset();
             Assert.AreEqual(0, ride.Distance);
             Assert.IsFalse(ride.Finished);
+        }
+
+        [Test]
+        public void WorkshopViewModelKeepsEditorRulesAndSimulationGate()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "coaster-vm-" + Guid.NewGuid().ToString("N") + ".json");
+            try
+            {
+                var store = new TrackStore(path, data => UnityEngine.JsonUtility.ToJson(data), text => UnityEngine.JsonUtility.FromJson<TrackData>(text));
+                var workshop = new CoasterWorkshopViewModel(store);
+                Assert.IsFalse(workshop.TryToggleSimulation());
+                Assert.AreEqual("Corrige el recorrido antes de simular", workshop.Notice);
+                Assert.IsTrue(workshop.Demo());
+                Assert.IsTrue(workshop.Editor.Build().Valid);
+                Assert.IsTrue(workshop.TryToggleSimulation());
+                Assert.IsNotNull(workshop.Ride);
+                Assert.IsFalse(workshop.Paused);
+                Assert.IsTrue(workshop.TryToggleSimulation());
+                Assert.IsTrue(workshop.Paused);
+                workshop.CycleRate();
+                Assert.AreEqual(2f, workshop.Rate);
+                workshop.StopSimulation();
+                Assert.IsNull(workshop.Ride);
+                Assert.IsTrue(workshop.Undo());
+                Assert.IsFalse(workshop.Editor.Closed);
+                workshop.Commit(true);
+                Assert.IsTrue(File.Exists(path));
+                var reloaded = new CoasterWorkshopViewModel(
+                    new TrackStore(path, data => UnityEngine.JsonUtility.ToJson(data), text => UnityEngine.JsonUtility.FromJson<TrackData>(text)));
+                CollectionAssert.AreEqual(workshop.Editor.Export().coordinates, reloaded.Editor.Export().coordinates);
+            }
+            finally
+            {
+                foreach (var suffix in new[] { "", ".bak", ".tmp", ".recovered", ".recovered.bak", ".recovered.tmp" })
+                    File.Delete(path + suffix);
+            }
         }
     }
 }

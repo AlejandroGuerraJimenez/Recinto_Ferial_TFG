@@ -6,6 +6,7 @@ using Fairground.Model.Attractions.RollerCoaster;
 using Fairground.View.Attractions;
 using Fairground.View.Attractions.Rendering;
 using Fairground.ViewModel;
+using Fairground.ViewModel.Attractions.RollerCoaster;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -19,28 +20,36 @@ namespace Fairground.View
     public sealed partial class CoasterWorkshop : MonoBehaviour
     {
         [SerializeField] PlaneSelectionView planeSelection;
-        readonly TrackEditor editor = new();
+        CoasterWorkshopViewModel session;
         readonly List<Transform> handles = new();
         FairgroundVisitState visit;
-        TrackStore store;
         ARAnchor anchor;
         Transform table, workspace, car, pointer, issueMarker;
         TrackMeshView track;
         TextMeshPro status;
-        CoasterRide ride;
-        bool paused, ready;
-        int issue;
-        float rate = 1, startTime, lostSince;
-        string notice;
+        bool ready;
+        float startTime, lostSince;
         static readonly Color Ink = new(.04f,.09f,.16f), Cyan = new(.04f,.85f,.95f), Gold = new(1,.67f,.06f);
 
-        async void Start()
+        TrackEditor editor => session.Editor;
+        TrackStore store => session.Store;
+        CoasterRide ride { get => session.Ride; set => session.Ride = value; }
+        bool paused { get => session.Paused; set => session.Paused = value; }
+        int issue { get => session.Issue; set => session.Issue = value; }
+        float rate { get => session.Rate; set => session.Rate = value; }
+        string notice { get => session.Notice; set => session.Notice = value; }
+
+        async Awaitable Start()
         {
             desktop = WorkshopAnchor.Desktop;
-            store = new TrackStore(Path.Combine(Application.persistentDataPath,"coaster.json"),
-                d => JsonUtility.ToJson(d), s => JsonUtility.FromJson<TrackData>(s));
-            store.Load(editor);
+            session = new CoasterWorkshopViewModel(new TrackStore(Path.Combine(Application.persistentDataPath,"coaster.json"),
+                d => JsonUtility.ToJson(d), s => JsonUtility.FromJson<TrackData>(s)));
             if (!FairgroundVisit.TryReceive(out visit)) visit = new FairgroundVisitState();
+            if (!planeSelection)
+            {
+                Debug.LogWarning("[Workshop] CoasterWorkshop is missing the serialized PlaneSelectionView.");
+                return;
+            }
             planeSelection.PlaneSelected += Manual;
             if (!visit.SelectedPlane.HasValue) return;
             var plane = visit.SelectedPlane.Value;
@@ -245,11 +254,8 @@ namespace Fairground.View
 
         void UpdateDesign(bool save=true)
         {
-            ride = null; paused = false; issue = 0; car.gameObject.SetActive(false);
-            notice = "";
-            if (save) store.Save(editor);
-            if (store.Error != "No hay un diseño guardado.") notice = store.Error;
-            var geometry = editor.Build();
+            var geometry = session.Commit(save);
+            car.gameObject.SetActive(false);
             track.Rebuild(geometry,false);
             for (int i=0;i<editor.Points.Count+2;i++)
             {

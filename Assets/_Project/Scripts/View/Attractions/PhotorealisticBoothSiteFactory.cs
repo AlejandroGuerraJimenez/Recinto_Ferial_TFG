@@ -90,6 +90,9 @@ namespace Fairground.View.Attractions
         public const long EditorMaximumCachedBytes = 512L * 1024L * 1024L;
         public const long QuestMaximumCachedBytes = 128L * 1024L * 1024L;
 
+        /// <summary>Conservative simultaneous tile loads. Cesium's default is 20.</summary>
+        public const uint MaximumSimultaneousTileLoads = 10;
+
         /// <summary>
         /// How far the headset camera renders the map around a booth. The landmarks sit within about 130 m,
         /// so the city beyond this is not drawn and not streamed. A site can override it with
@@ -177,6 +180,8 @@ namespace Fairground.View.Attractions
             tileset.maximumCachedBytes = quest
                 ? QuestMaximumCachedBytes
                 : EditorMaximumCachedBytes;
+            tileset.maximumSimultaneousTileLoads = MaximumSimultaneousTileLoads;
+            tileset.preloadSiblings = false;
             var align = tilesetObject.AddComponent<BoothPlaneAlign>();
             align.Begin(parent.GetComponent<CesiumGeoreference>(), tileset, site);
             return tileset;

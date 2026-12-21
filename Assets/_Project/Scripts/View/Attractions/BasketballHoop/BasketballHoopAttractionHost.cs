@@ -20,9 +20,8 @@ namespace Fairground.View.Attractions.BasketballHoop
 
         BasketballHoopViewModel _viewModel;
         ThrownMatchSession _match;
+        readonly BoothMatchSession _session = new BoothMatchSession();
         StartButtonView _startButton;
-        AttractionDifficulty _shown = AttractionDifficulty.Easy;
-        bool _primed;
 
         public AttractionId AttractionId => AttractionId.BasketballHoop;
         public BasketballHoopViewModel ViewModel => _viewModel;
@@ -48,10 +47,7 @@ namespace Fairground.View.Attractions.BasketballHoop
                 _startButton.Pressed += OnStartPressed;
 
             OpenMatch();
-            MatchEndChoices.Retry = PressStart;
-            MatchEndChoices.Leave = Leave;
-            MatchEndChoices.PlayHard = PlayHard;
-            MatchProgressWatch.Attach(this, AttractionId.BasketballHoop, () => _viewModel.Phase, () => _viewModel.Score);
+            _session.Bind(this, AttractionId.BasketballHoop, () => _viewModel.Phase, () => _viewModel.Score, PressStart, Leave, PlayHard);
         }
 
         void Awake()
@@ -137,42 +133,20 @@ namespace Fairground.View.Attractions.BasketballHoop
 
         void PrepareRound()
         {
-            AttractionDifficulty mode = RoundStart.Lock();
-            _viewModel.LoadProfile(mode);
-            _shown = mode;
-            _primed = true;
+            _session.PrepareRound(_viewModel.LoadProfile);
         }
 
         void Preview()
         {
-            if (_viewModel == null || _viewModel.Phase != MatchPhase.NotStarted)
+            if (_viewModel == null)
                 return;
 
-            AttractionDifficulty mode = _shown;
-            if (RoundStart.TryPreview(out AttractionDifficulty selected))
-                mode = selected;
-
-            if (_primed && mode == _shown)
-                return;
-
-            _viewModel.LoadProfile(mode);
-            _shown = mode;
-            _primed = true;
+            _session.TryPreview(_viewModel.Phase, _viewModel.LoadProfile);
         }
 
-        void PlayHard()
-        {
-            if (FairgroundVisit.TryReceive(out FairgroundVisitState visit) && visit != null)
-                visit.SetDifficulty(AttractionDifficulty.Hard);
+        void PlayHard() => BoothMatchSession.PlayHard(PressStart);
 
-            PressStart();
-        }
-
-        void Leave()
-        {
-            FairgroundVisit.TryReceive(out FairgroundVisitState visit);
-            AttractionExit.ReturnToFairground(visit);
-        }
+        void Leave() => BoothMatchSession.Leave();
 
         void EndRound()
         {

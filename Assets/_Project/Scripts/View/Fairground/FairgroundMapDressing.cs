@@ -32,6 +32,17 @@ namespace Fairground.View
         bool _celebrationLatched;
         bool _celebrationArmed;
         readonly List<Material> _fonts = new List<Material>();
+        int _shownExplored = int.MinValue;
+        int _shownDestinations = int.MinValue;
+        int _shownPoints = int.MinValue;
+        int _shownPointsMax = int.MinValue;
+        bool _shownSummary;
+        bool _shownCelebration;
+        bool _hasSummaryText;
+        int _summaryExplored = int.MinValue;
+        int _summaryDestinations = int.MinValue;
+        int _summaryPoints = int.MinValue;
+        int _summaryPointsMax = int.MinValue;
 
         public void Build(Transform parent)
         {
@@ -108,8 +119,20 @@ namespace Fairground.View
             }
 
             FairgroundMeters meters = FairgroundMeters.From(progress);
-            _exploration.text = "Exploración  " + meters.Explored + "/" + meters.Destinations;
-            _competition.text = "Competición  " + meters.Points + "/" + meters.PointsMax;
+            if (_shownExplored != meters.Explored || _shownDestinations != meters.Destinations)
+            {
+                _exploration.text = "Exploración  " + meters.Explored + "/" + meters.Destinations;
+                _shownExplored = meters.Explored;
+                _shownDestinations = meters.Destinations;
+            }
+
+            if (_shownPoints != meters.Points || _shownPointsMax != meters.PointsMax)
+            {
+                _competition.text = "Competición  " + meters.Points + "/" + meters.PointsMax;
+                _shownPoints = meters.Points;
+                _shownPointsMax = meters.PointsMax;
+            }
+
             Fill(_explorationFill, meters.ExplorationFill);
             Fill(_competitionFill, meters.CompetitionFill);
 
@@ -123,10 +146,30 @@ namespace Fairground.View
                 _summaryCard.SetActive(show);
             if (show && _summary != null)
             {
-                string heading = _celebrationLatched ? "Mapa completo" : "Resumen";
-                _summary.text = heading + "\nExploración " + meters.Explored + "/" + meters.Destinations
-                    + "\nCompetición " + meters.Points + "/" + meters.PointsMax
-                    + "\nPuedes seguir jugando.";
+                if (!_hasSummaryText
+                    || _shownSummary != summaryAimed
+                    || _shownCelebration != _celebrationLatched
+                    || _summaryExplored != meters.Explored
+                    || _summaryDestinations != meters.Destinations
+                    || _summaryPoints != meters.Points
+                    || _summaryPointsMax != meters.PointsMax)
+                {
+                    string heading = _celebrationLatched ? "Mapa completo" : "Resumen";
+                    _summary.text = heading + "\nExploración " + meters.Explored + "/" + meters.Destinations
+                        + "\nCompetición " + meters.Points + "/" + meters.PointsMax
+                        + "\nPuedes seguir jugando.";
+                    _shownSummary = summaryAimed;
+                    _shownCelebration = _celebrationLatched;
+                    _summaryExplored = meters.Explored;
+                    _summaryDestinations = meters.Destinations;
+                    _summaryPoints = meters.Points;
+                    _summaryPointsMax = meters.PointsMax;
+                    _hasSummaryText = true;
+                }
+            }
+            else
+            {
+                _hasSummaryText = false;
             }
 
             return began;

@@ -51,5 +51,14 @@ namespace Fairground.View.Attractions.FerrisWheel
         public const float QuestMaximumScreenSpaceError = 32f;
         public const long EditorMaximumCachedBytes = 512L * 1024L * 1024L;
         public const long QuestMaximumCachedBytes = 128L * 1024L * 1024L;
+
+        /// <summary>
+        /// Headset far clip for London. Kept at the XR Origin inherited 1000 m until a
+        /// Quest capture measures the T5 landmark and the cabin margin.
+        /// </summary>
+        public const float HeadsetFarClipMeters = 1000f;
+
+        /// <summary>Conservative simultaneous tile loads. Cesium's default is 20.</summary>
+        public const uint MaximumSimultaneousTileLoads = 10;
     }
 }

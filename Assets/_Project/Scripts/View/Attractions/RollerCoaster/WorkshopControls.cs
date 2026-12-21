@@ -54,22 +54,20 @@ namespace Fairground.View
             switch (i)
             {
                 case 0:
-                    if (!editor.Build().Valid) { notice = "Corrige el recorrido antes de simular"; break; }
-                    if (ride==null || ride.Finished) { ride = new CoasterRide(editor.Build()); paused = false; }
-                    else paused = !paused;
+                    if (!session.TryToggleSimulation()) break;
                     car.gameObject.SetActive(true);
                     break;
-                case 1: ride = null; car.gameObject.SetActive(false); break;
-                case 2: rate = rate>=2 ? .5f : rate*2; break;
-                case 3: Commit(editor.Closed ? editor.Reopen() : editor.Close()); return;
-                case 4: issue = (issue+1)%Mathf.Max(1,editor.Build().Issues.Count); break;
+                case 1: session.StopSimulation(); car.gameObject.SetActive(false); break;
+                case 2: session.CycleRate(); break;
+                case 3: Commit(session.ToggleClosed()); return;
+                case 4: session.NextIssue(); break;
                 case 5: Exit(); return;
-                case 6: Commit(editor.Undo()); return;
-                case 7: Commit(editor.Redo()); return;
+                case 6: Commit(session.Undo()); return;
+                case 7: Commit(session.Redo()); return;
                 case 8: Center(); break;
                 case 9: Relocate(); return;
-                case 10: Commit(editor.Demo()); return;
-                case 11: Commit(editor.Clear()); return;
+                case 10: Commit(session.Demo()); return;
+                case 11: Commit(session.Clear()); return;
             }
             RefreshStatus();
         }

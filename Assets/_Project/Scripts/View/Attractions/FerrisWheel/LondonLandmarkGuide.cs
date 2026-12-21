@@ -62,10 +62,6 @@ namespace Fairground.View.Attractions.FerrisWheel
                 guide._reading.SetParent(cabin, true);
             if (guide._toggle != null)
                 guide._toggle.transform.SetParent(cabin, true);
-
-            GameObject exit = GameObject.Find("ExitButton");
-            if (exit != null)
-                exit.transform.SetParent(cabin, true);
         }
 
         void OnEnable()

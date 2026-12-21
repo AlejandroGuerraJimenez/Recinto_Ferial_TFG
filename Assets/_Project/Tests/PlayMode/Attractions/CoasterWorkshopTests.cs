@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using Fairground.Core.Attractions;
 using Fairground.Core.Planes;
 using Fairground.Model.Attractions.RollerCoaster;
 using Fairground.View;
@@ -56,7 +57,7 @@ namespace Fairground.Tests.PlayMode.Attractions
             visit.Remember(new DetectedPlane("workshop-test",new PlanePose(2,.8f,1,0,0,0,1),
                 outline,PlaneSemanticClassification.Table,PlaneAlignmentKind.HorizontalUp));
             FairgroundVisit.Deliver(visit);
-            yield return SceneManager.LoadSceneAsync("RollerCoaster");
+            yield return SceneManager.LoadSceneAsync(AttractionScenes.RollerCoaster);
             yield return null;
             var workshop = Object.FindAnyObjectByType<CoasterWorkshop>();
             Assert.IsNotNull(workshop);

@@ -148,12 +148,27 @@ namespace Fairground.View.Attractions.Rendering
 
             key.color = Color.white;
             key.intensity = KeyIntensity;
-            key.shadows = shadows ? LightShadows.Soft : LightShadows.None;
+            key.shadows = KeyShadows(shadows);
             key.shadowStrength = 0.75f;
             key.shadowBias = 0.05f;
             key.shadowNormalBias = 0.4f;
             key.transform.rotation = Quaternion.LookRotation(BlenderDirection(KeyPitchDegrees, KeyYawDegrees));
             RenderSettings.sun = key;
+        }
+
+        /// <summary>
+        /// Quest uses hard shadows so booths stay playable without the soft-shadow cost.
+        /// The hub still passes <c>shadows: false</c> and keeps the key unshadowed.
+        /// </summary>
+        static LightShadows KeyShadows(bool shadows)
+        {
+            if (!shadows)
+                return LightShadows.None;
+
+            if (Application.platform == RuntimePlatform.Android)
+                return LightShadows.Hard;
+
+            return LightShadows.Soft;
         }
 
         static void ConfigureFill()

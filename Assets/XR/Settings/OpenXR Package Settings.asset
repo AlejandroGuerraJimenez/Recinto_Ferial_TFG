@@ -1201,7 +1201,7 @@ MonoBehaviour:
   required: 0
   customRuntimeLoaderName: 
   enableSubsampledLayout: 0
-  useEyeTracking: 1
+  useEyeTracking: 0
 --- !u!114 &-489606580201482355
 MonoBehaviour:
   m_ObjectHideFlags: 0

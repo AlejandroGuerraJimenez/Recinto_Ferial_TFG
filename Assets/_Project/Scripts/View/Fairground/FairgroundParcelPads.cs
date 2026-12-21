@@ -42,6 +42,10 @@ namespace Fairground.View
 
         const float MoveEpsilonSqr = 0.0001f;
         const float TurnEpsilon = 0.25f;
+        const int PickHitBufferSize = 32;
+
+        static readonly RaycastHit[] PickHits = new RaycastHit[PickHitBufferSize];
+        static readonly HitDistanceComparer PickHitOrder = new HitDistanceComparer();
 
         public bool Show(PlaneSurfaceVisual surface, Ray? aim, FairgroundProgress progress)
         {
@@ -91,14 +95,19 @@ namespace Fairground.View
         {
             attractionId = AttractionId.None;
             confirmed = false;
-            var hits = Physics.RaycastAll(ray, 16f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-            if (hits == null || hits.Length == 0)
+            int count = Physics.RaycastNonAlloc(
+                ray,
+                PickHits,
+                16f,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+            if (count <= 0)
                 return false;
 
-            System.Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
-            for (var i = 0; i < hits.Length; i++)
+            System.Array.Sort(PickHits, 0, count, PickHitOrder);
+            for (var i = 0; i < count; i++)
             {
-                var hit = hits[i];
+                var hit = PickHits[i];
                 var pad = hit.collider.GetComponentInParent<ParcelPad>();
                 if (pad != null)
                 {
@@ -446,6 +455,14 @@ namespace Fairground.View
                 UnityEngine.Object.Destroy(asset);
             else
                 UnityEngine.Object.DestroyImmediate(asset);
+        }
+
+        sealed class HitDistanceComparer : System.Collections.Generic.IComparer<RaycastHit>
+        {
+            public int Compare(RaycastHit left, RaycastHit right)
+            {
+                return left.distance.CompareTo(right.distance);
+            }
         }
     }
 

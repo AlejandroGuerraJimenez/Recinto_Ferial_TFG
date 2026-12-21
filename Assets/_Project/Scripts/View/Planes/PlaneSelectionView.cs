@@ -120,6 +120,13 @@ namespace Fairground.View
 
         void Awake()
         {
+            if (planeManager == null)
+                Debug.LogWarning("[Planos] PlaneSelectionView is missing the serialized ARPlaneManager.");
+            if (planePrefab == null)
+                Debug.LogWarning("[Planos] PlaneSelectionView is missing the serialized plane prefab.");
+            if (rightController == null)
+                Debug.LogWarning("[Planos] PlaneSelectionView is missing the serialized right controller.");
+
             _catalog = new PlaneVisualCatalog();
             _pointer = new PlanePointer();
             _trackable = new SelectedTrackableGuard();

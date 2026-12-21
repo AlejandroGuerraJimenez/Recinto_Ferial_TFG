@@ -21,9 +21,8 @@ namespace Fairground.View.Attractions.DuckFishing
 
         DuckFishingViewModel _viewModel;
         AttractionMatchControls _controls;
+        readonly BoothMatchSession _session = new BoothMatchSession();
         StartButtonView _startButton;
-        AttractionDifficulty _shown = AttractionDifficulty.Easy;
-        bool _primed;
         readonly DuckTargetFactory _duckFactory = new DuckTargetFactory();
         Transform _duckRoot;
 
@@ -51,10 +50,7 @@ namespace Fairground.View.Attractions.DuckFishing
                 _startButton.Pressed += OnStartPressed;
 
             OpenMatch();
-            MatchEndChoices.Retry = PressStart;
-            MatchEndChoices.Leave = Leave;
-            MatchEndChoices.PlayHard = PlayHard;
-            MatchProgressWatch.Attach(this, AttractionId.DuckFishing, () => _viewModel.Phase, () => _viewModel.Score);
+            _session.Bind(this, AttractionId.DuckFishing, () => _viewModel.Phase, () => _viewModel.Score, PressStart, Leave, PlayHard);
         }
 
         void Awake() => _controls = new AttractionMatchControls(RestartMatch, headsetTriggers: true);
@@ -206,27 +202,15 @@ namespace Fairground.View.Attractions.DuckFishing
 
         void PrepareRound()
         {
-            AttractionDifficulty mode = RoundStart.Lock();
-            _viewModel.LoadProfile(mode);
-            _shown = mode;
-            _primed = true;
+            _session.PrepareRound(_viewModel.LoadProfile);
         }
 
         void Preview()
         {
-            if (_viewModel == null || _viewModel.Phase != MatchPhase.NotStarted)
+            if (_viewModel == null)
                 return;
 
-            AttractionDifficulty mode = _shown;
-            if (RoundStart.TryPreview(out AttractionDifficulty selected))
-                mode = selected;
-
-            if (_primed && mode == _shown)
-                return;
-
-            _viewModel.LoadProfile(mode);
-            _shown = mode;
-            _primed = true;
+            _session.TryPreview(_viewModel.Phase, _viewModel.LoadProfile);
         }
 
         void Cruise()
@@ -243,19 +227,9 @@ namespace Fairground.View.Attractions.DuckFishing
             }
         }
 
-        void PlayHard()
-        {
-            if (FairgroundVisit.TryReceive(out FairgroundVisitState visit) && visit != null)
-                visit.SetDifficulty(AttractionDifficulty.Hard);
+        void PlayHard() => BoothMatchSession.PlayHard(PressStart);
 
-            PressStart();
-        }
-
-        void Leave()
-        {
-            FairgroundVisit.TryReceive(out FairgroundVisitState visit);
-            AttractionExit.ReturnToFairground(visit);
-        }
+        void Leave() => BoothMatchSession.Leave();
 
         void CaptureTargetRoot()
         {

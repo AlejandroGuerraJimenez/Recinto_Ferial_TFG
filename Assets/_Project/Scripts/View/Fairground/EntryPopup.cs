@@ -31,6 +31,8 @@ namespace Fairground.View
         TextMeshPro _body;
         AttractionId _attraction;
         float _modelTop;
+        string _shownTitle;
+        string _shownBody;
 
         public static EntryPopup Create(Transform pad, float modelTop, AttractionId attractionId)
         {
@@ -111,7 +113,7 @@ namespace Fairground.View
             _card.localPosition = new Vector3(0f, _modelTop + CardLift / padScale, 0f);
             FitBridge(padScale);
 
-            Camera camera = Camera.main;
+            Camera camera = QuestUiAim.MainCamera;
             if (camera == null)
             {
                 _card.localRotation = Quaternion.identity;
@@ -128,13 +130,25 @@ namespace Fairground.View
         void Refresh()
         {
             if (_title != null)
-                _title.text = EntryCardText.Title(_attraction);
+            {
+                string title = EntryCardText.Title(_attraction);
+                if (_shownTitle != title)
+                {
+                    _title.text = title;
+                    _shownTitle = title;
+                }
+            }
 
             if (_body == null)
                 return;
 
             FairgroundVisit.TryReceive(out var visit);
-            _body.text = EntryCardText.Body(_attraction, visit != null ? visit.Progress : null);
+            string body = EntryCardText.Body(_attraction, visit != null ? visit.Progress : null);
+            if (_shownBody == body)
+                return;
+
+            _body.text = body;
+            _shownBody = body;
         }
 
         static void Board(Transform card)

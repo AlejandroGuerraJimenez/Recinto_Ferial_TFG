@@ -27,7 +27,10 @@ namespace Fairground.View
         void OnEnable()
         {
             if (planeSelection == null)
+            {
+                Debug.LogWarning("[Fairground] FairgroundAttractionFlow is missing the serialized PlaneSelectionView.");
                 return;
+            }
 
             planeSelection.PlaneSelected += HandlePlaneSelected;
             planeSelection.LockedConfirm += HandleEnter;
@@ -38,7 +41,7 @@ namespace Fairground.View
                 Debug.LogWarning("[Fairground] A city is still loaded on the map.");
             else
                 Debug.Log("[Fairground] Map clear");
-            RestoreParcelMenu();
+            _ = RestoreParcelMenu();
         }
 
         void OnDisable()
@@ -103,7 +106,7 @@ namespace Fairground.View
 
             if (TryAimedShelf(out bool shelfConfirmed) && shelfConfirmed && _locked.HasValue)
             {
-                EnterWorkshop();
+                _ = EnterWorkshop();
                 return;
             }
 
@@ -123,7 +126,7 @@ namespace Fairground.View
                 return;
         }
 
-        async void EnterWorkshop()
+        async Awaitable EnterWorkshop()
         {
             _transition = true;
             var visit = EnsureVisit();
@@ -133,10 +136,10 @@ namespace Fairground.View
             timeout.CancelAfter(5000);
             await WorkshopAnchor.Save(visit, timeout.Token);
             if (!this) return;
-            if (!_locked.HasValue || !AttractionExit.TryEnter("RollerCoaster")) _transition = false;
+            if (!_locked.HasValue || !AttractionExit.TryEnter(AttractionScenes.RollerCoaster)) _transition = false;
         }
 
-        async void RestoreParcelMenu()
+        async Awaitable RestoreParcelMenu()
         {
             if (!FairgroundVisit.TryReceive(out var visit) || !visit.SelectedPlane.HasValue)
                 return;
@@ -152,6 +155,7 @@ namespace Fairground.View
                 if (anchor && planeSelection.TryRestore(WorkshopAnchor.At(visit.SelectedPlane.Value,
                         WorkshopAnchor.Resolve(anchor, visit)))) return;
                 WorkshopAnchor.Release(visit);
+                planeSelection.TryRestore(visit.SelectedPlane.Value);
                 return;
             }
             visit.ReturningFromWorkshop = false;

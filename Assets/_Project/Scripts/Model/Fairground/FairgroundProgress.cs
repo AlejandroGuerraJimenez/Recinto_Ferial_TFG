@@ -286,6 +286,8 @@ namespace Fairground.Model
                         continue;
                     if (mark.Difficulty != AttractionDifficulty.Easy && mark.Difficulty != AttractionDifficulty.Hard)
                         continue;
+                    if (mark.Score < 0)
+                        continue;
 
                     _marks[new ModeKey(mark.Attraction, mark.Difficulty)] = new Mark
                     {
@@ -299,7 +301,7 @@ namespace Fairground.Model
             {
                 for (int i = 0; i < explored.Count; i++)
                 {
-                    if (explored[i] != AttractionId.None)
+                    if (AttractionCatalog.TryGet(explored[i], out _))
                         _explored.Add(explored[i]);
                 }
             }

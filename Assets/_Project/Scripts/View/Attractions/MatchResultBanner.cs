@@ -1,3 +1,4 @@
+using System;
 using Fairground.Core.Attractions;
 using Fairground.Model;
 using TMPro;
@@ -21,6 +22,23 @@ namespace Fairground.View.Attractions
         Transform _leave;
         Transform _playHard;
         InputAction _select;
+        Action _onRetry;
+        Action _onLeave;
+        Action _onPlayHard;
+
+        /// <summary>
+        /// The booth on screen fills these in. Only one booth is loaded.
+        /// </summary>
+        public static void BindChoices(Action retry, Action leave, Action playHard)
+        {
+            if (_active == null)
+                _active = Create();
+
+            _active._onRetry = retry;
+            _active._onLeave = leave;
+            _active._onPlayHard = playHard;
+            _active.gameObject.SetActive(false);
+        }
 
         public static void Show(AttractionId attraction, ProgressNotice notice, bool won)
         {
@@ -137,12 +155,12 @@ namespace Fairground.View.Attractions
                 return;
 
             if (QuestUiAim.Hits(_retry, ReachMeters, QueryTriggerInteraction.Collide))
-                MatchEndChoices.Retry?.Invoke();
+                _onRetry?.Invoke();
             else if (QuestUiAim.Hits(_leave, ReachMeters, QueryTriggerInteraction.Collide))
-                MatchEndChoices.Leave?.Invoke();
+                _onLeave?.Invoke();
             else if (_playHard != null && _playHard.gameObject.activeSelf
                 && QuestUiAim.Hits(_playHard, ReachMeters, QueryTriggerInteraction.Collide))
-                MatchEndChoices.PlayHard?.Invoke();
+                _onPlayHard?.Invoke();
         }
     }
 }

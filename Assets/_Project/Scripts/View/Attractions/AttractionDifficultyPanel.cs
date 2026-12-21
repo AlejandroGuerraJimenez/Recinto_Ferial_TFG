@@ -27,6 +27,7 @@ namespace Fairground.View.Attractions
         MovablePanel _mover;
         bool _placed;
         InputAction _select;
+        string _paintedText;
 
         public static void Attach(GameObject xrOrigin)
         {
@@ -164,12 +165,16 @@ namespace Fairground.View.Attractions
             if (_visit != null && _visit.RoundOpen)
                 text += "\nEn juego";
 
+            if (_paintedText == text)
+                return;
+
             _label.text = text;
+            _paintedText = text;
         }
 
         static Camera Headset()
         {
-            return Camera.main;
+            return QuestUiAim.MainCamera;
         }
     }
 }

@@ -26,9 +26,8 @@ namespace Fairground.View.Attractions.BalloonThrow
         readonly BalloonTargetFactory _balloonFactory = new BalloonTargetFactory();
         Transform _balloonRoot;
         FairgroundVisitState _visit;
+        readonly BoothMatchSession _session = new BoothMatchSession();
         StartButtonView _startButton;
-        AttractionDifficulty _shown = AttractionDifficulty.Easy;
-        bool _primed;
 
         public AttractionId AttractionId => AttractionId.BalloonThrow;
         public BalloonThrowViewModel ViewModel => _viewModel;
@@ -56,10 +55,7 @@ namespace Fairground.View.Attractions.BalloonThrow
                 _startButton.Pressed += OnStartPressed;
 
             OpenMatch();
-            MatchEndChoices.Retry = PressStart;
-            MatchEndChoices.Leave = Leave;
-            MatchEndChoices.PlayHard = PlayHard;
-            MatchProgressWatch.Attach(this, AttractionId.BalloonThrow, () => _viewModel.Phase, () => _viewModel.Score);
+            _session.Bind(this, AttractionId.BalloonThrow, () => _viewModel.Phase, () => _viewModel.Score, PressStart, Leave, PlayHard);
         }
 
         public void Receive(FairgroundVisitState visit) => _visit = visit;
@@ -176,29 +172,19 @@ namespace Fairground.View.Attractions.BalloonThrow
 
         void PrepareRound()
         {
-            AttractionDifficulty mode = RoundStart.Lock();
-            _viewModel.LoadProfile(mode);
-            _shown = mode;
-            _primed = true;
+            _session.PrepareRound(_viewModel.LoadProfile);
             if (ballSpawner is DartRackView rack)
                 rack.Offer(_viewModel.ConfiguredThrows);
         }
 
         void Preview()
         {
-            if (_viewModel == null || _viewModel.Phase != MatchPhase.NotStarted)
+            if (_viewModel == null)
                 return;
 
-            AttractionDifficulty mode = _shown;
-            if (RoundStart.TryPreview(out AttractionDifficulty selected))
-                mode = selected;
-
-            if (_primed && mode == _shown)
+            if (!_session.TryPreview(_viewModel.Phase, _viewModel.LoadProfile))
                 return;
 
-            _viewModel.LoadProfile(mode);
-            _shown = mode;
-            _primed = true;
             if (ballSpawner is DartRackView rack)
                 rack.Offer(_viewModel.ConfiguredThrows);
         }
@@ -208,34 +194,72 @@ namespace Fairground.View.Attractions.BalloonThrow
             if (balloons == null || _viewModel == null)
                 return;
 
+            BalloonDrift[] drifts = BalloonMotionDrifts.For(balloons);
             bool move = _viewModel.IsPlaying && _viewModel.TargetsMove;
-            for (int i = 0; i < balloons.Length; i++)
+            for (int i = 0; i < drifts.Length; i++)
             {
-                BalloonTargetView balloon = balloons[i];
-                if (balloon == null)
-                    continue;
-
-                BalloonDrift drift = balloon.GetComponent<BalloonDrift>();
+                BalloonDrift drift = drifts[i];
                 if (drift == null)
-                    drift = balloon.gameObject.AddComponent<BalloonDrift>();
+                    continue;
 
                 drift.Configure(move, BalloonThrowBalance.HardDriftMeters, i);
             }
         }
 
-        void PlayHard()
+        /// <summary>
+        /// Caches the BalloonDrift row created with the current balloon array.
+        /// Lives next to ApplyMotion so the host structure stays with architecture.
+        /// </summary>
+        static class BalloonMotionDrifts
         {
-            if (FairgroundVisit.TryReceive(out FairgroundVisitState visit) && visit != null)
-                visit.SetDifficulty(AttractionDifficulty.Hard);
+            static BalloonTargetView[] _balloons;
+            static BalloonDrift[] _drifts;
 
-            PressStart();
+            public static BalloonDrift[] For(BalloonTargetView[] balloons)
+            {
+                if (_drifts != null && _balloons == balloons && _drifts.Length == balloons.Length && StillAlive())
+                    return _drifts;
+
+                _balloons = balloons;
+                _drifts = new BalloonDrift[balloons.Length];
+                for (int i = 0; i < balloons.Length; i++)
+                {
+                    BalloonTargetView balloon = balloons[i];
+                    if (balloon == null)
+                        continue;
+
+                    BalloonDrift drift = balloon.GetComponent<BalloonDrift>();
+                    if (drift == null)
+                        drift = balloon.gameObject.AddComponent<BalloonDrift>();
+                    _drifts[i] = drift;
+                }
+
+                return _drifts;
+            }
+
+            static bool StillAlive()
+            {
+                for (int i = 0; i < _drifts.Length; i++)
+                {
+                    BalloonTargetView balloon = _balloons[i];
+                    if (balloon == null)
+                    {
+                        if (_drifts[i] != null)
+                            return false;
+                        continue;
+                    }
+
+                    if (_drifts[i] == null)
+                        return false;
+                }
+
+                return true;
+            }
         }
 
-        void Leave()
-        {
-            FairgroundVisit.TryReceive(out FairgroundVisitState visit);
-            AttractionExit.ReturnToFairground(visit);
-        }
+        void PlayHard() => BoothMatchSession.PlayHard(PressStart);
+
+        void Leave() => BoothMatchSession.Leave();
 
         public void RestartMatch()
         {

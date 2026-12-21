@@ -15,11 +15,18 @@ namespace Fairground.Tests.EditMode.Attractions
 
             for (var i = 0; i < playable.Length; i++)
                 AssertSceneEnabled(playable[i].Id);
+
+            AssertPathEnabled(AttractionScenes.GetWorkshopScenePath());
+            AssertPathEnabled(AttractionScenes.FairgroundSceneFolder + "/" + AttractionScenes.Fairground + ".unity");
         }
 
         static void AssertSceneEnabled(AttractionId attractionId)
         {
-            string path = AttractionScenes.GetScenePath(attractionId);
+            AssertPathEnabled(AttractionScenes.GetScenePath(attractionId));
+        }
+
+        static void AssertPathEnabled(string path)
+        {
             var scene = EditorBuildSettings.scenes.FirstOrDefault(s => s.path == path);
 
             Assert.IsNotNull(scene, $"Scene missing from Build Settings: {path}");

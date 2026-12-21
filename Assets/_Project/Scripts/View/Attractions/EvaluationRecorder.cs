@@ -48,7 +48,7 @@ namespace Fairground.View.Attractions
                 scene = SceneManager.GetActiveScene().name;
                 phase = scene == "Fairground" ? "mapa" : "juego";
                 Mark("inicio");
-                Debug.Log("[Evaluacion] " + path);
+                Debug.Log("[Evaluacion] captura lista");
             }
             catch (Exception e) { Fail(e); }
         }

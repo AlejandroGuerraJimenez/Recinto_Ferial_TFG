@@ -22,10 +22,9 @@ namespace Fairground.View.Attractions.PunchingBall
 
         PunchingBallViewModel _viewModel;
         AttractionMatchControls _controls;
+        readonly BoothMatchSession _session = new BoothMatchSession();
         PunchArmView _arm;
         bool _armed;
-        AttractionDifficulty _shown = AttractionDifficulty.Easy;
-        bool _primed;
 
         public AttractionId AttractionId => AttractionId.PunchingBall;
         public PunchingBallViewModel ViewModel => _viewModel;
@@ -50,10 +49,7 @@ namespace Fairground.View.Attractions.PunchingBall
             if (_arm != null)
                 _arm.Extended += OnArmExtended;
             OpenMatch();
-            MatchEndChoices.Retry = PressStart;
-            MatchEndChoices.Leave = Leave;
-            MatchEndChoices.PlayHard = PlayHard;
-            MatchProgressWatch.Attach(this, AttractionId.PunchingBall, () => _viewModel.Phase, () => _viewModel.BestScore);
+            _session.Bind(this, AttractionId.PunchingBall, () => _viewModel.Phase, () => _viewModel.BestScore, PressStart, Leave, PlayHard);
         }
 
         void Awake() => _controls = new AttractionMatchControls(RestartMatch);
@@ -182,29 +178,17 @@ namespace Fairground.View.Attractions.PunchingBall
 
         void PrepareRound()
         {
-            AttractionDifficulty mode = RoundStart.Lock();
-            _viewModel.LoadProfile(mode);
-            _shown = mode;
-            _primed = true;
+            _session.PrepareRound(_viewModel.LoadProfile);
             RefreshReadout();
         }
 
         void Preview()
         {
-            if (_viewModel == null || _viewModel.Phase != MatchPhase.NotStarted || _viewModel.WaitingForArm)
+            if (_viewModel == null || _viewModel.WaitingForArm)
                 return;
 
-            AttractionDifficulty mode = _shown;
-            if (RoundStart.TryPreview(out AttractionDifficulty selected))
-                mode = selected;
-
-            if (_primed && mode == _shown)
-                return;
-
-            _viewModel.LoadProfile(mode);
-            _shown = mode;
-            _primed = true;
-            RefreshReadout();
+            if (_session.TryPreview(_viewModel.Phase, _viewModel.LoadProfile))
+                RefreshReadout();
         }
 
         void RefreshReadout()
@@ -215,18 +199,8 @@ namespace Fairground.View.Attractions.PunchingBall
             scoreScreen?.ShowTarget(_viewModel.WinScoreThreshold);
         }
 
-        void PlayHard()
-        {
-            if (FairgroundVisit.TryReceive(out FairgroundVisitState visit) && visit != null)
-                visit.SetDifficulty(AttractionDifficulty.Hard);
+        void PlayHard() => BoothMatchSession.PlayHard(PressStart);
 
-            PressStart();
-        }
-
-        void Leave()
-        {
-            FairgroundVisit.TryReceive(out FairgroundVisitState visit);
-            AttractionExit.ReturnToFairground(visit);
-        }
+        void Leave() => BoothMatchSession.Leave();
     }
 }

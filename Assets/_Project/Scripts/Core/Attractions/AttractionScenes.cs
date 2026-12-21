@@ -8,6 +8,7 @@ namespace Fairground.Core.Attractions
         public const string FairgroundSceneFolder = "Assets/_Project/Scenes";
         public const string Fairground = "Fairground";
         public const string AttractionsFolder = "Assets/_Project/Scenes/Attractions";
+        public const string RollerCoaster = "RollerCoaster";
 
         public static string GetSceneName(AttractionId attractionId)
         {
@@ -17,6 +18,11 @@ namespace Fairground.Core.Attractions
         public static string GetScenePath(AttractionId attractionId)
         {
             return AttractionsFolder + "/" + GetSceneName(attractionId) + ".unity";
+        }
+
+        public static string GetWorkshopScenePath()
+        {
+            return AttractionsFolder + "/" + RollerCoaster + ".unity";
         }
 
         public static bool TryGetAttractionId(string sceneName, out AttractionId attractionId)
