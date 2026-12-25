@@ -42,7 +42,7 @@ namespace Fairground.ViewModel.Attractions.DuckFishing
         static string Status(MatchPhase phase)
         {
             if (phase == MatchPhase.NotStarted)
-                return "Pulsa START";
+                return "Pulsa INICIO";
 
             return MatchHud.Phase(phase, "¡Engancha el aro!", "¡Ganaste!", "¡Tiempo!");
         }

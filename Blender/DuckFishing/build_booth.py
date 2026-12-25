@@ -66,6 +66,7 @@ DECK_Y = 0.73                          # floor of the interior
 COUNTER_TOP = 0.98
 COUNTER_X = 1.80
 COUNTER_FRONT = -1.30
+START_SEAT = (-0.20, COUNTER_TOP, -1.15)
 HEADER_TOP = 2.55
 ROOF_Y0, ROOF_Y1 = 2.55, 2.66
 TANK = (0.0, 0.50)                     # centre (x, z)
@@ -559,6 +560,19 @@ PREVIEW_VIEWS = (
 )
 
 
+def build_start_parts(mats):
+    """Fixed bezel and travelling cap, both relative to the seat on the counter."""
+    bezel = Group("StartBezel", mats)
+    bezel.tube("gunmetal", (0, 0, 0), (0, 0.016, 0), 0.112, 48, radius_end=0.105)
+    bezel.torus("steel", (0, 0.016, 0), (0, 1, 0), 0.098, 0.007, 0.008, 48)
+    bezel.torus("yellow", (0, 0.022, 0), (0, 1, 0), 0.098, 0.002, 0.003, 48)
+    cap = Group("StartButton", mats)
+    cap.tube("cyan", (0, 0.008, 0), (0, 0.045, 0), 0.087, 48, radius_end=0.083)
+    cap.tube("cyan", (0, 0.045, 0), (0, 0.05, 0), 0.083, 48, radius_end=0.077)
+    cap.text("display", "INICIO", (0, 0.0505, 0), 0.042, extrude=0.001, flat=True)
+    return {"StartBezel": bezel, "StartButton": cap}
+
+
 def main():
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
@@ -589,6 +603,7 @@ def main():
     }
     groups = {
         "Booth": build_booth(mats),
+        **build_start_parts(mats),
         "Water": build_water(mats),
         "Swirl": build_swirl(mats),
         "Duck": build_duck(mats),
@@ -604,6 +619,8 @@ def main():
         built[name] = obj
 
     # previews: water in the tank, a swirl on it, ducks on the water and two parked in the tray
+    for part in ("StartBezel", "StartButton"):
+        built[part].location = kit.U(*START_SEAT)
     cx, cz = TANK
     built["Water"].location = kit.U(cx, WATER_Y, cz)
     built["Swirl"].location = kit.U(cx, WATER_Y + 0.006, cz)

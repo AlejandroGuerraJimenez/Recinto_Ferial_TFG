@@ -31,9 +31,69 @@ namespace Fairground.Tests.PlayMode.Fairground
             _save.Restore();
             FairgroundVisit.Close();
             if (_floor != null)
+            {
+                _floor.SetActive(false);
                 Object.Destroy(_floor);
+            }
             if (_camera != null)
+            {
+                _camera.SetActive(false);
                 Object.Destroy(_camera);
+            }
+        }
+
+        [TestCase(AttractionId.DuckFishing)]
+        [TestCase(AttractionId.BasketballHoop)]
+        [TestCase(AttractionId.BalloonThrow)]
+        [TestCase(AttractionId.PunchingBall)]
+        public void EnterButtonReceivesRayThroughHoverBridge(AttractionId id)
+        {
+            PlaceMap(won: false);
+            var pad = System.Array.Find(_floor.GetComponentsInChildren<ParcelPad>(), p => p.AttractionId == id);
+            Assert.IsNotNull(pad);
+            _camera.transform.position = pad.transform.position + new Vector3(0f, 1.4f, -1f);
+            pad.SetHovered(true, false);
+            var button = pad.GetComponentInChildren<EntryButton>();
+            var bridge = pad.GetComponentInChildren<HoverBridge>();
+            Assert.IsNotNull(button);
+            Assert.IsNotNull(bridge);
+            Physics.SyncTransforms();
+            var origin = button.transform.position - button.transform.forward;
+            var ray = new Ray(origin, button.transform.forward);
+            Assert.IsTrue(bridge.GetComponent<BoxCollider>().Raycast(ray, out _, 1f));
+            Assert.IsTrue(_pads.TryPick(ray, out var picked, out bool confirmed));
+            Assert.AreEqual(id, picked);
+            Assert.IsTrue(confirmed, "The hover volume intercepted the button.");
+        }
+
+        [UnityTest]
+        public IEnumerator ExitDialog_GazeCanCancelAndMapActionsAreBlocked()
+        {
+            PlaceMap(won: true);
+            _camera.transform.position = new Vector3(0f, 4f, -4f);
+            ExitPrompt.ToggleQuit();
+            try
+            {
+                yield return null;
+                var cancel = Object.FindAnyObjectByType<ExitPrompt>().transform.Find("Cancel");
+                var direction = cancel.position - _camera.transform.position;
+                _camera.transform.rotation = Quaternion.LookRotation(direction);
+                yield return null;
+                Physics.SyncTransforms();
+                Assert.IsTrue(QuestUiAim.HitsAny(cancel, 3f));
+                yield return GazeInput.LookAndPress(cancel);
+                Assert.IsFalse(ExitPrompt.IsOpen);
+
+                _camera.transform.rotation = Quaternion.LookRotation(Vector3.forward);
+                ExitPrompt.ToggleQuit();
+                yield return Press("Reiniciar");
+                Assert.IsTrue(ExitPrompt.IsOpen);
+                Assert.IsFalse(Named("ResetCard").activeSelf);
+            }
+            finally
+            {
+                if (ExitPrompt.IsOpen) ExitPrompt.ToggleQuit();
+            }
         }
 
         [UnityTest]

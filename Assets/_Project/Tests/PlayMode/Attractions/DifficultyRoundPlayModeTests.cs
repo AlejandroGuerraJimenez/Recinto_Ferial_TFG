@@ -24,7 +24,7 @@ using UnityEngine.TestTools;
 namespace Fairground.Tests.PlayMode.Attractions
 {
     /// <summary>
-    /// Easy win, then the banner button, then a hard round that ignores the panel.
+    /// Easy win, then the difficulty sign, then a hard round that ignores the panel.
     /// </summary>
     public sealed class DifficultyRoundPlayModeTests
     {
@@ -41,7 +41,7 @@ namespace Fairground.Tests.PlayMode.Attractions
         }
 
         [UnityTest]
-        public IEnumerator BalloonThrow_PlayHardButton_LocksTheRound_ThenReturnsToEasy()
+        public IEnumerator BalloonThrow_DifficultySign_LocksTheRound_ThenReturnsToEasy()
         {
             BalloonThrowAttractionHost host = null;
             yield return Open<BalloonThrowAttractionHost>(AttractionCatalog.BalloonThrow.SceneName, AttractionId.BalloonThrow, h => host = h);
@@ -59,7 +59,8 @@ namespace Fairground.Tests.PlayMode.Attractions
             for (int i = 0; i < BalloonThrowBalance.BalloonCount; i++)
                 Assert.IsTrue(vm.TryRegisterPop());
 
-            yield return OfferHard();
+            yield return SwitchDifficulty("Difícil");
+            host.PressStart();
             yield return Playing(() => vm.IsPlaying);
             yield return PanelShows(AttractionId.BalloonThrow, AttractionDifficulty.Hard, "Sin jugar");
             Assert.AreEqual(BalloonThrowBalance.HardThrows, vm.ConfiguredThrows);
@@ -81,7 +82,7 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.AreEqual(BalloonThrowBalance.PointsPerBalloon, Read(AttractionId.BalloonThrow, AttractionDifficulty.Hard));
             Assert.AreEqual(BalloonThrowBalance.FairReference, Read(AttractionId.BalloonThrow, AttractionDifficulty.Easy));
 
-            yield return BackToEasy();
+            yield return SwitchDifficulty("Fácil");
             host.PressStart();
             yield return Playing(() => vm.IsPlaying);
             Assert.AreEqual(BalloonThrowBalance.StartingThrows, vm.ConfiguredThrows);
@@ -89,7 +90,7 @@ namespace Fairground.Tests.PlayMode.Attractions
         }
 
         [UnityTest]
-        public IEnumerator DuckFishing_PlayHardButton_LocksTheRound_ThenReturnsToEasy()
+        public IEnumerator DuckFishing_DifficultySign_LocksTheRound_ThenReturnsToEasy()
         {
             DuckFishingAttractionHost host = null;
             yield return Open<DuckFishingAttractionHost>(AttractionCatalog.DuckFishing.SceneName, AttractionId.DuckFishing, h => host = h);
@@ -106,7 +107,8 @@ namespace Fairground.Tests.PlayMode.Attractions
             for (int i = 0; i < DuckFishingBalance.DuckCount; i++)
                 Assert.IsTrue(vm.TryRegisterCatch());
 
-            yield return OfferHard();
+            yield return SwitchDifficulty("Difícil");
+            host.PressStart();
             yield return Playing(() => vm.IsPlaying);
             yield return PanelShows(AttractionId.DuckFishing, AttractionDifficulty.Hard, "Sin jugar");
             Assert.AreEqual(1.5f, vm.SpeedScale);
@@ -127,7 +129,7 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.AreEqual(4, Read(AttractionId.DuckFishing, AttractionDifficulty.Hard));
             Assert.AreEqual(DuckFishingBalance.DuckCount, Read(AttractionId.DuckFishing, AttractionDifficulty.Easy));
 
-            yield return BackToEasy();
+            yield return SwitchDifficulty("Fácil");
             host.PressStart();
             yield return Playing(() => vm.IsPlaying);
             Assert.AreEqual(1f, vm.SpeedScale);
@@ -135,7 +137,7 @@ namespace Fairground.Tests.PlayMode.Attractions
         }
 
         [UnityTest]
-        public IEnumerator PunchingBall_PlayHardButton_LocksTheRound_ThenReturnsToEasy()
+        public IEnumerator PunchingBall_DifficultySign_LocksTheRound_ThenReturnsToEasy()
         {
             PunchingBallAttractionHost host = null;
             yield return Open<PunchingBallAttractionHost>(AttractionCatalog.PunchingBall.SceneName, AttractionId.PunchingBall, h => host = h);
@@ -157,7 +159,8 @@ namespace Fairground.Tests.PlayMode.Attractions
             var pad = AttractionSceneTestHelper.Require<PunchPadView>();
             Assert.IsTrue(pad.TryApplyImpact(PunchingBallBalance.MaxImpactSpeed));
 
-            yield return OfferHard();
+            yield return SwitchDifficulty("Difícil");
+            host.PressStart();
             yield return AttractionSceneTestHelper.WaitUntil(
                 () => vm.IsPlaying && vm.CanPunch,
                 5f,
@@ -191,7 +194,7 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.Less(Read(AttractionId.PunchingBall, AttractionDifficulty.Hard), PunchingBallBalance.HardWinScoreThreshold);
             Assert.AreEqual(PunchingBallBalance.MaxScore, Read(AttractionId.PunchingBall, AttractionDifficulty.Easy));
 
-            yield return BackToEasy();
+            yield return SwitchDifficulty("Fácil");
             host.PressStart();
             yield return AttractionSceneTestHelper.WaitUntil(
                 () => vm.IsPlaying && vm.CanPunch,
@@ -202,7 +205,7 @@ namespace Fairground.Tests.PlayMode.Attractions
         }
 
         [UnityTest]
-        public IEnumerator BasketballHoop_PlayHardButton_LocksTheRound_ThenReturnsToEasy()
+        public IEnumerator BasketballHoop_DifficultySign_LocksTheRound_ThenReturnsToEasy()
         {
             BasketballHoopAttractionHost host = null;
             yield return Open<BasketballHoopAttractionHost>(AttractionCatalog.BasketballHoop.SceneName, AttractionId.BasketballHoop, h => host = h);
@@ -220,7 +223,8 @@ namespace Fairground.Tests.PlayMode.Attractions
                 Assert.IsTrue(vm.TryRegisterBasket());
             vm.Tick(BasketballHoopBalance.RoundSeconds);
 
-            yield return OfferHard();
+            yield return SwitchDifficulty("Difícil");
+            host.PressStart();
             yield return Playing(() => vm.IsPlaying);
             yield return PanelShows(AttractionId.BasketballHoop, AttractionDifficulty.Hard, "Sin jugar");
             Assert.AreEqual(BasketballHoopBalance.HardBasketsToWin, vm.BasketsToWin);
@@ -241,7 +245,7 @@ namespace Fairground.Tests.PlayMode.Attractions
                 BasketballHoopBalance.EasyBasketsToWin * BasketballHoopBalance.PointsPerBasket,
                 Read(AttractionId.BasketballHoop, AttractionDifficulty.Easy));
 
-            yield return BackToEasy();
+            yield return SwitchDifficulty("Fácil");
             host.PressStart();
             yield return Playing(() => vm.IsPlaying);
             Assert.AreEqual(BasketballHoopBalance.EasyBasketsToWin, vm.BasketsToWin);
@@ -271,20 +275,6 @@ namespace Fairground.Tests.PlayMode.Attractions
                 3f,
                 "The round did not finish.");
             yield return null;
-        }
-
-        static IEnumerator OfferHard()
-        {
-            yield return AttractionSceneTestHelper.WaitUntil(
-                () =>
-                {
-                    GameObject button = GameObject.Find("Jugar en difícil");
-                    return button != null && button.activeInHierarchy;
-                },
-                3f,
-                "The result card did not offer hard mode.");
-
-            yield return GazeInput.LookAndPress(GameObject.Find("Jugar en difícil").transform);
         }
 
         static IEnumerator PanelShows(AttractionId id, AttractionDifficulty mode, string record)
@@ -319,9 +309,11 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.AreEqual(locked, visit.LockedDifficulty);
         }
 
-        static IEnumerator BackToEasy()
+        static IEnumerator SwitchDifficulty(string mode)
         {
             yield return null;
+            Assert.IsNull(GameObject.Find("MatchResult"));
+            Assert.IsNotNull(AttractionSceneTestHelper.Require<AttractionExitButton>());
             HudSignPanel sign = AttractionSceneTestHelper.Require<AttractionDifficultyPanel>().GetComponentInChildren<HudSignPanel>();
             Assert.IsNotNull(sign, "The difficulty sign is missing.");
             yield return GazeInput.LookAndPress(sign.transform);
@@ -329,10 +321,10 @@ namespace Fairground.Tests.PlayMode.Attractions
                 () =>
                 {
                     TextMeshPro label = PanelLabel();
-                    return label != null && label.text.Contains("Fácil") && !label.text.Contains("En juego");
+                    return label != null && label.text.Contains(mode) && !label.text.Contains("En juego");
                 },
                 3f,
-                "The panel did not return to easy.");
+                "The panel did not switch to " + mode + ".");
         }
 
         static TextMeshPro PanelLabel()

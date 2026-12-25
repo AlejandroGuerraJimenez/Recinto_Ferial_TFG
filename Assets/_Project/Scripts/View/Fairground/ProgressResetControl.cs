@@ -39,6 +39,11 @@ namespace Fairground.View
 
         void OnEnable()
         {
+            if (_select != null)
+            {
+                _select.Enable();
+                return;
+            }
             _select = new InputAction("ResetProgress", InputActionType.Button);
             QuestSelect.AddTriggerBindings(_select);
             _select.AddBinding("<Mouse>/leftButton");
@@ -58,7 +63,7 @@ namespace Fairground.View
 
         void Update()
         {
-            if (!QuestSelect.WasPressed(_select))
+            if (ExitPrompt.BlocksPlay || !QuestSelect.WasPressed(_select))
                 return;
 
             if (!_asking)

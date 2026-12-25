@@ -22,7 +22,7 @@ namespace Fairground.View.Attractions.Rendering
     public static class BlenderLook
     {
         const string BaseColorProperty = "_BaseColor";
-        const string EmissionColorProperty = "_EmissionColor";
+        static readonly int EmissionColorProperty = Shader.PropertyToID("_EmissionColor");
         const string SmoothnessProperty = "_Smoothness";
         const string MetallicProperty = "_Metallic";
 
@@ -48,7 +48,6 @@ namespace Fairground.View.Attractions.Rendering
             if (emission > 0f && material.HasProperty(EmissionColorProperty))
             {
                 material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
-                material.EnableKeyword("_EMISSION");
                 SetEmission(material, Scale(blenderColor, emission));
             }
 
@@ -58,10 +57,18 @@ namespace Fairground.View.Attractions.Rendering
         /// <summary>Sets the emission of a material from a Blender (linear) colour, already multiplied by its strength. Stored as is.</summary>
         public static void SetEmission(Material material, Color linear)
         {
-            if (material == null || !material.HasProperty(EmissionColorProperty))
-                return;
+            if (PrepareEmission(material)) UpdateEmission(material, linear);
+        }
 
+        internal static bool PrepareEmission(Material material)
+        {
+            if (material == null || !material.HasProperty(EmissionColorProperty)) return false;
             material.EnableKeyword("_EMISSION");
+            return true;
+        }
+
+        internal static void UpdateEmission(Material material, Color linear)
+        {
             material.SetColor(EmissionColorProperty, new Color(linear.r, linear.g, linear.b, 1f));
         }
 

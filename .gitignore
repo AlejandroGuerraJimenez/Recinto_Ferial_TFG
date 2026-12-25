@@ -80,6 +80,14 @@ mono_crash.*
 
 # Builds
 *.apk
+*.keystore
+*.jks
+*.p12
+*.pfx
+Assets/_Project/Settings/cesium-ion-token.pilot.txt
+Assets/_Project/Settings/cesium-ion-token.pilot.txt.meta
+Assets/_Project/Settings/cesium-ion-token.release.txt
+Assets/_Project/Settings/cesium-ion-token.release.txt.meta
 *.aab
 *.unitypackage
 *.unitypackage.meta

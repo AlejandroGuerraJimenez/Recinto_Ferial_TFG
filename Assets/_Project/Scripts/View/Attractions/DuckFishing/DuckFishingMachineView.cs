@@ -1,10 +1,10 @@
-using Fairground.View.Attractions;
+using Fairground.View.Attractions.DuckFishing.Factories;
 using UnityEngine;
 
 namespace Fairground.View.Attractions.DuckFishing
 {
     /// <summary>
-    /// The duck booth. It only knows where the water is, so the ducks can be hung on it.
+    /// Water and physical start button of the duck booth.
     /// </summary>
     public sealed class DuckFishingMachineView : MonoBehaviour
     {
@@ -21,16 +21,18 @@ namespace Fairground.View.Attractions.DuckFishing
             if (StartButton != null)
                 return StartButton;
 
-            var cap = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            cap.name = "StartButton";
-            cap.transform.SetParent(transform, false);
-            cap.transform.localPosition = new Vector3(0.72f, DuckFishingMachineLayout.CounterTop + 0.02f, -0.35f);
-            cap.transform.localScale = new Vector3(0.14f, 0.02f, 0.14f);
-            Collider body = cap.GetComponent<Collider>();
-            if (body != null)
-                body.isTrigger = true;
+            var paint = new DuckBoothPaint();
+            var seat = DuckFishingMachineLayout.StartSeat;
+            var cap = DuckBoothParts.Spawn(transform, "StartButton", "StartButton", seat, paint);
+            if (cap == null)
+                return null;
 
-            StartButton = cap.AddComponent<StartButtonView>();
+            DuckBoothParts.Spawn(transform, "StartBezel", "StartBezel", seat, paint);
+            var trigger = cap.gameObject.AddComponent<BoxCollider>();
+            trigger.center = Vector3.up * 0.029f;
+            trigger.size = new Vector3(0.16f, 0.044f, 0.16f);
+            trigger.isTrigger = true;
+            StartButton = cap.gameObject.AddComponent<StartButtonView>();
             return StartButton;
         }
 

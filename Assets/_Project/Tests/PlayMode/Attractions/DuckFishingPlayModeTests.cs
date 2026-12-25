@@ -6,6 +6,7 @@ using Fairground.View;
 using Fairground.ViewModel;
 using Fairground.Tests.PlayMode.Support;
 using Fairground.View.Attractions.DuckFishing;
+using Fairground.View.Attractions;
 using Fairground.ViewModel.Attractions.DuckFishing;
 using NUnit.Framework;
 using UnityEngine;
@@ -39,12 +40,22 @@ namespace Fairground.Tests.PlayMode.Attractions
                 "DuckFishing ViewModel was not created.");
 
             Assert.AreEqual(MatchPhase.NotStarted, host.ViewModel.Phase);
+            Assert.AreEqual("Pulsa INICIO", DuckFishingHud.Status(host.ViewModel));
             int before = host.ViewModel.SecondsLeft;
             yield return new WaitForSeconds(0.35f);
             Assert.AreEqual(before, host.ViewModel.SecondsLeft, "The clock ran before START.");
             Assert.IsNotNull(host.StartButton, "The duck booth has no START cap.");
 
-            host.PressStart();
+            var button = host.StartButton.transform;
+            Assert.AreEqual(DuckFishingMachineLayout.StartSeat, button.localPosition);
+            Assert.IsNotNull(button.parent.Find("StartBezel"));
+            // World bounds include the rotation of the booth on the map.
+            var size = button.GetComponentInChildren<MeshRenderer>().localBounds.size;
+            Assert.That(size.x, Is.EqualTo(0.174f).Within(0.002f));
+            Assert.That(size.y, Is.EqualTo(0.043f).Within(0.002f));
+            var tip = AttractionSceneTestHelper.Require<StartPokeTip>();
+            tip.transform.position = button.position + button.up * 0.04f;
+            yield return new WaitForFixedUpdate();
             yield return AttractionSceneTestHelper.WaitUntil(
                 () => host.ViewModel.IsPlaying,
                 3f,
@@ -54,6 +65,20 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.AreEqual(AttractionId.DuckFishing, host.AttractionId);
             Assert.AreEqual(MatchPhase.Playing, viewModel.Phase);
             Assert.Greater(viewModel.SecondsLeft, 0);
+            int remaining = viewModel.SecondsLeft;
+            ExitPrompt.ToggleLeave(null);
+            try
+            {
+                Assert.IsTrue(ExitPrompt.IsOpen);
+                yield return new WaitForSeconds(1.2f);
+                Assert.AreEqual(remaining, viewModel.SecondsLeft);
+            }
+            finally
+            {
+                if (ExitPrompt.IsOpen) ExitPrompt.ToggleLeave(null);
+            }
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => viewModel.SecondsLeft < remaining, 2f, "Clock did not resume after cancelling.");
             Assert.AreEqual(DuckFishingBalance.DuckCount, viewModel.DuckCount);
             Assert.Greater(Object.FindObjectsByType<DuckTargetView>().Length, 0);
             Assert.IsNotNull(

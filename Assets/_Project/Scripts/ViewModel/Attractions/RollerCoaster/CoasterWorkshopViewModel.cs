@@ -29,6 +29,42 @@ namespace Fairground.ViewModel.Attractions.RollerCoaster
         public string EditorError => Editor.Error;
         public string StoreError => _store.Error;
 
+        public enum Replacement { Demo, Clear }
+        public Replacement? Pending { get; private set; }
+        double _requestedAt;
+
+        public void CancelReplacement()
+        {
+            if (!Pending.HasValue) return;
+            Pending = null;
+            Notice = "";
+        }
+
+        public bool RequestReplacement(Replacement action, double now)
+        {
+            if (Editor.Points.Count == 0)
+                return action == Replacement.Demo && Demo();
+            if (Pending != action || now - _requestedAt >= 6)
+            {
+                Pending = action;
+                _requestedAt = now;
+                Notice = action == Replacement.Demo
+                    ? "Repite Demo para sustituir la vía · B/Esc cancela"
+                    : "Repite Limpiar para borrar la vía · B/Esc cancela";
+                return false;
+            }
+            if (now - _requestedAt < 0.4) return false;
+            CancelReplacement();
+            return action == Replacement.Demo ? Demo() : Clear();
+        }
+
+        public bool ExpireReplacement(double now)
+        {
+            if (!Pending.HasValue || now - _requestedAt < 6) return false;
+            CancelReplacement();
+            return true;
+        }
+
         public TrackGeometry Build() => Editor.Build();
 
         public bool Save() => _store.Save(Editor);

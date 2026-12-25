@@ -26,6 +26,7 @@ namespace Fairground.View.Attractions.DuckFishing
 
         /// <summary>Counter top: the hook is held over it.</summary>
         public const float CounterTop = 0.98f;
+        public static readonly Vector3 StartSeat = new Vector3(-0.2f, CounterTop, -1.15f);
 
         public static readonly Vector3 SwirlLocal = new Vector3(0f, 0.006f, 0f);
 

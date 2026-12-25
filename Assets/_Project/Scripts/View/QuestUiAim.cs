@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Fairground.View
 {
     /// <summary>
-    /// Quest buttons accept the right-controller ray and the headset gaze.
+    /// Quest buttons use the selected tracked hand, then headset gaze.
     /// PlayMode tests still look with the camera, so gaze stays as a fallback.
     /// </summary>
     public static class QuestUiAim
@@ -41,8 +41,8 @@ namespace Fairground.View
             if (target == null)
                 return false;
 
-            if (Right.TryGetRay(out Ray controller) && RayHits(controller, target, reach, triggers))
-                return true;
+            if (Right.TryGetRay(out Ray controller))
+                return RayHits(controller, target, reach, triggers);
 
             Camera camera = MainCamera;
             return camera != null
@@ -54,12 +54,24 @@ namespace Fairground.View
             if (target == null)
                 return false;
 
-            if (Right.TryGetRay(out Ray controller) && RayHitsAny(controller, target, reach))
-                return true;
+            if (Right.TryGetRay(out Ray controller))
+                return RayHitsAny(controller, target, reach);
 
             Camera camera = MainCamera;
             return camera != null
                 && RayHitsAny(new Ray(camera.transform.position, camera.transform.forward), target, reach);
+        }
+
+        public static bool PointsAtSign(float reach)
+        {
+            if (!Right.TryGetRay(out Ray ray))
+            {
+                var camera = MainCamera;
+                if (camera == null) return false;
+                ray = new Ray(camera.transform.position, camera.transform.forward);
+            }
+            return Physics.Raycast(ray, out var hit, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                && hit.transform.GetComponentInParent<Attractions.HudSignPanel>() != null;
         }
 
         static bool RayHits(Ray ray, Transform target, float reach, QueryTriggerInteraction triggers)

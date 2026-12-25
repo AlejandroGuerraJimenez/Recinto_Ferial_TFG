@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Semana 3 · Evaluación y entrega en Quest 3</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:950px;padding:20px;background:#eff4f4;color:#142f3e;font:16px/1.45 system-ui}header,section{background:white;border-radius:16px;padding:22px;margin-bottom:18px}header{background:#11354a;color:white}h1,h2,p{margin:0 0 10px}h1{font-size:clamp(24px,5vw,36px)}h2{font-size:22px}strong,small{font-weight:700;color:#11655c}header small{color:#86e6ce;letter-spacing:1px}nav{display:flex;flex-wrap:wrap;gap:8px}a,button{background:#d9f3ea;color:#11463e;padding:8px 12px;text-decoration:none;border:0;border-radius:7px;cursor:pointer;font:inherit;font-weight:600}button{background:#135c53;color:white}aside{position:sticky;top:0;background:#eff4f4;padding:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;z-index:1}output{flex:1;font-size:14px;font-weight:700}section{scroll-margin-top:100px}label.row{border-top:1px solid #dfe7ea;display:grid;grid-template-columns:1fr 126px;align-items:center;gap:12px;padding:11px 6px}label[data-r="1"]{background:#e2f6ec}label[data-r="2"]{background:#ffebe7}label[data-r="3"]{background:#fff5d6}select,textarea,input{font:inherit;border:1px solid #97aeb6;border-radius:6px;padding:8px;background:white;color:#142f3e;max-width:100%}textarea{width:100%;min-height:84px;display:block;margin:6px 0;resize:vertical}input{width:100%}.notes{display:block;margin-top:12px;font-weight:600}.paper{display:none}.sub{color:#496572}details{margin:10px 0}summary{cursor:pointer;color:#135c53;font-weight:600}
+@media(max-width:550px){body{padding:9px}header,section{padding:15px}label.row{grid-template-columns:1fr;gap:5px}select{width:100%}button{font-size:14px}output{flex-basis:100%}}
+@media print{body,section,header{background:white;color:black;margin:0;padding:0;font:10pt/1.25 Arial}aside,nav,select,textarea,input,details{display:none}header small{color:black}section{break-before:page}#s0{break-before:auto}h1,h2{margin-top:12px}label.row{grid-template-columns:1fr 115px;break-inside:avoid;padding:7px 0}.paper{display:block;white-space:pre-wrap;overflow-wrap:anywhere;min-height:20px}.notes .paper{min-height:42px;border-bottom:1px solid #bbb}}
+header{background:#242749}header small{color:#ffd882}header a{background:#e5e7ff;color:#292d5c}section a{padding:1px 5px}code{overflow-wrap:anywhere}button{background:#343979}section small{color:#454b8a}@media print{header,header small{background:white;color:black}section a{color:black;background:white}#s0{break-before:page}}header{background:#173948}header small{color:#ffd58c}header a{color:#173948;background:#e2f5ee}button{background:#146454}section small{color:#126252}.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:15px 0}.tools select{width:auto}#sheet{background:#e2f5ee}details p{margin:10px 0}section{scroll-margin-top:125px}a{overflow-wrap:anywhere}.row strong{white-space:nowrap}textarea{font-weight:400}@media print{header,header small,#sheet{background:white;color:black}.tools,details,nav{display:none}#s0{break-before:page}#sheet{break-before:auto}section{break-before:page}.notes .paper{min-height:32px}} </style>
+<header><small>FERIA TFG · QUEST 3 · SEMANA 3</small>
+<h1>Evaluación con usuarios y entrega</h1>
+<p>Prepara el estudio, registra cada sesión y comprueba la versión de entrega. Las fichas sirven para seguir el trabajo. Guarda las respuestas y los tiempos en los CSV privados.</p>
+<nav><a href="#s0">1. Preparación</a><a href="#s1">2. Inicio</a><a href="#s2">3. Tareas</a><a href="#s3">4. Cuestionario</a><a href="#s4">5. Análisis</a><a href="#s5">6. Regresión</a><a href="#s6">7. Entrega</a></nav></header>
+<aside><output id="count" aria-live="polite"></output><button id="save">Exportar ficha</button><button onclick="window.print()">Imprimir</button></aside>
+<section id="sheet"><h2 id="current">Ficha 1</h2>
+<p>Los bloques 2, 3 y 4 cambian con cada ficha. Los bloques 1, 5, 6 y 7 son comunes. La exportación y la impresión incluyen el trabajo común y la ficha seleccionada.</p>
+<div class="tools"><label>Sesión <select id="picker"></select></label><button id="add">+ Nueva ficha</button><a href="#s1">Empezar sesión</a></div>
+<p id="status">El navegador guarda el avance localmente cuando lo permite. Exporta una copia al acabar. No escribas nombres, respuestas ni datos personales en esta hoja.</p>
+<label class="notes">Versión de evaluación y objetivo de la semana<input id="session" placeholder="APK, revisión y número previsto de sesiones"><span class="paper"></span></label>
+<h3>Guion del observador</h3>
+<p>Empieza a cronometrar al terminar de leer cada consigna. Detén el reloj al alcanzar el criterio. Registra la carga aparte. Pregunta después de cada tarea por la comodidad, de 1 a 5. Si aparece malestar, interrumpe la sesión.</p>
+<p>Cuenta cada acción equivocada que obligue a corregir el recorrido. Repetir literalmente la consigna no cuenta como ayuda. Si das una pista, regístrala. Marca «Hecho» cuando termines el registro, aunque el resultado sea negativo.</p>
+<details><summary>Estados admitidos en tareas.csv</summary><p><b>libre</b> si completa la tarea sin pistas, <b>con_ayuda</b> si la completa con al menos una, <b>abandono</b> si decide dejarla, <b>incompleta</b> si termina sin cumplir el criterio y <b>fallo_tecnico</b> si un problema técnico impide completarla. Para <b>no_realizada</b>, deja vacíos los tiempos, errores, pistas y comodidad.</p></details>
+<details><summary>Plantillas y comandos del proyecto</summary>
+<p>Usa copias privadas. Revisa antes el borrador de consentimiento y la versión del SUS con el tutor.</p>
+<div class="tools"><a href="participantes.md" download>participantes.md</a><a href="protocolo.md" download>protocolo.md</a><a href="sesion.csv" download>sesion.csv</a><a href="tareas.csv" download>tareas.csv</a><a href="cuestionario.csv" download>cuestionario.csv</a><a href="usabilidad.md" download>usabilidad.md</a></div>
+<p>Desde la raíz del proyecto, sustituye RUTA por la carpeta de datos privados.</p><code>.\docs\evaluacion\piloto.ps1 extraer -Sesion CODIGO</code><br><code>python docs/evaluacion/usabilidad.py "RUTA"</code>
+<p>El código de extracción es el identificador de 32 caracteres generado por el visor. No uses el número de esta ficha.</p></details></section>
+<main></main>
+<script>
+const groups=[
+ [
+  "Preparar la evaluación",
+  "Día 1 · Antes de convocar a nadie",
+  [
+   "Revisa los fallos de las semanas 1 y 2. Si hay bloqueos, malestar o pérdida de datos, corrígelos y repite las pruebas afectadas antes de iniciar sesiones.",
+   "Acuerda con el tutor el número de participantes, los criterios de selección, la duración y la versión española del cuestionario SUS. Separa el piloto de la muestra final.",
+   "Completa la hoja de participación con responsable, contacto, acceso, almacenamiento, fecha de eliminación y procedimiento de retirada.",
+   "Prepara una carpeta privada fuera del repositorio para las copias de sesion.csv, tareas.csv y cuestionario.csv. Guarda los consentimientos aparte.",
+   "Fija una versión de evaluación. Registra el SHA-256 de la APK, la revisión del código, los cambios locales, la frecuencia, la red, Cesium y el progreso inicial.",
+   "Ensaya las seis consignas y los cronómetros. Separa el tiempo de interacción del tiempo de carga. Comprueba que puedes extraer y abrir una captura de prueba.",
+   "Planifica la alternancia de destinos. La primera persona empieza en Río, la segunda en Sídney y así sucesivamente. Londres viene después en ambos casos."
+  ]
+ ],
+ [
+  "Inicio de sesión",
+  "Días 2 y 3 · Repetir con cada participante",
+  [
+   "Selecciona una ficha nueva y asigna un código sin nombre en los CSV privados. Anota allí la correspondencia con esta ficha y el destino inicial.",
+   "Comprueba batería, mandos, correas, superficie reconocible y espacio despejado. Ajusta el visor y comprueba la nitidez y el volumen con la persona.",
+   "Explica el propósito, la duración y el tratamiento de los datos. Aclara que se evalúa la aplicación y que se puede pedir ayuda, saltar tareas o parar.",
+   "Resuelve dudas y recoge el consentimiento antes de comenzar. La hoja del piloto no autoriza grabaciones de imagen o voz. Si no hay consentimiento, termina aquí.",
+   "Abre la versión de evaluación desde cero y registra las condiciones iniciales. Separa cualquier práctica de las tareas cronometradas."
+  ]
+ ],
+ [
+  "Seis tareas observadas",
+  "Días 2 y 3 · Lee solo la frase entre comillas. Marca la fila cuando hayas registrado el resultado, incluso si la tarea falla.",
+  [
+   "T1 · «Coloca el mapa donde te resulte cómodo». Comprueba que queda fijado y que la persona confirma que puede usarlo.",
+   "T2 · «Viaja a la ciudad que te indique». Nombra Río o Sídney según el turno. Comprueba que entra en el destino asignado.",
+   "T3 · «Juega una partida hasta ver tu resultado». Comprueba que termina una ronda de globos o patos y aparece el resultado en el marcador. No hace falta ganar.",
+   "T4 · «Vuelve al mapa de la feria». Detén el tiempo cuando el mapa vuelva a responder a la interacción.",
+   "T5 · «Viaja a Londres y encuentra un punto de interés». Comprueba que identifica un punto mostrado y dice su nombre.",
+   "T6 · «Vuelve al mapa y dime qué progreso llevas». Compara el dato que lee con el progreso real que aparece en el mapa."
+  ]
+ ],
+ [
+  "Cerrar la sesión",
+  "Días 2 y 3 · Cuestionario y revisión individual",
+  [
+   "Comprueba que tareas.csv incluye T1–T6, una fila por tarea, con el destino y el estado reales. Marca las tareas pendientes como no_realizada.",
+   "Verifica tiempos activos y de carga, errores, pistas y comodidad tras cada tarea. Los valores ausentes se dejan en blanco. Usa punto decimal.",
+   "Administra los 10 ítems del SUS acordado, en orden y con escala de 1 a 5. No sugieras respuestas. Conserva los cuestionarios incompletos sin puntuación.",
+   "Pregunta por la sensación de presencia de 1 a 5 y por las dificultades encontradas. Guarda los comentarios sin datos personales en cuestionario.csv.",
+   "Si la persona interrumpe la prueba, respeta su decisión y deja constancia del estado real de las tareas. Aplica el procedimiento de retirada si lo pide.",
+   "Pon la aplicación en segundo plano para guardar los datos. Extrae solo la sesión correspondiente y comprueba el identificador antes de asociar las notas.",
+   "Revisa los archivos, guarda la hoja firmada por separado y prepara el equipo para la siguiente persona. Exporta la ficha si necesitas una copia de seguimiento."
+  ]
+ ],
+ [
+  "Analizar resultados",
+  "Día 4 · Conjunto de sesiones",
+  [
+   "Comprueba que los códigos no se repiten entre personas, que las tareas se corresponden con los cuestionarios y que no se mezclan pilotos, versiones o repeticiones.",
+   "Valida los destinos de T2 y T5. Revisa los estados libre y con_ayuda frente al número de pistas. Corrige transcripciones solo si hay evidencia.",
+   "Ejecuta usabilidad.py con las copias de los CSV. Revisa tareas.resumen.csv, cuestionario.sesiones.csv y cuestionario.resumen.csv.",
+   "Calcula el éxito sin ayuda de cada tarea. Divide libre entre la suma de libre, con_ayuda, abandono e incompleta. Si no hay intentos, deja la tasa vacía.",
+   "Publica aparte los recuentos de fallo_tecnico y no_realizada. Distingue los problemas de red o del visor de las dificultades de interacción.",
+   "Informa del número de SUS completos e incompletos, media y mediana de la puntuación sobre 100. Resume comodidad por tarea y presencia por sesión con datos observados.",
+   "Compara las dificultades en Río y Sídney y revisa cómo influyó la ayuda. Identifica los tres problemas con mayor impacto, su frecuencia y los pasos para reproducirlos.",
+   "Relaciona los resultados con las mediciones de la semana 2. Separa rendimiento técnico, usabilidad y aprendizaje. Explica las limitaciones de la muestra y de las atracciones cubiertas."
+  ]
+ ],
+ [
+  "Corregir y repetir",
+  "Día 5 · Regresión y decisión de entrega",
+  [
+   "Prioriza bloqueos, malestar, pérdida de progreso y acciones involuntarias. Para cada corrección define el resultado que permitirá darla por válida.",
+   "Repite los casos fallidos en Quest 3 con la versión corregida. Conserva los datos originales y registra la repetición por separado.",
+   "Ejecuta EditMode, PlayMode y las pruebas de análisis. Anota totales, fallos y omisiones de esta versión.",
+   "Globos y patos. Completa un lanzamiento y una captura, comprueba los marcadores y vuelve al mapa.",
+   "Boxeo y canasta. Verifica un golpe, una canasta, el reinicio y la cancelación de salida sin pérdida de tiempo.",
+   "Noria. Comprueba el embarque y la salida. Si evalúas el progreso, completa una vuelta desde que subes.",
+   "Taller. Simula una vía válida, cancela Limpiar y vuelve a entrar. Comprueba que se conserva el diseño.",
+   "Comprueba en el visor que los problemas de color, audio, vibración y rendimiento registrados antes no han reaparecido. Si queda un bloqueo, aplaza la entrega."
+  ]
+ ],
+ [
+  "Entrega y defensa",
+  "Día 5 · Cierre del TFG",
+  [
+   "Genera la APK de entrega sin FERIA_EVALUACION y sepárala de la piloto. Verifica la firma, el identificador y la arquitectura ARM64.",
+   "Instala la versión de entrega en Quest 3. Comprueba el arranque, los permisos, la colocación del mapa y el regreso desde cada atracción. Verifica que no se crean nuevas capturas de evaluación.",
+   "Registra el nombre de la APK final, SHA-256, versión del código, dependencias, cambios locales y procedimiento de instalación. Comprueba que el paquete incluye modelos y sonidos.",
+   "Actualiza la memoria con el método, resultados observados, gráficos, tamaño de muestra, incidencias, cambios y limitaciones. Separa los datos medidos de las propuestas futuras.",
+   "Revisa que la entrega y los anexos excluyen credenciales, consentimientos y datos personales. Comprueba el calendario de eliminación de las copias del visor y del ordenador.",
+   "Ensaya una demostración breve con mapa, caseta, noria y taller. Prepara una alternativa sin conexión y capturas propias de respaldo.",
+   "Abre los archivos de entrega desde su ubicación final. Verifica enlaces, instrucciones, memoria y APK. Registra cualquier limitación que deba conocer el tribunal."
+  ]
+ ]
+];
+const states=['Pendiente','Hecho','Revisar','No aplica'];
+const key='feria-quest3-semana3-v1';
+const byId=id=>document.getElementById(id);
+let data={active:1,total:1,values:{}};
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&saved.values&&Number.isInteger(saved.total)&&saved.active>=1&&saved.active<=saved.total)data=saved}catch{}
+const main=document.querySelector('main');
+groups.forEach(([title,sub,tasks],i)=>{
+ const part=document.createElement('section');part.id='s'+i;
+ part.innerHTML='<small>BLOQUE 0'+(i+1)+'</small><h2>'+title+'</h2><p class="sub">'+sub+'</p>';
+ tasks.forEach((task,j)=>{
+ const code=(i+1)+'.'+(j+1);
+ part.innerHTML+='<label class="row"><span><strong>'+code+'</strong> '+task+'</span><select id="r'+code+'">'+states.map((x,k)=>'<option value="'+k+'">'+x+'</option>').join('')+'</select><span class="paper"></span></label>';
+ });
+ part.innerHTML+='<label class="notes">Notas de seguimiento<textarea id="n'+i+'" placeholder="Pendientes, versión o prueba que debe repetirse. Sin datos personales."></textarea><span class="paper"></span></label>';
+ main.append(part);
+});
+const fields=[...document.querySelectorAll('main select,main textarea,#session')];
+function perSheet(f){return ['s1','s2','s3'].includes(f.closest('section').id)}
+function fieldKey(f){return (perSheet(f)?data.active:'shared')+'-'+f.id}
+function persist(){
+ try{localStorage.setItem(key,JSON.stringify(data))}catch{byId('status').textContent='Sin guardado local. Exporta cada ficha antes de cerrar.'}
+}
+function update(){
+ const counts=[0,0,0,0];
+ for(const f of fields){
+  let t=f.value;
+  if(f.tagName==='SELECT'){counts[+t]++;f.parentNode.dataset.r=t;t=t==='0'?'□ Hecho  □ Revisar':states[t]}
+  f.nextElementSibling.textContent=t;
+ }
+ byId('count').textContent=counts[1]+' hechas · '+counts[2]+' por revisar · '+counts[0]+' pendientes · '+counts[3]+' no aplican';
+}
+function show(){
+ byId('current').textContent='Ficha '+data.active+' de '+data.total;
+ byId('picker').value=String(data.active);
+ for(const f of fields)f.value=data.values[fieldKey(f)]??(f.tagName==='SELECT'?'0':'');
+ update();
+}
+for(const f of fields) f.oninput=()=>{data.values[fieldKey(f)]=f.value;persist();update()};
+function addOption(n){byId('picker').add(new Option('Ficha '+n,String(n)))}
+for(let n=1;n<=data.total;n++)addOption(n);
+byId('picker').onchange=e=>{data.active=Number(e.target.value);persist();show()};
+byId('add').onclick=()=>{data.active=++data.total;addOption(data.active);persist();show()};
+show();
+document.querySelector('#save').onclick=()=>{
+ const lines=['Feria TFG · Semana 3 · Ficha '+data.active,document.querySelector('#session').value,document.querySelector('#count').textContent];
+ for(const section of main.children){
+ lines.push('',section.querySelector('h2').textContent);
+ for(const f of section.querySelectorAll('select,input,textarea')){
+ lines.push(f.parentNode.firstChild.textContent+' — '+(f.tagName==='SELECT'?states[+f.value]:f.value));
+ }}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));a.download='Quest3-semana3-ficha-'+data.active+'-'+new Date().toISOString().slice(0,16).replace(':','-')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+</script></html>

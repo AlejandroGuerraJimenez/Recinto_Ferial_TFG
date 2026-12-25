@@ -104,7 +104,7 @@ namespace Fairground.View.Attractions.FerrisWheel
                     _pins[i].Label.gameObject.SetActive(show);
             }
 
-            if (QuestSelect.WasPressed(_select) && !_hidden)
+            if (!ExitPrompt.BlocksPlay && QuestSelect.WasPressed(_select) && !_hidden)
                 TrySelect();
 
             if (_toggle != null)

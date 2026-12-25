@@ -14,6 +14,8 @@ namespace Fairground.View.Attractions
         const float MoveSpeed = 2.2f;
         const float TurnSpeed = 80f;
         const float StickThresholdSqr = 0.04f;
+        static bool _snapTurn;
+        bool _clicked, _latched;
 
         Transform _head;
         Transform _confine;
@@ -76,6 +78,8 @@ namespace Fairground.View.Attractions
 
         void Update()
         {
+            if (ExitPrompt.BlocksPlay)
+                return;
 #if UNITY_EDITOR
             if (!AttractionDesktopPlay.IsLiveHeadset())
                 return;
@@ -84,6 +88,9 @@ namespace Fairground.View.Attractions
                 return;
 
             ApplyMove(_move.ReadValue<Vector2>());
+            bool clicked = QuestSelect.StickClicked(false);
+            if (clicked && !_clicked) _snapTurn = !_snapTurn;
+            _clicked = clicked;
             ApplyTurn(_turn.ReadValue<Vector2>().x);
         }
 
@@ -122,8 +129,22 @@ namespace Fairground.View.Attractions
             transform.position = _confine.TransformPoint(local);
         }
 
+        internal static float SnapAngle(float x, ref bool latched)
+        {
+            if (Mathf.Abs(x) < 0.25f) latched = false;
+            if (latched || Mathf.Abs(x) < 0.7f) return 0f;
+            latched = true;
+            return 30f * Mathf.Sign(x);
+        }
+
         void ApplyTurn(float x)
         {
+            if (_snapTurn)
+            {
+                float angle = SnapAngle(x, ref _latched);
+                if (angle != 0f) transform.RotateAround(_head.position, Vector3.up, angle);
+                return;
+            }
             if (x * x < StickThresholdSqr)
                 return;
 

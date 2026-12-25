@@ -51,7 +51,7 @@ namespace Fairground.View.Attractions.FerrisWheel
             if (_viewModel == null)
                 return;
 
-            _viewModel.Advance(Time.deltaTime);
+            _viewModel.Advance(Time.deltaTime, rig != null && rig.PassengerOnBoard);
             rig?.ApplyAngle(_viewModel.AngleDegrees);
             if (_rideNoted || !_viewModel.CircuitComplete)
                 return;

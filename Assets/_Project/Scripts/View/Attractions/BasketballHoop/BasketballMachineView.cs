@@ -10,7 +10,6 @@ namespace Fairground.View.Attractions.BasketballHoop
     /// </summary>
     public sealed class BasketballMachineView : MonoBehaviour
     {
-        const string EmissionColor = "_EmissionColor";
         const float FlashSeconds = 0.9f;
         const float FlashBoost = 1.8f;
         const float PulseSpeed = 3f;
@@ -57,7 +56,7 @@ namespace Fairground.View.Attractions.BasketballHoop
                 _detector.Scored += OnScored;
 
             _start = startMaterial;
-            if (_start != null && _start.HasProperty(EmissionColor))
+            if (BlenderLook.PrepareEmission(_start))
                 _startBase = BlenderLook.GetEmission(_start);
             else
                 _start = null;
@@ -69,7 +68,7 @@ namespace Fairground.View.Attractions.BasketballHoop
             for (int i = 0; i < trim.Count; i++)
             {
                 Material material = trim[i];
-                if (material == null || !material.HasProperty(EmissionColor))
+                if (!BlenderLook.PrepareEmission(material))
                     continue;
 
                 _trim.Add(new Glow { Material = material, Base = BlenderLook.GetEmission(material) });
@@ -80,7 +79,10 @@ namespace Fairground.View.Attractions.BasketballHoop
         public void Flash()
         {
             _flashStart = Time.time;
+            _trimRestored = false;
         }
+
+        bool _trimRestored;
 
         void OnDestroy() => Unsubscribe();
 
@@ -89,13 +91,15 @@ namespace Fairground.View.Attractions.BasketballHoop
             if (_start != null)
             {
                 float breathe = _running ? 0.2f : 0.55f + 0.45f * Mathf.Sin(Time.time * PulseSpeed);
-                BlenderLook.SetEmission(_start, BlenderLook.Scale(_startBase, breathe));
+                BlenderLook.UpdateEmission(_start, BlenderLook.Scale(_startBase, breathe));
             }
 
+            if (_trimRestored) return;
             float flash = Mathf.Clamp01(1f - (Time.time - _flashStart) / FlashSeconds);
+            _trimRestored = flash <= 0f;
             float gain = 1f + FlashBoost * flash * flash;
             for (int i = 0; i < _trim.Count; i++)
-                BlenderLook.SetEmission(_trim[i].Material, BlenderLook.Scale(_trim[i].Base, gain));
+                BlenderLook.UpdateEmission(_trim[i].Material, BlenderLook.Scale(_trim[i].Base, gain));
         }
 
         void OnScored(BasketballBallView ball) => Flash();

@@ -54,7 +54,9 @@ namespace Fairground.View.Attractions.FerrisWheel
             TextMeshPro question = BuildLabel(
                 root.transform, "Question", TicketBoothLayout.MarqueeLocal, TicketBoothLayout.MarqueeSize, "¿Subir a la noria?", new Color(0.6f, 0.95f, 1f, 1f));
             BuildLabel(
-                root.transform, "Hint", TicketBoothLayout.HintLocal, TicketBoothLayout.HintSize, "Gatillo, o Y / N", new Color(1f, 0.82f, 0.45f, 1f));
+                root.transform, "Hint", TicketBoothLayout.HintLocal, TicketBoothLayout.HintSize,
+                Application.isMobilePlatform || AttractionDesktopPlay.IsLiveHeadset() ? "Apunta y pulsa el gatillo o A" : "Teclado: Y / N",
+                new Color(1f, 0.82f, 0.45f, 1f));
 
             root.AddComponent<FerrisWheelNeonView>().Configure(paint);
             var booth = root.AddComponent<FerrisWheelTicketBooth>();
@@ -71,8 +73,13 @@ namespace Fairground.View.Attractions.FerrisWheel
 
         void OnEnable()
         {
+            if (_select != null)
+            {
+                _select.Enable();
+                return;
+            }
             _select = Button("TicketSelect");
-            QuestSelect.AddTriggerBindings(_select, false);
+            QuestSelect.AddTriggerBindings(_select);
             _select.AddBinding("<XRController>{RightHand}/primaryButton");
             _select.Enable();
         }
@@ -90,7 +97,7 @@ namespace Fairground.View.Attractions.FerrisWheel
 
         void Update()
         {
-            if (_boarded || _rig == null)
+            if (_boarded || _rig == null || ExitPrompt.BlocksPlay)
                 return;
 
             Camera camera = HeadsetCamera();
@@ -160,6 +167,8 @@ namespace Fairground.View.Attractions.FerrisWheel
             }
 
             _boarded = true;
+            _rig.PassengerOnBoard = true;
+            FairFeedback.Play(FairCue.Bell, 0.12f);
             LondonLandmarkGuide.FollowCabin(anchor.transform);
             AttractionExitButton.FollowCabin(anchor.transform);
             if (_question != null)

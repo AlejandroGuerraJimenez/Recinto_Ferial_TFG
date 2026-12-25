@@ -58,6 +58,11 @@ namespace Fairground.View.Attractions
 
         void OnEnable()
         {
+            if (_select != null)
+            {
+                _select.Enable();
+                return;
+            }
             _select = new InputAction("ExitSign", InputActionType.Button);
             QuestSelect.AddTriggerBindings(_select);
             _select.AddBinding("<Mouse>/leftButton");
@@ -89,11 +94,12 @@ namespace Fairground.View.Attractions
             bool aimed = dragging || QuestUiAim.Hits(_sign, ReachMeters);
             _sign.localScale = aimed ? _signScale * 1.08f : _signScale;
             HudSignPanel.SetAimed(_sign, aimed);
-            if (dragging || !aimed || ExitPrompt.IsOpen || !QuestSelect.WasPressed(_select))
+            if (dragging || !aimed || ExitPrompt.BlocksPlay || !QuestSelect.WasPressed(_select))
                 return;
 
             FairgroundVisit.TryReceive(out FairgroundVisitState visit);
             ExitPrompt.ToggleLeave(visit);
+            FairFeedback.Play(FairCue.Click, 0.1f);
         }
 
         bool TryPlace()

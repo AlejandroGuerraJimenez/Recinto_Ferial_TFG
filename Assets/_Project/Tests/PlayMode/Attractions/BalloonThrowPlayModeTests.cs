@@ -15,6 +15,50 @@ namespace Fairground.Tests.PlayMode.Attractions
     public sealed class BalloonThrowPlayModeTests
     {
         [UnityTest]
+        public IEnumerator BurstReplaysWithoutCreatingCollidersOrReplacingPieces()
+        {
+            var burst = BombBurst.Prepare();
+            try
+            {
+                burst.Play(Vector3.zero);
+                var pieces = burst.GetComponentsInChildren<MeshFilter>();
+                Assert.AreEqual(34, pieces.Length);
+                foreach (var piece in pieces) Assert.IsNotNull(piece.sharedMesh);
+                Assert.IsEmpty(burst.GetComponentsInChildren<Collider>(true));
+                yield return new WaitForSeconds(1f);
+                Assert.IsFalse(burst.gameObject.activeSelf);
+                burst.Play(Vector3.one);
+                CollectionAssert.AreEqual(pieces, burst.GetComponentsInChildren<MeshFilter>());
+                foreach (var ring in burst.GetComponentsInChildren<LineRenderer>()) Assert.IsTrue(ring.enabled);
+            }
+            finally { Object.Destroy(burst.gameObject); }
+        }
+
+        [UnityTest]
+        public IEnumerator ExpiredProjectileReturnsOnceEvenWhenLeftVisible()
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            try
+            {
+                go.transform.position = Vector3.up * 100;
+                var dart = go.AddComponent<ThrowableBallView>();
+                JsonUtility.FromJsonOverwrite("{\"lifetimeSeconds\":0.001}", dart);
+                int returns = 0;
+                dart.UsePool(_ => returns++);
+                for (int round = 1; round <= 2; round++)
+                {
+                    dart.Rearm(go.transform.position, Quaternion.identity);
+                    dart.Launch(Vector3.forward);
+                    yield return new WaitForSeconds(.05f);
+                    yield return null;
+                    yield return null;
+                    Assert.AreEqual(round, returns);
+                }
+            }
+            finally { Object.Destroy(go); }
+        }
+
+        [UnityTest]
         public IEnumerator BalloonThrowScene_WaitsForStartThenOffersTheDarts()
         {
             yield return AttractionSceneTestHelper.LoadAttractionScene(AttractionCatalog.BalloonThrow.SceneName);

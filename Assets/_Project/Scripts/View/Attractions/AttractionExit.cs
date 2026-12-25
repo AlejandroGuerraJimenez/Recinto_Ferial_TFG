@@ -16,32 +16,24 @@ namespace Fairground.View.Attractions
 
         public static void ReturnToFairground(FairgroundVisitState visit)
         {
-            if (_loading)
+            if (!Load(AttractionScenes.Fairground))
                 return;
 
-#if FERIA_EVALUACION
-            EvaluationRecorder.Begin(AttractionScenes.Fairground);
-#endif
             ActivePhotorealisticCity.ReleaseCurrent();
             visit?.LeaveAttraction();
             Debug.Log("[Fairground] Return to map");
-            Load(AttractionScenes.Fairground);
         }
 
         public static bool TryEnter(string sceneName)
         {
-            if (_loading || string.IsNullOrEmpty(sceneName))
+            if (_loading)
                 return false;
 
             if (ActivePhotorealisticCity.Current != null)
-                return false;
+                return Failed();
 
             Debug.Log("[Fairground] Enter " + sceneName);
-#if FERIA_EVALUACION
-            EvaluationRecorder.Begin(sceneName);
-#endif
-            Load(sceneName);
-            return true;
+            return Load(sceneName);
         }
 
         public static void Enter(string sceneName)
@@ -49,16 +41,29 @@ namespace Fairground.View.Attractions
             TryEnter(sceneName);
         }
 
-        static void Load(string sceneName)
+        static bool Load(string sceneName)
         {
+            if (_loading)
+                return false;
+            if (string.IsNullOrEmpty(sceneName) || !Application.CanStreamedLevelBeLoaded(sceneName))
+                return Failed();
             _loading = true;
-            var operation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
-            if (operation == null)
+            AsyncOperation operation;
+            try
             {
-                _loading = false;
-                return;
+                operation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
             }
+            catch (System.Exception error)
+            {
+                Debug.LogException(error);
+                return Failed();
+            }
+            if (operation == null)
+                return Failed();
 
+#if FERIA_EVALUACION
+            EvaluationRecorder.Begin(sceneName);
+#endif
             operation.completed += _ =>
             {
                 _loading = false;
@@ -66,6 +71,16 @@ namespace Fairground.View.Attractions
                 EvaluationRecorder.Loaded();
 #endif
             };
+            PlaneDetectionStatusView.Transition(sceneName == AttractionScenes.Fairground
+                ? "Volviendo al mapa…" : "Cargando la atracción…");
+            return true;
+        }
+
+        static bool Failed()
+        {
+            _loading = false;
+            PlaneDetectionStatusView.Transition("No se pudo cargar la escena. Repite la selección para volver a intentarlo.", 5f);
+            return false;
         }
     }
 }

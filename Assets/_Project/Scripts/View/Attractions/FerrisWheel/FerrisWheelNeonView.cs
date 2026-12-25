@@ -89,7 +89,7 @@ namespace Fairground.View.Attractions.FerrisWheel
             for (int i = 0; i < materials.Count; i++)
             {
                 Material material = materials[i];
-                if (material == null || !material.HasProperty("_EmissionColor"))
+                if (!BlenderLook.PrepareEmission(material))
                     continue;
 
                 channel.Glows.Add(new Glow { Material = material, Base = BlenderLook.GetBase(material) });
@@ -104,7 +104,7 @@ namespace Fairground.View.Attractions.FerrisWheel
             {
                 Glow glow = channel.Glows[i];
                 if (glow.Material != null)
-                    BlenderLook.SetEmission(glow.Material, BlenderLook.Scale(glow.Base, intensity));
+                    BlenderLook.UpdateEmission(glow.Material, BlenderLook.Scale(glow.Base, intensity));
             }
         }
     }

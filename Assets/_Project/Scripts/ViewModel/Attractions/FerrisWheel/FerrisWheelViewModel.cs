@@ -32,12 +32,12 @@ namespace Fairground.ViewModel.Attractions.FerrisWheel
             StateChanged?.Invoke();
         }
 
-        public void Advance(float deltaSeconds)
+        public void Advance(float deltaSeconds, bool passengerOnBoard = true)
         {
             if (!IsRiding)
                 return;
 
-            _ride.Advance(deltaSeconds);
+            _ride.Advance(deltaSeconds, passengerOnBoard);
         }
     }
 }

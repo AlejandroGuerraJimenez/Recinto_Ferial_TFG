@@ -15,6 +15,8 @@ namespace Fairground.View
         readonly List<int> rails = new(), steel = new(), concrete = new();
         Mesh mesh;
         const int Sides = 10;
+        readonly Vector2[] circle = new Vector2[Sides+1];
+        int previewRings = -1;
         public static Vector3 U(V p) => new(p.X,p.Y,p.Z);
 
         // Cache source buffers once. All repetitions go into the assembly mesh, without per-tie objects.
@@ -61,6 +63,11 @@ namespace Fairground.View
 
         void Awake()
         {
+            for (int i=0;i<=Sides;i++)
+            {
+                float angle = 2*Mathf.PI*(i/(float)Sides);
+                circle[i] = new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));
+            }
             tie = Module.Load("CrossTie");
             footModule = Module.Load("SupportBase");
             column = Module.Load("SupportColumn");
@@ -81,8 +88,12 @@ namespace Fairground.View
         {
             vertices.Clear(); normals.Clear(); uv.Clear();
             rails.Clear(); steel.Clear(); concrete.Clear();
-            Rail(path,-.6f,-.075f,.075f,rails);
-            Rail(path,.6f,-.075f,.075f,rails);
+            int rings = path.Samples.Count;
+            while (rings>0 && path.Samples[rings-1].Segment<0) rings--;
+            bool reuse = preview && rings == previewRings;
+            previewRings = preview ? rings : -1;
+            Rail(path,-.6f,-.075f,.075f,reuse ? null : rails);
+            Rail(path,.6f,-.075f,.075f,reuse ? null : rails);
             if (!preview)
             {
                 Rail(path,0,-.55f,.15f,steel);
@@ -117,11 +128,15 @@ namespace Fairground.View
                     Beam(head-U(s.Right)*.45f,head+U(s.Right)*.45f,.19f,concrete);
                 }
             }
-            mesh.Clear();
+            if (!reuse) mesh.Clear();
             mesh.SetVertices(vertices); mesh.SetNormals(normals); mesh.SetUVs(0,uv);
-            mesh.subMeshCount = 3;
-            mesh.SetTriangles(rails,0,false); mesh.SetTriangles(steel,1,false);
-            mesh.SetTriangles(concrete,2,false); mesh.RecalculateBounds();
+            if (!reuse)
+            {
+                mesh.subMeshCount = 3;
+                mesh.SetTriangles(rails,0,false); mesh.SetTriangles(steel,1,false);
+                mesh.SetTriangles(concrete,2,false);
+            }
+            mesh.RecalculateBounds();
         }
 
         static Vector3 Center(TrackSample s, float x, float y) =>
@@ -159,10 +174,10 @@ namespace Fairground.View
             for (int i=0;i<=Sides;i++)
             {
                 float f = i/(float)Sides;
-                var normal = right*Mathf.Cos(2*Mathf.PI*f)+up*Mathf.Sin(2*Mathf.PI*f);
+                var normal = right*circle[i].x+up*circle[i].y;
                 int k = vertices.Count;
                 vertices.Add(center+normal*radius); normals.Add(normal); uv.Add(new Vector2(f,distance));
-                if (!join || i==0) continue;
+                if (!join || i==0 || indices==null) continue;
                 int a = k-Sides-2;
                 indices.Add(a); indices.Add(a+1); indices.Add(k);
                 indices.Add(a); indices.Add(k); indices.Add(k-1);

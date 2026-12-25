@@ -94,6 +94,9 @@ namespace Fairground.View.Attractions
 
         protected void ResolveAndDestroy()
         {
+            // A pooled prop may stay visible until the next round.
+            if (_resolved) return;
+            _despawnAt = -1f;
             NotifyResolved();
             if (_returnToPool != null)
             {

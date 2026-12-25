@@ -31,7 +31,7 @@ namespace Fairground.Model.Attractions.FerrisWheel
             Phase = FerrisWheelPhase.Riding;
         }
 
-        public void Advance(float deltaSeconds)
+        public void Advance(float deltaSeconds, bool passengerOnBoard = true)
         {
             if (Phase != FerrisWheelPhase.Riding)
                 return;
@@ -41,7 +41,7 @@ namespace Fairground.Model.Attractions.FerrisWheel
                 _rules.DegreesPerSecond,
                 deltaSeconds);
 
-            if (deltaSeconds <= 0f || CircuitComplete)
+            if (!passengerOnBoard || deltaSeconds <= 0f || CircuitComplete)
                 return;
 
             float step = _rules.DegreesPerSecond * deltaSeconds;

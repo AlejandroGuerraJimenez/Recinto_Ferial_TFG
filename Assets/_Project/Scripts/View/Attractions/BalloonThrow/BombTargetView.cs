@@ -14,7 +14,7 @@ namespace Fairground.View.Attractions.BalloonThrow
         Collider _collider;
         Renderer[] _parts;
         bool[] _drawn;
-        GameObject _burst;
+        BombBurst _burst;
 
         public event Action<BombTargetView> Exploded;
         public bool IsExploded => _exploded;
@@ -24,6 +24,12 @@ namespace Fairground.View.Attractions.BalloonThrow
             _restScale = transform.localScale;
             _collider = GetComponent<Collider>();
             CacheParts();
+            _burst = BombBurst.Prepare();
+        }
+
+        void OnDestroy()
+        {
+            if (_burst != null) Destroy(_burst.gameObject);
         }
 
         void OnCollisionEnter(Collision collision) => TryExplode(collision.collider);
@@ -44,7 +50,7 @@ namespace Fairground.View.Attractions.BalloonThrow
             _exploded = false;
             transform.localScale = _restScale;
             if (_burst != null)
-                Destroy(_burst);
+                _burst.gameObject.SetActive(false);
 
             if (_collider != null)
                 _collider.enabled = true;
@@ -71,10 +77,7 @@ namespace Fairground.View.Attractions.BalloonThrow
                 _collider.enabled = false;
 
             SetDrawn(false);
-            if (_burst != null)
-                Destroy(_burst);
-
-            _burst = BombBurst.Create(transform.position);
+            _burst.Play(transform.position);
             Exploded?.Invoke(this);
         }
 

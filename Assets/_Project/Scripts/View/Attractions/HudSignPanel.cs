@@ -54,7 +54,10 @@ namespace Fairground.View.Attractions
             if (sign == null || sign._material == null)
                 return;
 
-            sign._material.SetFloat(GlowId, aimed ? GlowAimed : GlowRest);
+            if (sign._material.HasProperty(GlowId))
+                sign._material.SetFloat(GlowId, aimed ? GlowAimed : GlowRest);
+            else
+                sign._material.color = FallbackColor(aimed);
         }
 
         void OnDestroy()
@@ -71,23 +74,31 @@ namespace Fairground.View.Attractions
         static Material CreateMaterial(float aspect)
         {
             var source = Resources.Load<Material>(TemplateResourceName);
-            Material material = source != null ? new Material(source) : FallbackMaterial();
-            if (material == null)
+            var shader = source != null ? source.shader : null;
+            if (!IsPanelShader(shader))
             {
-                Debug.LogError("HudSignPanel: missing HudSignPanel material and shader.");
-                return null;
+                source = null;
+                shader = Shader.Find("Fairground/HudSignPanel");
             }
 
+            if (!IsPanelShader(shader))
+            {
+                Debug.LogWarning($"HudSignPanel: using plain background on {SystemInfo.graphicsDeviceType}.");
+                var plain = Rendering.PrimitiveMaterialApplier.Shared(FallbackColor(false));
+                return plain != null ? new Material(plain) : null;
+            }
+
+            var material = source != null ? new Material(source) : new Material(shader);
             material.SetFloat(AspectId, aspect);
             material.SetFloat(GlowId, GlowRest);
             return material;
         }
 
-        static Material FallbackMaterial()
-        {
-            var shader = Shader.Find("Fairground/HudSignPanel");
-            return shader != null ? new Material(shader) : null;
-        }
+        static bool IsPanelShader(Shader shader) =>
+            shader != null && shader.name == "Fairground/HudSignPanel" && shader.isSupported;
+
+        static Color FallbackColor(bool aimed) =>
+            aimed ? new Color(0.06f, 0.32f, 0.42f) : new Color(0.04f, 0.07f, 0.11f);
 
         static Mesh QuadMesh()
         {

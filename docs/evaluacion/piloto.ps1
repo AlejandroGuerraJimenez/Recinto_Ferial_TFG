@@ -1,4 +1,5 @@
-param([Parameter(Mandatory=$true)][ValidateSet("comprobar","instalar","extraer")][string]$Accion)
+param([Parameter(Mandatory=$true)][ValidateSet("comprobar","instalar","extraer")][string]$Accion,
+      [ValidatePattern('^[0-9a-f]{32}$')][string]$Sesion)
 $ErrorActionPreference = "Stop"
 $adb = "C:\Program Files\Unity\Hub\Editor\6000.6.2f1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK\platform-tools\adb.exe"
 $apk = Join-Path $PSScriptRoot "..\..\build\Feria_TFG_Piloto.apk"
@@ -17,9 +18,17 @@ if ($Accion -eq "instalar") {
     & $adb -s $serial shell pm path $paquete
     exit $LASTEXITCODE
 }
-$destino = Join-Path $HOME ("FeriaPiloto\" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+$base = "/sdcard/Android/data/$paquete/files/Evaluacion"
+$listaSesiones = & $adb -s $serial shell ls -1t $base
+if ($LASTEXITCODE -ne 0) { throw "No se pudo consultar la lista de sesiones." }
+$sesiones = @($listaSesiones | Where-Object { $_ -cmatch '^[0-9a-f]{32}$' })
+if (!$sesiones.Count) { throw "No hay sesiones disponibles." }
+if (!$Sesion) { $Sesion = $sesiones[0] }
+if ($Sesion -cnotin $sesiones) { throw "La sesion indicada no existe." }
+Write-Output "Sesion seleccionada: $Sesion"
+$destino = Join-Path $HOME ("FeriaPiloto\" + (Get-Date -Format "yyyyMMdd-HHmmss-fff"))
 New-Item -ItemType Directory -Path $destino | Out-Null
-& $adb -s $serial pull "/sdcard/Android/data/$paquete/files/Evaluacion" $destino
+& $adb -s $serial pull "$base/$Sesion" $destino
 if ($LASTEXITCODE -ne 0) { throw "No se recuperaron los datos del piloto." }
 $capturas = @(Get-ChildItem $destino -Recurse -File -Filter frames.csv)
 if (!$capturas.Count) { throw "No se encontraron capturas." }

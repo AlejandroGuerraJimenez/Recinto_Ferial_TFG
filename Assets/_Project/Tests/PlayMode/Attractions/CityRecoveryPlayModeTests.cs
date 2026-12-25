@@ -1,6 +1,7 @@
 using System.Collections;
 using Fairground.Core.Attractions;
 using Fairground.Tests.PlayMode.Support;
+using Fairground.View;
 using Fairground.View.Attractions;
 using NUnit.Framework;
 using UnityEngine;
@@ -15,6 +16,19 @@ namespace Fairground.Tests.PlayMode.Attractions
     {
         GameObject _camera;
         GameObject _host;
+
+        [Test]
+        public void UnknownSceneDoesNotLockTheNextTransition()
+        {
+            MainCamera();
+            var existing = Object.FindAnyObjectByType<PlaneDetectionStatusView>();
+            Assert.IsFalse(AttractionExit.TryEnter("MissingFairgroundScene"));
+            Assert.IsFalse(AttractionExit.IsBusy);
+            var notice = Object.FindAnyObjectByType<PlaneDetectionStatusView>();
+            Assert.IsNotNull(notice);
+            StringAssert.Contains("volver a intentarlo", notice.GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+            if (existing == null) Object.Destroy(notice.gameObject);
+        }
 
         [TearDown]
         public void TearDown()
@@ -78,6 +92,31 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.IsFalse(ride.transform.Find("CityRecovery/Jugar sin ciudad").gameObject.activeSelf);
             Assert.IsTrue(ride.transform.Find("CityRecovery/Reintentar").gameObject.activeSelf);
             Assert.IsTrue(ride.transform.Find("CityRecovery/Volver al mapa").gameObject.activeSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator TileBudgetDefersVisibleTileWithoutStarvingIt()
+        {
+            Camera eyes = MainCamera();
+            _host = new GameObject("Booth");
+            var city = _host.AddComponent<ActivePhotorealisticCity>();
+            city.HoldForTest = true;
+            city.AssumeNetwork(true);
+            ActivePhotorealisticCity.Open(_host, "Rio", () => null, null, eyes);
+            for (int i = 0; i < ActivePhotorealisticCity.TileChecksPerFrame; ++i)
+            {
+                var tile = new GameObject("Empty");
+                tile.transform.SetParent(_host.transform);
+                city.AcceptTile(city.LoadGeneration, null, tile);
+            }
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cube.transform.SetParent(_host.transform);
+            cube.transform.position = eyes.transform.position + 2 * eyes.transform.forward;
+            city.AcceptTile(city.LoadGeneration, null, cube);
+            yield return null;
+            Assert.IsFalse(city.MeshVisible);
+            yield return null;
+            Assert.IsTrue(city.MeshVisible);
         }
 
         [UnityTest]

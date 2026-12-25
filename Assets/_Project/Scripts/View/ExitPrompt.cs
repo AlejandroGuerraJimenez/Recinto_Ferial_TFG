@@ -32,8 +32,25 @@ namespace Fairground.View
         Vector3 _confirmScale;
         Vector3 _cancelScale;
         InputAction _select;
+        Vector3 _offset;
+        int _shownFrame;
+        bool _cancelHeld;
 
         public static bool IsOpen => _instance != null && _instance.isActiveAndEnabled;
+        static int _closedFrame = -1;
+        static bool _rearm;
+        public static bool BlocksPlay
+        {
+            get
+            {
+                if (IsOpen || Time.frameCount == _closedFrame) return true;
+                if (_rearm) _rearm = ButtonHeld();
+                return _rearm;
+            }
+        }
+
+        static bool ButtonHeld() => QuestSelect.TriggerHeld(true) || QuestSelect.TriggerHeld(false)
+            || QuestSelect.SecondaryHeld(true) || QuestSelect.MenuHeld(false);
 
         public static void ToggleLeave(FairgroundVisitState visit)
         {
@@ -95,7 +112,17 @@ namespace Fairground.View
             if (camera == null)
                 return;
 
-            Place(camera);
+            // Follow cabin translation, but keep the opening orientation so gaze can reach both buttons.
+            if (_offset == Vector3.zero)
+                Place(camera);
+            transform.position = camera.transform.position + _offset;
+            bool cancel = QuestSelect.SecondaryHeld(true) || QuestSelect.MenuHeld(false);
+            if ((cancel && !_cancelHeld) || Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            {
+                Close();
+                return;
+            }
+            _cancelHeld = cancel;
             bool confirmAimed = QuestUiAim.HitsAny(_confirm, Reach);
             bool cancelAimed = QuestUiAim.HitsAny(_cancel, Reach);
             if (_confirm != null)
@@ -103,13 +130,13 @@ namespace Fairground.View
             if (_cancel != null)
                 _cancel.localScale = cancelAimed ? _cancelScale * 1.08f : _cancelScale;
 
-            if (!QuestSelect.WasPressed(_select))
+            if (_shownFrame == Time.frameCount || !QuestSelect.WasPressed(_select))
                 return;
 
-            if (confirmAimed || KeyboardConfirmed())
-                Confirm();
-            else if (cancelAimed)
+            if (cancelAimed)
                 Close();
+            else if (confirmAimed || KeyboardConfirmed())
+                Confirm();
         }
 
         void Show(Kind kind, FairgroundVisitState visit)
@@ -123,11 +150,18 @@ namespace Fairground.View
                     : "¿Salir de la atracción?";
             }
 
+            _shownFrame = Time.frameCount;
+            _cancelHeld = QuestSelect.SecondaryHeld(true) || QuestSelect.MenuHeld(false);
+            _offset = Vector3.zero;
+            if (Camera.main != null)
+                Place(Camera.main);
             gameObject.SetActive(true);
         }
 
         void Close()
         {
+            _closedFrame = Time.frameCount;
+            _rearm = ButtonHeld();
             _kind = Kind.None;
             _visit = null;
             gameObject.SetActive(false);
@@ -157,8 +191,9 @@ namespace Fairground.View
             if (forward.sqrMagnitude < 0.0001f)
                 return;
 
+            _offset = forward * Distance;
             transform.SetPositionAndRotation(
-                eyes.position + forward * Distance,
+                eyes.position + _offset,
                 Quaternion.LookRotation(-forward, eyes.up));
         }
 

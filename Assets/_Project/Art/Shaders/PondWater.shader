@@ -36,6 +36,7 @@ Shader "Fairground/PondWater"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
+            #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -56,6 +57,7 @@ Shader "Fairground/PondWater"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct Varyings
@@ -65,6 +67,7 @@ Shader "Fairground/PondWater"
                 float3 normalWS : TEXCOORD1;
                 float2 uv : TEXCOORD2;
                 float fogFactor : TEXCOORD3;
+                UNITY_VERTEX_OUTPUT_STEREO
             };
 
             float WaveHeight(float2 uv)
@@ -79,6 +82,8 @@ Shader "Fairground/PondWater"
             Varyings vert(Attributes input)
             {
                 Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
                 float2 centered = input.uv - 0.5;
                 float radial = saturate(1.0 - length(centered) * 2.2);
                 input.positionOS.y += WaveHeight(input.uv) * _WaveHeight * radial;
@@ -94,6 +99,7 @@ Shader "Fairground/PondWater"
 
             half4 frag(Varyings input) : SV_Target
             {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 float2 centered = input.uv - 0.5;
                 float dist = length(centered);
                 clip(_DiscRadius - dist);

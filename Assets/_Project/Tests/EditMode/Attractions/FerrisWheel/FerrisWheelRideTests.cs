@@ -8,6 +8,20 @@ namespace Fairground.Tests.EditMode.Attractions.FerrisWheel
     public sealed class FerrisWheelRideTests
     {
         [Test]
+        public void WaitingAtTicketBoothDoesNotCountTowardsTheRide()
+        {
+            var ride = new FerrisWheelRide(new FerrisWheelRules(90f));
+            ride.Start();
+            ride.Advance(5f, false);
+            Assert.AreEqual(90f, ride.AngleDegrees, 0.001f);
+            Assert.IsFalse(ride.CircuitComplete);
+            ride.Advance(3f, true);
+            Assert.IsFalse(ride.CircuitComplete);
+            ride.Advance(1f, true);
+            Assert.IsTrue(ride.CircuitComplete);
+        }
+
+        [Test]
         public void AttractionScenes_MapsFerrisWheelId()
         {
             Assert.AreEqual(4, (int)AttractionId.FerrisWheel);

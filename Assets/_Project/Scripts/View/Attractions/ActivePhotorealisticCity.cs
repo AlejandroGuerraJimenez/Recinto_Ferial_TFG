@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using CesiumForUnity;
+using Fairground.View.Attractions.Rendering;
 using Fairground.Core.Attractions;
 using Fairground.View;
 using Fairground.ViewModel;
@@ -19,6 +20,9 @@ namespace Fairground.View.Attractions
     public sealed class ActivePhotorealisticCity : MonoBehaviour
     {
         public static ActivePhotorealisticCity Current { get; private set; }
+        internal static bool RecoveryOpen => Current != null && Current._card != null && Current._card.activeInHierarchy;
+        readonly Plane[] _frustum = new Plane[6];
+        readonly System.Collections.Generic.List<MeshRenderer> _renderers = new();
 
         readonly CityRequestGate _gate = new CityRequestGate();
         readonly CityLoadSignals _signals = new CityLoadSignals();
@@ -39,7 +43,8 @@ namespace Fairground.View.Attractions
         System.Func<Cesium3DTileset> _createTileset;
         Cesium3DTileset.TilesetLoadFailureDelegate _failureHandler;
         System.Action<GameObject> _tileHandler;
-        readonly System.Collections.Generic.List<GameObject> _pendingTiles = new System.Collections.Generic.List<GameObject>();
+        internal const int TileChecksPerFrame = 4;
+        readonly System.Collections.Generic.Queue<GameObject> _pendingTiles = new();
         bool _playingPlain;
         bool _cardPlaced;
         float _openedAt;
@@ -119,17 +124,31 @@ namespace Fairground.View.Attractions
             if (_signals.TilesetFailed || _signals.MeshVisible)
                 return;
 
-            for (int i = _pendingTiles.Count - 1; i >= 0; --i)
+            if (_pendingTiles.Count == 0 || _headset == null) return;
+            GeometryUtility.CalculateFrustumPlanes(_headset, _frustum);
+            int budget = Mathf.Min(TileChecksPerFrame, _pendingTiles.Count);
+            while (budget-- > 0)
             {
-                GameObject tile = _pendingTiles[i];
-                if (tile == null)
-                {
-                    _pendingTiles.RemoveAt(i);
-                    continue;
-                }
+                GameObject tile = _pendingTiles.Dequeue();
+                if (tile == null) continue;
 
-                if (!tile.activeInHierarchy || tile.GetComponentInChildren<MeshRenderer>() == null)
+                // Retry in order. A tile may become active or acquire a renderer later.
+                _pendingTiles.Enqueue(tile);
+                if (!tile.activeInHierarchy)
                     continue;
+
+                tile.GetComponentsInChildren(false, _renderers);
+                bool visible = false;
+                foreach (var mesh in _renderers)
+                {
+                    if (!mesh.enabled || mesh.forceRenderingOff ||
+                        (_headset.cullingMask & (1 << mesh.gameObject.layer)) == 0 ||
+                        !GeometryUtility.TestPlanesAABB(_frustum, mesh.bounds)) continue;
+                    visible = true;
+                    break;
+                }
+                _renderers.Clear();
+                if (!visible) continue;
 
                 _signals.NoteMesh();
                 _pendingTiles.Clear();
@@ -158,7 +177,7 @@ namespace Fairground.View.Attractions
             if (!_gate.IsCurrent(generation))
                 return;
 
-            _pendingTiles.Add(tile);
+            _pendingTiles.Enqueue(tile);
         }
 
         internal void AcceptFailure(int generation, Cesium3DTileset source)
@@ -272,6 +291,11 @@ namespace Fairground.View.Attractions
 
         void OnEnable()
         {
+            if (_select != null)
+            {
+                _select.Enable();
+                return;
+            }
             _select = new InputAction("CityRecovery", InputActionType.Button);
             QuestSelect.AddTriggerBindings(_select);
             _select.AddBinding("<Mouse>/leftButton");
@@ -326,7 +350,7 @@ namespace Fairground.View.Attractions
                 _cardPlaced = true;
             }
 
-            if (QuestSelect.WasPressed(_select))
+            if (!ExitPrompt.BlocksPlay && QuestSelect.WasPressed(_select))
                 Pick();
         }
 
@@ -381,6 +405,7 @@ namespace Fairground.View.Attractions
 
             _plainCourt = GameObject.CreatePrimitive(PrimitiveType.Plane);
             _plainCourt.name = "PlainCourt";
+            PrimitiveMaterialApplier.Apply(_plainCourt, new Color(0.18f, 0.25f, 0.3f));
             _plainCourt.transform.SetParent(transform, false);
             _plainCourt.transform.localScale = new Vector3(4f, 1f, 4f);
         }
@@ -401,6 +426,7 @@ namespace Fairground.View.Attractions
         {
             var plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
             plate.name = caption;
+            PrimitiveMaterialApplier.Apply(plate, new Color(0.04f, 0.18f, 0.26f));
             plate.transform.SetParent(parent, false);
             plate.transform.localPosition = local;
             plate.transform.localScale = new Vector3(0.46f, 0.1f, 0.02f);

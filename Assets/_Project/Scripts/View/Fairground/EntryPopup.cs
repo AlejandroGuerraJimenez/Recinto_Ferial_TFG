@@ -200,6 +200,7 @@ namespace Fairground.View
             var bridge = new GameObject("HoverBridge");
             bridge.transform.SetParent(transform, false);
             bridge.AddComponent<BoxCollider>();
+            bridge.AddComponent<HoverBridge>();
             _bridge = bridge.transform;
             FitBridge(1f);
         }
@@ -220,9 +221,9 @@ namespace Fairground.View
         }
     }
 
-    /// <summary>
-    /// Collider marker for the entry button. The parcel that owns it is the attraction.
-    /// </summary>
+    // The invisible bridge keeps a card open while crossing the gap to its button.
+    sealed class HoverBridge : MonoBehaviour { }
+
     sealed class EntryButton : MonoBehaviour
     {
     }

@@ -29,7 +29,7 @@ namespace Fairground.View.Attractions.PunchingBall
         MaterialPropertyBlock _tint;
 
         public event Action<PunchPadView, float> Punched;
-        public bool CanAcceptPunch => _accepting && Time.time >= _nextPunchAt;
+        public bool CanAcceptPunch => _accepting && !ExitPrompt.BlocksPlay && Time.time >= _nextPunchAt;
 
         void Awake()
         {

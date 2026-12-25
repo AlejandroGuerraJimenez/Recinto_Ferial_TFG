@@ -218,6 +218,29 @@ namespace Fairground.Tests.EditMode.Attractions.RollerCoaster
         }
 
         [Test]
+        public void DragBufferMatchesIndependentSnapshotsAcrossEdits()
+        {
+            var editor = Demo();
+            foreach (int i in new[] { 0, 4, 8, -1 })
+            {
+                if (i == -1) Assert.IsTrue(editor.Reopen());
+                var origin = i < 0 ? new Vector3(-28, 4, -12) : editor.Points[i].Position;
+                var buffer = editor.PreviewDrag(i, origin);
+                foreach (float height in new[] { 3f, 9f, 0f })
+                {
+                    var point = origin + Vector3.UnitY * height;
+                    var fresh = i < 0 ? editor.PreviewAdd(point) : editor.PreviewMove(i, point);
+                    var drag = editor.PreviewDrag(i, point);
+                    Assert.AreSame(buffer, drag);
+                    CollectionAssert.AreEqual(fresh.Samples, drag.Samples);
+                    CollectionAssert.AreEqual(fresh.Issues, drag.Issues);
+                    Assert.AreEqual(fresh.MaxSlope, drag.MaxSlope);
+                    Assert.AreEqual(fresh.MaxHeight, drag.MaxHeight);
+                }
+            }
+        }
+
+        [Test]
         public void PreviewIsDisposableAndDragIsOneOperation()
         {
             var editor = Demo();
@@ -365,6 +388,19 @@ namespace Fairground.Tests.EditMode.Attractions.RollerCoaster
                 Assert.IsFalse(workshop.TryToggleSimulation());
                 Assert.AreEqual("Corrige el recorrido antes de simular", workshop.Notice);
                 Assert.IsTrue(workshop.Demo());
+                var previous = workshop.Editor.Export().coordinates;
+                Assert.IsFalse(workshop.RequestReplacement(CoasterWorkshopViewModel.Replacement.Clear, 1));
+                Assert.IsFalse(workshop.RequestReplacement(CoasterWorkshopViewModel.Replacement.Clear, 1.1));
+                workshop.CancelReplacement();
+                Assert.IsFalse(workshop.RequestReplacement(CoasterWorkshopViewModel.Replacement.Clear, 2));
+                Assert.IsTrue(workshop.ExpireReplacement(9));
+                Assert.IsFalse(workshop.RequestReplacement(CoasterWorkshopViewModel.Replacement.Demo, 10));
+                Assert.IsFalse(workshop.RequestReplacement(CoasterWorkshopViewModel.Replacement.Clear, 11));
+                CollectionAssert.AreEqual(previous, workshop.Editor.Export().coordinates);
+                Assert.IsTrue(workshop.RequestReplacement(CoasterWorkshopViewModel.Replacement.Clear, 12));
+                Assert.AreEqual(0, workshop.Editor.Points.Count);
+                Assert.IsTrue(workshop.Undo());
+                CollectionAssert.AreEqual(previous, workshop.Editor.Export().coordinates);
                 Assert.IsTrue(workshop.Editor.Build().Valid);
                 Assert.IsTrue(workshop.TryToggleSimulation());
                 Assert.IsNotNull(workshop.Ride);

@@ -11,6 +11,7 @@ namespace Fairground.View.Attractions.FerrisWheel
         Transform[] _cabins;
 
         public Transform Wheel => _wheel;
+        public bool PassengerOnBoard { get; internal set; }
         public int CabinCount => _cabins == null ? 0 : _cabins.Length;
 
         public void Configure(Transform wheel, Transform[] cabins)

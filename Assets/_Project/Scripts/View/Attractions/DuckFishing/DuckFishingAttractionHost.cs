@@ -50,14 +50,14 @@ namespace Fairground.View.Attractions.DuckFishing
                 _startButton.Pressed += OnStartPressed;
 
             OpenMatch();
-            _session.Bind(this, AttractionId.DuckFishing, () => _viewModel.Phase, () => _viewModel.Score, PressStart, Leave, PlayHard);
+            MatchProgressWatch.Attach(this, AttractionId.DuckFishing, () => _viewModel.Phase, () => _viewModel.Score);
         }
 
         void Awake() => _controls = new AttractionMatchControls(RestartMatch, headsetTriggers: true);
 
         void Update()
         {
-            if (_controls == null)
+            if (_controls == null || ExitPrompt.BlocksPlay)
                 return;
 
             _controls.Tick();
@@ -67,7 +67,8 @@ namespace Fairground.View.Attractions.DuckFishing
 
             Cruise();
             UpdateHookAvailability();
-            if (_controls.Input.PlayPressed)
+            if (_controls.Input.PlayPressed && !QuestUiAim.PointsAtSign(24f)
+                && !ActivePhotorealisticCity.RecoveryOpen)
                 rod?.Hook?.TryStartDip();
         }
 
@@ -131,7 +132,10 @@ namespace Fairground.View.Attractions.DuckFishing
                 return;
 
             if (action())
+            {
+                FairFeedback.Play(FairCue.Catch, 0.18f);
                 UpdateHookAvailability();
+            }
         }
 
         void UpdateHookAvailability()
@@ -226,10 +230,6 @@ namespace Fairground.View.Attractions.DuckFishing
                     ducks[i].SetCruise(moving, speed);
             }
         }
-
-        void PlayHard() => BoothMatchSession.PlayHard(PressStart);
-
-        void Leave() => BoothMatchSession.Leave();
 
         void CaptureTargetRoot()
         {

@@ -38,12 +38,12 @@ namespace Fairground.View.Attractions
             _look = new InputAction("DesktopLook", InputActionType.Value, "<Mouse>/delta");
         }
 
-        public bool RestartPressed => _restart != null && !ExitPrompt.IsOpen && _restart.WasPressedThisFrame();
+        public bool RestartPressed => _restart != null && !ExitPrompt.BlocksPlay && _restart.WasPressedThisFrame();
 
-        public bool PlayPressed => _play != null && !ExitPrompt.IsOpen
+        public bool PlayPressed => _play != null && !ExitPrompt.BlocksPlay
             && (_headsetTriggers ? QuestSelect.WasPressed(_play) : _play.WasPressedThisFrame());
 
-        public bool PlayHeld => _play != null && !ExitPrompt.IsOpen
+        public bool PlayHeld => _play != null && !ExitPrompt.BlocksPlay
             && (_play.IsPressed()
                 || (_headsetTriggers && (QuestSelect.TriggerHeld(true) || QuestSelect.TriggerHeld(false))));
 

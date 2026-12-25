@@ -47,7 +47,7 @@ namespace Fairground.View.Attractions.BasketballHoop
                 _startButton.Pressed += OnStartPressed;
 
             OpenMatch();
-            _session.Bind(this, AttractionId.BasketballHoop, () => _viewModel.Phase, () => _viewModel.Score, PressStart, Leave, PlayHard);
+            MatchProgressWatch.Attach(this, AttractionId.BasketballHoop, () => _viewModel.Phase, () => _viewModel.Score);
         }
 
         void Awake()
@@ -58,6 +58,8 @@ namespace Fairground.View.Attractions.BasketballHoop
 
         void Update()
         {
+            if (ExitPrompt.BlocksPlay)
+                return;
             _match?.Tick();
             Preview();
             if (_viewModel == null || !_viewModel.IsPlaying)
@@ -106,7 +108,11 @@ namespace Fairground.View.Attractions.BasketballHoop
                 hoop.Scored -= OnBasket;
         }
 
-        void OnBasket(BasketballBallView ball) => _match.ApplyAndRefresh(_viewModel.TryRegisterBasket);
+        void OnBasket(BasketballBallView ball)
+        {
+            if (_match.ApplyAndRefresh(_viewModel.TryRegisterBasket))
+                FairFeedback.Play(FairCue.Basket, 0.2f);
+        }
 
         void OnStartPressed() => PressStart();
 
@@ -143,10 +149,6 @@ namespace Fairground.View.Attractions.BasketballHoop
 
             _session.TryPreview(_viewModel.Phase, _viewModel.LoadProfile);
         }
-
-        void PlayHard() => BoothMatchSession.PlayHard(PressStart);
-
-        void Leave() => BoothMatchSession.Leave();
 
         void EndRound()
         {

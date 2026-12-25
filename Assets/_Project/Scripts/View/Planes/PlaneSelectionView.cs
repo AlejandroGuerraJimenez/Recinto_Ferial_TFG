@@ -34,6 +34,7 @@ namespace Fairground.View
         PlanePointer _pointer;
         SelectedTrackableGuard _trackable;
         PlaneAimController _aim;
+        RightControllerAim _hands;
         AimRayView _aimView;
         PlaneSelectionInput _input;
         PlaneAppearanceController _appearance;
@@ -170,11 +171,16 @@ namespace Fairground.View
             PumpDetection();
             _catalog.Prune();
             _standIn.Tick(_catalog);
+            if (!ExitPrompt.BlocksPlay) _hands.ChooseHand();
             _aim.Update(State);
             _appearance.Apply(State);
-            _input.Read();
-            _aimView.Draw(ShowAim(), _aim.Origin, _aim.End, _aim.Hovered != null);
+            _input.Read(ExitPrompt.BlocksPlay || AttractionExit.IsBusy);
+            _aimView.Draw(!ExitPrompt.IsOpen && ShowAim(), _aim.Origin, _aim.End, _aim.Hovered != null);
             var status = DescribeStatus();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!RightControllerAim.HasTracking && _permissionGranted)
+                status = "Sin seguimiento. Acerca un mando al visor para volver a apuntar.";
+#endif
             _status?.Present(status);
             LogStatus(status);
         }
@@ -307,6 +313,8 @@ namespace Fairground.View
             Debug.LogWarning("Scene permission denied (" + ScenePermissionRequester.UseScenePermission + "). Plane detection stays off.");
         }
 
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
         void LogStatus(string status)
         {
             if (_catalog.CandidateCount() > 0 || Time.unscaledTime < _nextReport)
@@ -352,9 +360,7 @@ namespace Fairground.View
 
         void Submit(DetectedPlane snapshot)
         {
-            if (_viewModel.SelectPlane(snapshot))
-                LogSelected(snapshot);
-            else
+            if (!_viewModel.SelectPlane(snapshot))
                 ReleaseHold();
         }
 
@@ -437,10 +443,11 @@ namespace Fairground.View
 
         IAimRaySource AimSource()
         {
+            _hands = new RightControllerAim(rightController);
 #if UNITY_EDITOR
-            return new FirstAvailableAim(new RightControllerAim(rightController), new EditorCameraAim());
+            return new FirstAvailableAim(_hands, new EditorCameraAim());
 #else
-            return new RightControllerAim(rightController);
+            return _hands;
 #endif
         }
 
@@ -460,9 +467,5 @@ namespace Fairground.View
             _permissionSettled = true;
         }
 
-        static void LogSelected(DetectedPlane snapshot)
-        {
-            Debug.Log("Plane selected: " + snapshot.Id + " (" + snapshot.Classification + ").");
-        }
     }
 }

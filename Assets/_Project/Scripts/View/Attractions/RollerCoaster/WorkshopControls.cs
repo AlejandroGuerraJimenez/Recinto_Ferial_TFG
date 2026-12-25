@@ -1,4 +1,5 @@
 using Fairground.Model.Attractions.RollerCoaster;
+using Replacement = Fairground.ViewModel.Attractions.RollerCoaster.CoasterWorkshopViewModel.Replacement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.ARSubsystems;
@@ -14,6 +15,8 @@ namespace Fairground.View
             "Deshacer","Rehacer","Centrar","Reubicar","Demo","Limpiar"};
         static Vector3 ButtonPosition(int i) => new((i%6-2.5f)*.16f,.112f,-.312f-.055f*(i/6));
         readonly RightControllerAim aim = new(null);
+        bool? lastPointerRight;
+        bool waitForRelease;
         bool desktop, prevTrigger, prevGrip, prevA, prevB, prevX, prevStick, precision;
         int grab=-1, deleting=-1, hands;
         float hold, altitude=3, adjust, turnCooldown;
@@ -42,6 +45,7 @@ namespace Fairground.View
 
         void Commit(bool changed)
         {
+            session.CancelReplacement();
             CancelGesture();
             if (changed) UpdateDesign();
             else { notice = editor.Error; RefreshStatus(); }
@@ -50,11 +54,20 @@ namespace Fairground.View
         void Action(int i)
         {
             CancelGesture();
+            if (i == 10 || i == 11)
+            {
+                if (session.RequestReplacement(i == 10 ? Replacement.Demo : Replacement.Clear, Time.unscaledTimeAsDouble))
+                    Commit(true);
+                else RefreshStatus();
+                return;
+            }
+            session.CancelReplacement();
             notice = "";
             switch (i)
             {
                 case 0:
                     if (!session.TryToggleSimulation()) break;
+                    if (!paused) FairFeedback.Play(FairCue.Rail);
                     car.gameObject.SetActive(true);
                     break;
                 case 1: session.StopSimulation(); car.gameObject.SetActive(false); break;
@@ -66,14 +79,20 @@ namespace Fairground.View
                 case 7: Commit(session.Redo()); return;
                 case 8: Center(); break;
                 case 9: Relocate(); return;
-                case 10: Commit(session.Demo()); return;
-                case 11: Commit(session.Clear()); return;
             }
             RefreshStatus();
         }
 
         void Update()
         {
+            if (ExitPrompt.BlocksPlay)
+            {
+                waitForRelease = true;
+                if (ready && session.Pending.HasValue) session.CancelReplacement();
+                if (ready && (grab >= 0 || previewing || hands > 0))
+                    CancelGesture();
+                return;
+            }
             var kb = Keyboard.current;
             if (kb!=null && kb.backspaceKey.wasPressedThisFrame) { Exit(); return; }
             var left = XR.InputDevices.GetDeviceAtXRNode(XR.XRNode.LeftHand);
@@ -85,12 +104,14 @@ namespace Fairground.View
             }
             if (!table || anchor && anchor.trackingState!=TrackingState.Tracking)
             {
+                session.CancelReplacement();
                 if (lostSince==0) { CancelGesture(); lostSince=Time.unscaledTime; paused=true; }
                 if (table) table.gameObject.SetActive(false);
                 if (Time.unscaledTime-lostSince>4) Relocate();
                 return;
             }
             if (lostSince>0) { table.gameObject.SetActive(true); lostSince=0; }
+            if (session.ExpireReplacement(Time.unscaledTimeAsDouble)) RefreshStatus();
             if (Time.unscaledTime-startTime<.55f) return;
             if (ride!=null)
             {
@@ -138,7 +159,7 @@ namespace Fairground.View
             var m = Mouse.current;
             if (m==null || k==null || !Camera.main) return;
             ray = Camera.main.ScreenPointToRay(m.position.ReadValue());
-            if (k.escapeKey.wasPressedThisFrame) { CancelGesture(); return; }
+            if (k.escapeKey.wasPressedThisFrame) { session.CancelReplacement(); CancelGesture(); return; }
             if (k.ctrlKey.isPressed && k.zKey.wasPressedThisFrame) { Action(6); return; }
             if (k.ctrlKey.isPressed && k.yKey.wasPressedThisFrame) { Action(7); return; }
             if (k.spaceKey.wasPressedThisFrame) { Action(0); return; }
@@ -174,32 +195,57 @@ namespace Fairground.View
         {
             if (!aim.TryGetRay(out ray))
             {
+                lastPointerRight = null;
+                waitForRelease = true;
+                if (panelCursor) panelCursor.gameObject.SetActive(false);
+                if (session.Pending.HasValue)
+                {
+                    session.CancelReplacement();
+                    notice = "Mando sin seguimiento. Confirmación cancelada.";
+                    RefreshStatus();
+                }
                 if (grab>=0 || previewing || hands>0) CancelGesture();
                 return;
             }
+            bool primary = RightControllerAim.UsingRight;
+            if (lastPointerRight.HasValue && primary != lastPointerRight.Value)
+            {
+                session.CancelReplacement();
+                CancelGesture();
+                waitForRelease = true;
+            }
+            lastPointerRight = primary;
+            if (waitForRelease)
+            {
+                if (QuestSelect.TriggerHeld(primary) || QuestSelect.GripHeld(primary)
+                    || QuestSelect.PrimaryHeld(primary) || QuestSelect.GripHeld(!primary)
+                    || QuestSelect.PrimaryHeld(!primary) || QuestSelect.SecondaryHeld(true)
+                    || QuestSelect.MenuHeld(false)) return;
+                prevTrigger = prevGrip = prevA = prevX = waitForRelease = false;
+            }
             var tip = ray.GetPoint(.07f);
             var cursor = workspace.InverseTransformPoint(tip);
-            bool trigger=Press(QuestSelect.TriggerHeld(true),ref prevTrigger);
-            bool grip=QuestSelect.GripHeld(true);
+            bool trigger=Press(QuestSelect.TriggerHeld(primary),ref prevTrigger);
+            bool grip=QuestSelect.GripHeld(primary);
             bool startGrip=Press(grip,ref prevGrip);
-            bool a=QuestSelect.PrimaryHeld(true);
+            bool a=QuestSelect.PrimaryHeld(primary);
             bool startA=Press(a,ref prevA);
-            if (Press(QuestSelect.SecondaryHeld(true),ref prevB)) { CancelGesture(); return; }
-            if (Press(QuestSelect.PrimaryHeld(false),ref prevX)) { Action(6); return; }
-            if (Press(QuestSelect.StickClicked(true),ref prevStick))
+            if (Press(QuestSelect.SecondaryHeld(true) || QuestSelect.MenuHeld(false),ref prevB)) { session.CancelReplacement(); CancelGesture(); return; }
+            if (Press(QuestSelect.PrimaryHeld(!primary),ref prevX)) { Action(6); return; }
+            if (Press(QuestSelect.StickClicked(primary),ref prevStick))
             {
                 precision=!precision;
                 if (grab>=0) { grabPoint=handles[grab+2].localPosition; dragAt=cursor; adjust=0; }
             }
-            if (QuestSelect.StickClicked(false)) Center();
-            if (grab<0 && QuestSelect.GripHeld(false) && QuestSelect.TryDevicePosition(false,out var l))
+            if (QuestSelect.StickClicked(!primary)) Center();
+            if (grab<0 && QuestSelect.GripHeld(!primary) && QuestSelect.TryDevicePosition(!primary,out var l))
             {
                 var origin = Camera.main.transform.parent;
                 Manipulate(origin ? origin.TransformPoint(l) : l,tip,grip);
                 return;
             }
             if (hands!=0) { hands=0; return; }
-            if (QuestSelect.TryStick(false,out var stick)
+            if (QuestSelect.TryStick(!primary,out var stick)
                 && Mathf.Abs(stick.x)>.7f && Time.unscaledTime>turnCooldown)
             {
                 workspace.Rotate(0,15*Mathf.Sign(stick.x),0); turnCooldown=Time.unscaledTime+.32f;
@@ -224,10 +270,11 @@ namespace Fairground.View
                 return;
             }
             if (deleting>=0) CancelGesture();
-            if (QuestSelect.TryStick(true,out var axis))
+            if (QuestSelect.TryStick(primary,out var axis))
                 adjust+=axis.y*Time.deltaTime*5;
             Edit(cursor,trigger,grip);
-            if (trigger && right.isValid) right.SendHapticImpulse(0,.35f,.04f);
+            var device = primary ? right : left;
+            if (trigger && device.isValid) device.SendHapticImpulse(0,.35f,.04f);
         }
 
         void Manipulate(Vector3 l,Vector3 r,bool both)
@@ -336,7 +383,7 @@ namespace Fairground.View
             if (Time.unscaledTime<nextPreview) return;
             nextPreview=Time.unscaledTime+.04f;
             previewAt=cursor;
-            var g=grab>=0 ? editor.PreviewMove(grab,N(cursor)) : close ? editor.PreviewClose() : editor.PreviewAdd(N(cursor));
+            var g=close ? editor.PreviewClose() : editor.PreviewDrag(grab,N(cursor));
             Preview(g);
             status.text= g==null ? editor.Error : close ? "Confirmar cierre" :
                 $"H {cursor.y:0.0} m   |   {g.Length:0.0} m   |   Pendiente máx. {g.MaxSlope:0}°";

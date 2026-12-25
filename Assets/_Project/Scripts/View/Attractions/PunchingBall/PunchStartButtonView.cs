@@ -31,6 +31,7 @@ namespace Fairground.View.Attractions.PunchingBall
 
         public void Press()
         {
+            if (ExitPrompt.BlocksPlay) return;
             if (Time.time < _releaseAt)
                 return;
 

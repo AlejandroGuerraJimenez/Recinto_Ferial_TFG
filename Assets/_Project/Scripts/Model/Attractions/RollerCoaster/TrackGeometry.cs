@@ -74,10 +74,14 @@ namespace Fairground.Model.Attractions.RollerCoaster
         public bool Valid { get; private set; }
         public float MaxHeight { get; private set; }
         public float MaxSlope { get; private set; }
-        public float EditableLength { get; }
+        public float EditableLength { get; private set; }
         public float Length => _samples[_samples.Count - 1].Distance;
 
-        internal TrackGeometry(TrackPoint[] points, bool closed, int revision, bool preview)
+        readonly int _prefix;
+        readonly TrackSample[] _prefixSamples;
+        readonly TrackIssue[] _prefixIssues;
+
+        internal TrackGeometry(TrackPoint[] points, bool closed, int revision, bool preview, int prefix = 0)
         {
             _closed = closed;
             _preview = preview;
@@ -87,15 +91,49 @@ namespace Fairground.Model.Attractions.RollerCoaster
             Supports = _supports.AsReadOnly();
             Ties = _ties.AsReadOnly();
             Issues = _issues.AsReadOnly();
-            int segments = points.Length - (closed ? 1 : 2);
-            if (segments == 0)
-                _samples.Add(new TrackSample(TrackEditor.Exit, Vector3.UnitZ, Vector3.UnitX, 0, 0, 0, 0));
-            for (int i = 0; i < segments; i++)
+            _prefix = prefix;
+            if (prefix > 0)
+            {
+                // Store uncorrected frames. Closing the track distributes twist along the whole path.
+                SampleSegments(points, 0, prefix);
+                _prefixSamples = _samples.ToArray();
+                _prefixIssues = _issues.ToArray();
+            }
+            Finish(points);
+        }
+
+        internal void RefreshDrag(TrackPoint[] points)
+        {
+            _samples.Clear();
+            _issues.Clear();
+            _reported.Clear();
+            MaxHeight = MaxSlope = 0;
+            if (_prefix > 0)
+            {
+                _samples.AddRange(_prefixSamples);
+                _issues.AddRange(_prefixIssues);
+                foreach (var issue in _prefixIssues) _reported.Add((issue.Segment, issue.Code));
+            }
+            Finish(points);
+        }
+
+        void SampleSegments(TrackPoint[] points, int start, int end)
+        {
+            for (int i = start; i < end; i++)
             {
                 var curve = new TrackCurve(points[i], points[i+1]);
                 Append(curve, i, 0);
                 Subdivide(curve, curve, i, 0, 1, 0);
             }
+        }
+
+        void Finish(TrackPoint[] points)
+        {
+            bool closed = _closed;
+            int segments = points.Length - (closed ? 1 : 2);
+            if (segments == 0)
+                _samples.Add(new TrackSample(TrackEditor.Exit, Vector3.UnitZ, Vector3.UnitX, 0, 0, 0, 0));
+            SampleSegments(points, _prefix, segments);
             EditableLength = Length;
             if (closed)
             {
@@ -125,7 +163,7 @@ namespace Fairground.Model.Attractions.RollerCoaster
                     Report("slope", "Suaviza el desnivel.", s, s.Slope, s.Slope > 0 ? MaxUphillDegrees : MaxDownhillDegrees);
                 if (s.Up.Y <= 0) Report("inversion", "Elimina la inversión de la vía.", s);
             }
-            if (preview || segments == 0) return;
+            if (_preview || segments == 0) return;
             int intervals = (int)Math.Round(EditableLength);
             for (int i = 1; i < intervals; i++) _ties.Add(At(i * EditableLength / intervals));
             CheckClearanceAndPlaceSupports();

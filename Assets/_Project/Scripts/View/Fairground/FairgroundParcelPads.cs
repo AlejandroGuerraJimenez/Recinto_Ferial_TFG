@@ -105,12 +105,19 @@ namespace Fairground.View
                 return false;
 
             System.Array.Sort(PickHits, 0, count, PickHitOrder);
+            ParcelPad hover = null;
             for (var i = 0; i < count; i++)
             {
                 var hit = PickHits[i];
                 var pad = hit.collider.GetComponentInParent<ParcelPad>();
                 if (pad != null)
                 {
+                    // This volume surrounds the button. Only use it if no visible target was hit.
+                    if (hit.collider.TryGetComponent<HoverBridge>(out _))
+                    {
+                        if (hover == null) hover = pad;
+                        continue;
+                    }
                     attractionId = pad.AttractionId;
                     confirmed = hit.collider.GetComponentInParent<EntryButton>() != null;
                     return true;
@@ -119,10 +126,12 @@ namespace Fairground.View
                 if (hit.collider.GetComponentInParent<PlaneSurfaceVisual>() != null)
                     continue;
 
-                return false;
+                break;
             }
 
-            return false;
+            if (hover == null) return false;
+            attractionId = hover.AttractionId;
+            return true;
         }
 
         public void Hide()

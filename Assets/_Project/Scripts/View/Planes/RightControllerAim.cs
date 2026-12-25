@@ -1,58 +1,59 @@
 using Unity.XR.CoreUtils;
 using UnityEngine;
-#if UNITY_EDITOR
 using System.Collections.Generic;
 using UnityEngine.XR;
-#endif
 
 namespace Fairground.View
 {
     public sealed class RightControllerAim : IAimRaySource
     {
-        Transform _controller;
-#if UNITY_EDITOR
+        Transform _controller, _left;
+        static bool _preferRight = true;
+        public static bool UsingRight { get; private set; } = true;
+        public static bool HasTracking { get; private set; }
+        bool _clicked;
+
+        public void ChooseHand()
+        {
+            bool left = QuestSelect.StickClicked(false);
+            bool right = QuestSelect.StickClicked(true);
+            if (!_clicked && left != right)
+                _preferRight = right;
+            _clicked = left || right;
+        }
+
+        internal static bool SelectRight(bool preferRight, bool rightTracked, bool leftTracked)
+            => rightTracked == leftTracked ? preferRight : rightTracked;
         readonly List<InputDevice> _devices = new List<InputDevice>();
-#endif
 
         public RightControllerAim(Transform controller) => _controller = controller;
 
         public bool TryGetRay(out Ray ray)
         {
-            Resolve();
-            if (!CanUse())
+            bool right = Available(ref _controller, XRNode.RightHand);
+            bool left = Available(ref _left, XRNode.LeftHand);
+            HasTracking = right || left;
+            if (!HasTracking)
                 return AimRays.Miss(out ray);
 
-            ray = new Ray(_controller.position, _controller.forward);
+            UsingRight = SelectRight(_preferRight, right, left);
+            Transform hand = UsingRight ? _controller : _left;
+            ray = new Ray(hand.position, hand.forward);
             return true;
         }
 
-        void Resolve()
+        bool Available(ref Transform hand, XRNode node)
         {
-            if (_controller != null)
-                return;
-
-            _controller = FindRight();
-        }
-
-        bool CanUse() => _controller != null && TrackedOrDevice();
-
-        bool TrackedOrDevice()
-        {
-#if UNITY_EDITOR
-            return IsTracked();
-#else
-            return true;
-#endif
-        }
-
-        static Transform FindRight()
-        {
+            if (!IsTracked(node)) return false;
+            if (hand != null) return hand.gameObject.activeInHierarchy;
             var origin = Object.FindAnyObjectByType<XROrigin>();
             if (origin == null)
-                return null;
+                return false;
 
-            return FindNamedChild(origin.transform, "Right Controller")
-                   ?? FindNamedChild(origin.transform, "RightHand");
+            hand = node == XRNode.RightHand
+                ? FindNamedChild(origin.transform, "Right Controller") ?? FindNamedChild(origin.transform, "RightHand")
+                : FindNamedChild(origin.transform, "Left Controller") ?? FindNamedChild(origin.transform, "LeftHand");
+            return hand != null && hand.gameObject.activeInHierarchy;
         }
 
         static Transform FindNamedChild(Transform root, string name)
@@ -65,10 +66,9 @@ namespace Fairground.View
             return null;
         }
 
-#if UNITY_EDITOR
-        bool IsTracked()
+        bool IsTracked(XRNode node)
         {
-            InputDevices.GetDevicesAtXRNode(XRNode.RightHand, _devices);
+            InputDevices.GetDevicesAtXRNode(node, _devices);
             if (!HasDevice())
                 return false;
 
@@ -84,6 +84,5 @@ namespace Fairground.View
 
             return tracked;
         }
-#endif
     }
 }

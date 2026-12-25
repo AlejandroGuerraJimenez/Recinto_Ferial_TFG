@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
@@ -8,6 +9,17 @@ namespace Fairground.Editor
 {
     public static class PilotBuild
     {
+        public const string PackageId = "com.ulpgc.feria_tfg.piloto";
+
+        static string OutputPath()
+        {
+            string path = Environment.GetEnvironmentVariable("FERIA_PILOT_APK");
+            if (string.IsNullOrWhiteSpace(path)) return "build/Feria_TFG_Piloto.apk";
+            if (!string.Equals(Path.GetExtension(path), ".apk", StringComparison.OrdinalIgnoreCase))
+                throw new BuildFailedException("FERIA_PILOT_APK debe apuntar a un archivo .apk.");
+            return Path.GetFullPath(path);
+        }
+
         [MenuItem("Feria/Generar APK piloto Quest 3")]
         public static void Run()
         {
@@ -18,14 +30,14 @@ namespace Fairground.Editor
             var name = PlayerSettings.productName;
             try
             {
-                PlayerSettings.SetApplicationIdentifier(target, "com.ulpgc.feria_tfg.piloto");
+                PlayerSettings.SetApplicationIdentifier(target, PackageId);
                 PlayerSettings.productName = "Feria TFG Piloto";
                 PlayerSettings.enableFrameTimingStats = true;
                 EditorUserBuildSettings.buildAppBundle = false;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
-                    locationPathName = "build/Feria_TFG_Piloto.apk",
+                    locationPathName = OutputPath(),
                     target = BuildTarget.Android,
                     extraScriptingDefines = new[] { "FERIA_EVALUACION" },
                     options = BuildOptions.None

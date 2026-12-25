@@ -23,6 +23,7 @@ namespace Fairground.View
         DetectedPlane? _locked;
         FairgroundVisitState _visit;
         bool _transition;
+        AudioSource _music;
 
         void OnEnable()
         {
@@ -46,6 +47,7 @@ namespace Fairground.View
 
         void OnDisable()
         {
+            if (_music) _music.Stop();
             if (planeSelection != null)
             {
                 planeSelection.PlaneSelected -= HandlePlaneSelected;
@@ -59,7 +61,7 @@ namespace Fairground.View
 
         void LateUpdate()
         {
-            if (planeSelection == null || _transition)
+            if (planeSelection == null || _transition || ExitPrompt.BlocksPlay || AttractionExit.IsBusy)
                 return;
 
             if (!_locked.HasValue)
@@ -84,6 +86,15 @@ namespace Fairground.View
 
         void HandlePlaneSelected(DetectedPlane plane)
         {
+            if (!_music)
+            {
+                _music = gameObject.AddComponent<AudioSource>();
+                _music.playOnAwake = false;
+                _music.loop = true;
+                _music.volume = 0.13f;
+                _music.clip = Resources.Load<AudioClip>("FeriaAudio/Map");
+            }
+            if (_music.clip && !_music.isPlaying) _music.Play();
             _locked = plane;
             _parcels.PinTo(planeSelection.LockedSurface);
             planeSelection.CoverLockedSurface();
@@ -101,6 +112,7 @@ namespace Fairground.View
             if (ActivePhotorealisticCity.Current != null)
             {
                 ActivePhotorealisticCity.ReleaseCurrent();
+                PlaneDetectionStatusView.Transition("La ciudad anterior se ha cerrado. Vuelve a seleccionar la atracción.", 4f);
                 return;
             }
 
@@ -129,6 +141,7 @@ namespace Fairground.View
         async Awaitable EnterWorkshop()
         {
             _transition = true;
+            PlaneDetectionStatusView.Transition("Preparando el taller…", 5f);
             var visit = EnsureVisit();
             visit.Remember(_locked.Value);
             FairgroundVisit.Deliver(visit);
@@ -164,6 +177,7 @@ namespace Fairground.View
 
         void HandleRestarted()
         {
+            if (_music) _music.Stop();
             WorkshopAnchor.Release(_visit);
             _locked = null;
             _parcels.Release();

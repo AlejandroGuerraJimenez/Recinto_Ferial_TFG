@@ -10,7 +10,6 @@ namespace Fairground.View.Attractions.BalloonThrow
     /// </summary>
     public sealed class BalloonThrowMachineView : MonoBehaviour
     {
-        const string EmissionColor = "_EmissionColor";
         const float FlashSeconds = 0.9f;
         const float FlashBoost = 1.8f;
         const float PulseSpeed = 3f;
@@ -41,7 +40,7 @@ namespace Fairground.View.Attractions.BalloonThrow
 
         public void Configure(Material startMaterial, IList<Material> trim, IList<Material> lampA, IList<Material> lampB)
         {
-            _start = startMaterial != null && startMaterial.HasProperty(EmissionColor) ? startMaterial : null;
+            _start = BlenderLook.PrepareEmission(startMaterial) ? startMaterial : null;
             if (_start != null)
                 _startBase = BlenderLook.GetEmission(_start);
 
@@ -58,7 +57,7 @@ namespace Fairground.View.Attractions.BalloonThrow
             if (_start != null)
             {
                 float breathe = _running ? 0.25f : 0.55f + 0.45f * Mathf.Sin(Time.time * PulseSpeed);
-                BlenderLook.SetEmission(_start, BlenderLook.Scale(_startBase, breathe));
+                BlenderLook.UpdateEmission(_start, BlenderLook.Scale(_startBase, breathe));
             }
 
             float flash = Mathf.Clamp01(1f - (Time.time - _flashStart) / FlashSeconds);
@@ -82,7 +81,7 @@ namespace Fairground.View.Attractions.BalloonThrow
             for (int i = 0; i < materials.Count; i++)
             {
                 Material material = materials[i];
-                if (material == null || !material.HasProperty(EmissionColor))
+                if (!BlenderLook.PrepareEmission(material))
                     continue;
 
                 into.Add(new Glow { Material = material, Base = BlenderLook.GetEmission(material) });
@@ -92,7 +91,7 @@ namespace Fairground.View.Attractions.BalloonThrow
         static void Apply(List<Glow> glows, float gain)
         {
             for (int i = 0; i < glows.Count; i++)
-                BlenderLook.SetEmission(glows[i].Material, BlenderLook.Scale(glows[i].Base, gain));
+                BlenderLook.UpdateEmission(glows[i].Material, BlenderLook.Scale(glows[i].Base, gain));
         }
     }
 }

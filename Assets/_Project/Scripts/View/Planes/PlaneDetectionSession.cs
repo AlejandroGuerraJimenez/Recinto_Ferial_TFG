@@ -70,16 +70,13 @@ namespace Fairground.View
 
         public string Report(int tracked, int candidates)
         {
-            if (_manager == null)
-                return "No hay ARPlaneManager en el XR Origin.";
+            const string retry = "\nPulsa B o menú izquierdo para volver a intentarlo.";
+            if (!IsSubsystemRunning)
+                return "Esperando a que el visor active la detección de superficies." + retry;
 
-            var session = ARSession.state.ToString();
-            if (_manager.subsystem == null)
-                return "Sesión " + session + ".\nSin subsistema de planos: OpenXR aún no lo ha creado.\nB vuelve a intentarlo.";
-
-            var running = _manager.subsystem.running ? "en marcha" : "parado";
-            var sample = tracked > 0 && candidates == 0 ? "\n" + FirstPlane() : string.Empty;
-            return "Sesión " + session + ". Subsistema " + running + ".\nCasco " + tracked + ", válidos " + candidates + "." + sample + "\nB vuelve a arrancar la detección.";
+            return (tracked > 0 && candidates == 0
+                ? "No hay superficies horizontales válidas. Revisa el suelo y las mesas en la configuración del espacio."
+                : "Buscando superficies. Completa la configuración del espacio del visor si aún no lo has hecho.") + retry;
         }
 
         public void Prepare(GameObject prefab)
@@ -206,21 +203,6 @@ namespace Fairground.View
             var manager = origin.gameObject.AddComponent<ARPlaneManager>();
             manager.enabled = false;
             return manager;
-        }
-
-        string FirstPlane()
-        {
-            foreach (var plane in _manager.trackables)
-            {
-                if (plane == null)
-                    continue;
-
-                var points = plane.boundary.IsCreated ? plane.boundary.Length : 0;
-                var absorbed = plane.subsumedBy != null ? " absorbido" : string.Empty;
-                return plane.classifications + " " + plane.alignment + " puntos " + points + " arriba " + plane.transform.up.y.ToString("0.00") + absorbed;
-            }
-
-            return string.Empty;
         }
 
         void Apply(GameObject prefab)

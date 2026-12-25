@@ -45,6 +45,8 @@ namespace Fairground.Model.Attractions.RollerCoaster
         int _cursor, _nextId = 1;
         string _designId = Guid.NewGuid().ToString("N");
         TrackGeometry _geometry;
+        TrackGeometry _drag;
+        int _dragIndex;
 
         Design Current => _history[_cursor];
         public int Revision { get; private set; }
@@ -69,6 +71,23 @@ namespace Fairground.Model.Attractions.RollerCoaster
         public TrackGeometry PreviewMove(int index, Vector3 p) => Preview(Moved(index, p));
         public TrackGeometry PreviewRemove(int index) => Preview(Removed(index));
         public TrackGeometry PreviewClose() => Preview(WithClosure(true));
+
+        // For immediate rendering only. The next drag reuses these buffers.
+        // The snapshot APIs above remain independent for callers retaining results.
+        public TrackGeometry PreviewDrag(int index, Vector3 position)
+        {
+            var design = index < 0 ? Appended(position) : Moved(index, position);
+            if (design == null) return null;
+            if (_drag == null || _drag.Revision != Revision || _dragIndex != index)
+            {
+                _dragIndex = index;
+                // A knot changes both adjacent handles and the segment leading into them.
+                int firstAffected = Math.Max(0, (index < 0 ? Points.Count : index) - 1);
+                _drag = new TrackGeometry(design.Knots, design.Closed, Revision, true, firstAffected);
+            }
+            else _drag.RefreshDrag(design.Knots);
+            return _drag;
+        }
 
         public bool Add(Vector3 p) => Commit(Appended(p), true);
         public bool Move(int index, Vector3 p)

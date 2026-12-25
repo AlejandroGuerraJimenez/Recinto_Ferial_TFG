@@ -8,6 +8,7 @@ namespace Fairground.View
     /// Closes the Quest build. The system Close button only pauses a focus-aware app,
     /// so Y on the left controller finishes the Android activity.
     /// </summary>
+    [DefaultExecutionOrder(-100)]
     public sealed class HeadsetQuit : MonoBehaviour
     {
         static bool _installed;

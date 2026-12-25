@@ -21,7 +21,7 @@ namespace Fairground.View.Attractions
 
         public void Press()
         {
-            if (Time.time < _lockedUntil)
+            if (ExitPrompt.BlocksPlay || Time.time < _lockedUntil)
                 return;
 
             _lockedUntil = Time.time + DebounceSeconds;

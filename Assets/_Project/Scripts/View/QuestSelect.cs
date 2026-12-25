@@ -18,8 +18,8 @@ namespace Fairground.View
         const float TriggerPress = 0.55f;
 
         static int _deviceFrame = -1;
-        static bool _deviceHeld;
-        static bool _devicePressed;
+        static bool _rightHeld, _leftHeld;
+        static bool _rightPressed, _leftPressed;
 
         public static void AddTriggerBindings(InputAction action, bool leftHand = true)
         {
@@ -35,13 +35,13 @@ namespace Fairground.View
             action.AddBinding("<XRController>{LeftHand}/trigger").WithInteraction("Press");
         }
 
-        public static bool WasPressed(InputAction action)
+        public static bool WasPressed(InputAction action, bool leftHand = true)
         {
             SampleDevice();
             if (action != null && action.WasPressedThisFrame())
                 return true;
 
-            return _devicePressed;
+            return _rightPressed || (leftHand && _leftPressed);
         }
 
         public static bool TriggerHeld(bool rightHand)
@@ -142,9 +142,11 @@ namespace Fairground.View
             if (_deviceFrame == Time.frameCount)
                 return;
 
-            bool held = TriggerHeld(true) || TriggerHeld(false);
-            _devicePressed = held && !_deviceHeld;
-            _deviceHeld = held;
+            bool right = TriggerHeld(true), left = TriggerHeld(false);
+            _rightPressed = right && !_rightHeld;
+            _leftPressed = left && !_leftHeld;
+            _rightHeld = right;
+            _leftHeld = left;
             _deviceFrame = Time.frameCount;
         }
 

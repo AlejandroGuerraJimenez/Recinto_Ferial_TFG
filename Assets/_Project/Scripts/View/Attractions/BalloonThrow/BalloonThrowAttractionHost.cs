@@ -55,7 +55,7 @@ namespace Fairground.View.Attractions.BalloonThrow
                 _startButton.Pressed += OnStartPressed;
 
             OpenMatch();
-            _session.Bind(this, AttractionId.BalloonThrow, () => _viewModel.Phase, () => _viewModel.Score, PressStart, Leave, PlayHard);
+            MatchProgressWatch.Attach(this, AttractionId.BalloonThrow, () => _viewModel.Phase, () => _viewModel.Score);
         }
 
         public void Receive(FairgroundVisitState visit) => _visit = visit;
@@ -129,7 +129,8 @@ namespace Fairground.View.Attractions.BalloonThrow
 
         void OnBalloonPopped(BalloonTargetView balloon)
         {
-            _match.ApplyAndRefresh(_viewModel.TryRegisterPop);
+            if (_match.ApplyAndRefresh(_viewModel.TryRegisterPop))
+                FairFeedback.Play(FairCue.Pop, 0.2f);
             machine.Flash();
         }
 
@@ -155,7 +156,8 @@ namespace Fairground.View.Attractions.BalloonThrow
 
         void OnBombExploded(BombTargetView bomb)
         {
-            _match.ApplyAndRefresh(_viewModel.TryRegisterBomb);
+            if (_match.ApplyAndRefresh(_viewModel.TryRegisterBomb))
+                FairFeedback.Play(FairCue.Punch, 0.38f);
             machine.Flash();
         }
 
@@ -256,10 +258,6 @@ namespace Fairground.View.Attractions.BalloonThrow
                 return true;
             }
         }
-
-        void PlayHard() => BoothMatchSession.PlayHard(PressStart);
-
-        void Leave() => BoothMatchSession.Leave();
 
         public void RestartMatch()
         {

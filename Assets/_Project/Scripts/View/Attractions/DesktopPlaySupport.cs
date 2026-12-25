@@ -98,6 +98,8 @@ namespace Fairground.View.Attractions
                 return;
 
             ApplyLook();
+            if (ExitPrompt.BlocksPlay)
+                return;
             if (_profile.AllowMove == null || _profile.AllowMove(_cameraTransform))
                 AttractionDesktopPlay.MoveWithKeyboard(_cameraTransform, AttractionDesktopPlay.MoveSpeed);
 

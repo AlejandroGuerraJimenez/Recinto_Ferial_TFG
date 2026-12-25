@@ -64,13 +64,12 @@ namespace Fairground.View.Attractions
         /// <summary>
         /// Applies a scoring command and refreshes the spawner when the match accepted it.
         /// </summary>
-        public void ApplyAndRefresh(Func<bool> action)
+        public bool ApplyAndRefresh(Func<bool> action)
         {
-            if (_viewModel == null || action == null)
-                return;
-
-            if (action())
-                RefreshSpawner();
+            if (_viewModel == null || action == null || !action())
+                return false;
+            RefreshSpawner();
+            return true;
         }
 
         public void Restart(Action rebuildTargets)

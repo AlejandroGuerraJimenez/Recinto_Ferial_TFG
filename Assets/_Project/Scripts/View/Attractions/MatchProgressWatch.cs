@@ -46,12 +46,12 @@ namespace Fairground.View.Attractions
                 if (!_wasPlaying)
                 {
                     Capture();
+                    FairFeedback.Play(FairCue.Start);
                     _roundOpen = true;
                     _reported = false;
                 }
 
                 _wasPlaying = true;
-                MatchResultBanner.Hide();
                 return;
             }
 
@@ -63,19 +63,18 @@ namespace Fairground.View.Attractions
                 return;
 
             _reported = true;
+            FairFeedback.Play(phase == MatchPhase.Won ? FairCue.Win : FairCue.End);
             _roundOpen = false;
             if (!FairgroundVisit.TryReceive(out FairgroundVisitState visit) || visit == null)
                 return;
 
-            ProgressNotice notice = visit.Progress.RecordMatch(
+            visit.Progress.RecordMatch(
                 _attraction,
                 _locked,
                 phase == MatchPhase.Won,
                 _score());
             visit.EndRound();
             FairgroundProgressStore.Save(visit.Progress);
-            if (notice.Announce)
-                MatchResultBanner.Show(_attraction, notice, phase == MatchPhase.Won);
         }
 
         void Capture()

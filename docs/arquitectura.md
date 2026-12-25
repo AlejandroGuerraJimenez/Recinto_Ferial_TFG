@@ -58,8 +58,8 @@ La vista del taller (`CoasterWorkshop`, `WorkshopControls`) coloca la mesa, los 
 
 Abandonar una ronda abierta no escribe progreso. El reinicio del mapa pide confirmación. El suelo vive solo en la visita DDOL.
 
-## Casetas y tarjeta de resultado
+## Casetas y fin de partida
 
-Las cuatro casetas comparten `BoothMatchSession`: vista previa de dificultad, `RoundStart.Lock` al abrir ronda, Reintentar / Salir / Jugar en difícil, y vuelta al mapa. Globos conserva `rack.Offer` y `ApplyMotion`. Puño conserva `WaitingForArm` y el marcador. Patos conserva el crucero. Canasta conserva `ThrownMatchSession`. La noria y el taller no usan esa sesión.
+Las cuatro casetas comparten `BoothMatchSession`: el selector permite cambiar la dificultad entre partidas y `RoundStart.Lock` la fija al iniciar cada ronda. `MatchProgressWatch` guarda el resultado sin abrir un panel flotante. Para repetir se usa el botón de inicio de la caseta. El cartel lateral «Salir» gestiona la vuelta al mapa. Globos conserva `rack.Offer` y `ApplyMotion`. Puño conserva `WaitingForArm` y el marcador. Patos conserva el crucero. Canasta conserva `ThrownMatchSession`. La noria y el taller no usan esa sesión.
 
 `MatchProgressWatch` es el único que abre `MatchResultBanner` cuando el aviso pide anunciarse y hay récord. Los hosts enlazan las tres acciones de instancia en la tarjeta. PlayHard solo se muestra si se desbloqueó difícil.

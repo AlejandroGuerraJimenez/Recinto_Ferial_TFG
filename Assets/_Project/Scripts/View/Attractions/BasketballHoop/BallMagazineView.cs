@@ -197,7 +197,7 @@ namespace Fairground.View.Attractions.BasketballHoop
 
         /// <summary>
         /// The shot is over. While the round is on, the ball goes back to the ramp as a fresh shot.
-        /// A resolved ball keeps calling back until it is rearmed, so the first call is the one that parks it.
+        /// A resolved ball returns once per throw, even when it stays visible after the round.
         /// </summary>
         void OnBallDone(Entry entry)
         {

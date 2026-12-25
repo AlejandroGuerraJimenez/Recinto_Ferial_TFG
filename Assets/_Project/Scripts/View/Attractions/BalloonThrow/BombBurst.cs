@@ -16,17 +16,39 @@ namespace Fairground.View.Attractions.BalloonThrow
         static Material _flame;
         static Material _smoke;
         readonly List<Mote> _motes = new List<Mote>(40);
-        readonly MaterialPropertyBlock _color = new MaterialPropertyBlock();
+        Mote[] _initial;
+        MaterialPropertyBlock _color;
         LineRenderer _ring;
         LineRenderer _ringOuter;
         float _age;
 
-        public static GameObject Create(Vector3 position)
+        internal static BombBurst Prepare()
         {
             var root = new GameObject("Burst");
-            root.transform.position = position;
-            root.AddComponent<BombBurst>().Build();
-            return root;
+            root.SetActive(false);
+            var burst = root.AddComponent<BombBurst>();
+            burst._color = new MaterialPropertyBlock();
+            burst.Build();
+            burst._initial = burst._motes.ToArray();
+            return burst;
+        }
+
+        internal void Play(Vector3 position)
+        {
+            transform.position = position;
+            _age = 0;
+            for (int i = 0; i < _initial.Length; i++)
+            {
+                var mote = _motes[i] = _initial[i];
+                mote.Transform.localPosition = mote.Origin;
+                mote.Transform.localScale = Vector3.one * mote.StartSize;
+                if (mote.Spark) mote.Transform.rotation = Quaternion.LookRotation(mote.Velocity);
+                if (mote.Tint != null) Paint(mote.Tint, mote.Color, mote.Color.a);
+                mote.Transform.gameObject.SetActive(true);
+            }
+            _ring.enabled = _ringOuter.enabled = true;
+            UpdateRings();
+            gameObject.SetActive(true);
         }
 
         void Build()
@@ -110,6 +132,7 @@ namespace Fairground.View.Attractions.BalloonThrow
             for (int i = 0; i < _motes.Count; i++)
             {
                 Mote mote = _motes[i];
+                if (mote.Age >= mote.Life) continue;
                 mote.Age += dt;
                 float life = mote.Age / mote.Life;
                 if (life >= 1f)
@@ -135,24 +158,27 @@ namespace Fairground.View.Attractions.BalloonThrow
                 _motes[i] = mote;
             }
 
+            UpdateRings();
+            if (!alive && _age > 0.5f)
+                gameObject.SetActive(false);
+        }
+
+        void UpdateRings()
+        {
             PaintRing(_ring, 0.08f, 0.95f, 0.32f, 0.07f, new Color(1f, 0.62f, 0.12f, 0.9f));
             PaintRing(_ringOuter, 0.16f, 1.25f, 0.48f, 0.045f, new Color(1f, 0.28f, 0.06f, 0.7f));
-            if (!alive && _age > 0.5f)
-                Destroy(gameObject);
         }
 
         void PaintRing(LineRenderer ring, float from, float to, float life, float width, Color color)
         {
-            if (ring == null)
-                return;
-
-            float u = Mathf.Clamp01(_age / life);
-            float radius = Mathf.Lerp(from, to, u);
-            for (int i = 0; i < RingPoints; i++)
+            if (!ring.enabled) return;
+            if (_age >= life)
             {
-                float angle = i / (float)RingPoints * Mathf.PI * 2f;
-                ring.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0f));
+                ring.enabled = false;
+                return;
             }
+            float u = _age / life;
+            ring.transform.localScale = Vector3.one * Mathf.Lerp(from, to, u);
 
             Color faded = color;
             faded.a *= 1f - u;
@@ -173,19 +199,16 @@ namespace Fairground.View.Attractions.BalloonThrow
             bool spark,
             Material material)
         {
-            var piece = GameObject.CreatePrimitive(primitive);
-            piece.name = spark ? "Spark" : "Puff";
+            var piece = new GameObject(spark ? "Spark" : "Puff");
+            piece.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>(
+                primitive == PrimitiveType.Sphere ? "Sphere.fbx" : "Cube.fbx");
             piece.transform.SetParent(transform, false);
             piece.transform.localPosition = direction * 0.04f;
             piece.transform.localScale = Vector3.one * startSize;
             if (spark)
                 piece.transform.rotation = Quaternion.LookRotation(direction);
 
-            var collider = piece.GetComponent<Collider>();
-            if (collider != null)
-                Destroy(collider);
-
-            var renderer = piece.GetComponent<Renderer>();
+            var renderer = piece.AddComponent<MeshRenderer>();
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             if (material != null)
@@ -197,6 +220,7 @@ namespace Fairground.View.Attractions.BalloonThrow
             var mote = new Mote
             {
                 Transform = piece.transform,
+                Origin = piece.transform.localPosition,
                 Tint = material != null ? renderer : null,
                 Velocity = direction * speed,
                 Gravity = gravity,
@@ -219,6 +243,11 @@ namespace Fairground.View.Attractions.BalloonThrow
             ring.loop = true;
             ring.positionCount = RingPoints;
             ring.useWorldSpace = false;
+            for (int i = 0; i < RingPoints; i++)
+            {
+                float angle = i / (float)RingPoints * Mathf.PI * 2f;
+                ring.SetPosition(i, new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f));
+            }
             ring.numCapVertices = 2;
             ring.shadowCastingMode = ShadowCastingMode.Off;
             ring.receiveShadows = false;
@@ -279,6 +308,7 @@ namespace Fairground.View.Attractions.BalloonThrow
         struct Mote
         {
             public Transform Transform;
+            public Vector3 Origin;
             public Renderer Tint;
             public Vector3 Velocity;
             public Vector3 Gravity;

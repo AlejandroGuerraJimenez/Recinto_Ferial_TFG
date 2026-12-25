@@ -10,7 +10,7 @@ namespace Fairground.View
         readonly Action _onConfirm;
         readonly Action _onRestart;
         readonly Func<EditorInputContext> _editorContext;
-        bool _prevTrigger;
+        bool _prevTrigger, _prevLeftTrigger;
         bool _prevRestart;
 
         public PlaneSelectionInput(Action onConfirm, Action onRestart, Func<EditorInputContext> editorContext)
@@ -40,15 +40,21 @@ namespace Fairground.View
             _restart.Dispose();
         }
 
-        public void Read()
+        public void Read(bool blocked = false)
         {
-            ReadEditor();
+            if (!blocked) ReadEditor();
             bool trigger = QuestSelect.TriggerHeld(true);
-            bool restart = QuestSelect.SecondaryHeld(true);
-            bool triggerPressed = _confirm.WasPressedThisFrame() || (trigger && !_prevTrigger);
+            bool leftTrigger = QuestSelect.TriggerHeld(false);
+            bool restart = QuestSelect.SecondaryHeld(true) || QuestSelect.MenuHeld(false);
+            bool triggerPressed = RightControllerAim.HasTracking && (RightControllerAim.UsingRight
+                ? _confirm.WasPressedThisFrame() || (trigger && !_prevTrigger)
+                : leftTrigger && !_prevLeftTrigger);
+            _prevLeftTrigger = leftTrigger;
             bool restartPressed = _restart.WasPressedThisFrame() || (restart && !_prevRestart);
             _prevTrigger = trigger;
             _prevRestart = restart;
+            // Consume held buttons even when a modal owns the press.
+            if (blocked) return;
             if (triggerPressed)
                 _onConfirm();
             if (restartPressed)

@@ -38,6 +38,8 @@ namespace Fairground.View.Attractions
         InputAction _gripGaze;
         bool _prevGripLeft;
         bool _prevGripRight;
+        float _side, _distance;
+        bool _recenterHeld;
 
         Source _source = Source.None;
         float _grabDistance;
@@ -62,6 +64,8 @@ namespace Fairground.View.Attractions
                 panel = root.AddComponent<MovablePanel>();
 
             panel._rig = rig;
+            panel._side = side;
+            panel._distance = distance;
             panel.transform.SetParent(null, true);
 
             Vector3 forward = Flat(head.transform.forward);
@@ -114,9 +118,19 @@ namespace Fairground.View.Attractions
                 return;
             }
 
-            if (ExitPrompt.IsOpen)
+            bool recenter = QuestSelect.StickClicked(true);
+            bool pressed = recenter && !_recenterHeld;
+            _recenterHeld = recenter;
+            if (ExitPrompt.BlocksPlay)
             {
                 _source = Source.None;
+                return;
+            }
+
+            if (pressed)
+            {
+                _source = Source.None;
+                Recenter(head);
                 return;
             }
 
@@ -133,6 +147,16 @@ namespace Fairground.View.Attractions
             }
 
             Follow(head);
+        }
+
+        internal void Recenter(Camera head)
+        {
+            // Preserve a moving parent, such as a Ferris wheel cabin.
+            Vector3 forward = Flat(head.transform.forward);
+            if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward;
+            Vector3 direction = Quaternion.AngleAxis(38f * Mathf.Sign(_side), Vector3.up) * forward.normalized;
+            transform.SetPositionAndRotation(head.transform.position + direction * _distance
+                - Vector3.up * DropBelowEyesMeters, Quaternion.LookRotation(direction, Vector3.up));
         }
 
         void TryGrab(Camera head)

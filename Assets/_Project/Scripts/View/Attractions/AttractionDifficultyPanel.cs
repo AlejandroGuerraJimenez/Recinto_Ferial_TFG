@@ -27,7 +27,7 @@ namespace Fairground.View.Attractions
         MovablePanel _mover;
         bool _placed;
         InputAction _select;
-        string _paintedText;
+        (AttractionId, AttractionDifficulty, bool, bool, int, bool)? _painted;
 
         public static void Attach(GameObject xrOrigin)
         {
@@ -42,6 +42,11 @@ namespace Fairground.View.Attractions
 
         void OnEnable()
         {
+            if (_select != null)
+            {
+                _select.Enable();
+                return;
+            }
             _select = new InputAction("DifficultySign", InputActionType.Button);
             QuestSelect.AddTriggerBindings(_select);
             _select.AddBinding("<Mouse>/leftButton");
@@ -77,7 +82,7 @@ namespace Fairground.View.Attractions
             ReadMode();
             Paint();
 
-            if (dragging || !aimed || ExitPrompt.IsOpen || roundOpen || !QuestSelect.WasPressed(_select))
+            if (dragging || !aimed || ExitPrompt.BlocksPlay || roundOpen || !QuestSelect.WasPressed(_select))
                 return;
 
             AttractionDifficulty next = _mode == AttractionDifficulty.Hard
@@ -87,6 +92,7 @@ namespace Fairground.View.Attractions
                 return;
 
             _mode = next;
+            FairFeedback.Play(FairCue.Click, 0.1f);
             _visit?.SetDifficulty(_mode);
             Paint();
         }
@@ -161,15 +167,14 @@ namespace Fairground.View.Attractions
             if (_visit != null)
                 hasRecord = _visit.Progress.TryGetRecord(attraction, _mode, out record);
 
-            string text = AttractionBrief.Panel(attraction, _mode, HardOpen(), hasRecord, record);
-            if (_visit != null && _visit.RoundOpen)
+            bool hard = HardOpen(), playing = _visit != null && _visit.RoundOpen;
+            var state = (attraction, _mode, hard, hasRecord, record, playing);
+            if (_painted == state) return;
+            _painted = state;
+            string text = AttractionBrief.Panel(attraction, _mode, hard, hasRecord, record);
+            if (playing)
                 text += "\nEn juego";
-
-            if (_paintedText == text)
-                return;
-
             _label.text = text;
-            _paintedText = text;
         }
 
         static Camera Headset()

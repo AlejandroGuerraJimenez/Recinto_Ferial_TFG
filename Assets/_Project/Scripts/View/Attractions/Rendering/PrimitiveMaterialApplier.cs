@@ -84,7 +84,7 @@ namespace Fairground.View.Attractions.Rendering
         static bool IsUsable(Material material)
         {
             var shader = material != null ? material.shader : null;
-            return shader != null && shader.name != "Hidden/InternalErrorShader";
+            return shader != null && shader.isSupported && shader.name != "Hidden/InternalErrorShader";
         }
 
         static Material ResolveTemplate()
@@ -98,10 +98,10 @@ namespace Fairground.View.Attractions.Rendering
 
         static Shader ResolveShaderFallback()
         {
-            return Shader.Find("Universal Render Pipeline/Lit")
-                   ?? Shader.Find("Universal Render Pipeline/Unlit")
-                   ?? Shader.Find("Sprites/Default")
-                   ?? Shader.Find("Standard");
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit != null && lit.isSupported) return lit;
+            var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            return unlit != null && unlit.isSupported ? unlit : null;
         }
     }
 }

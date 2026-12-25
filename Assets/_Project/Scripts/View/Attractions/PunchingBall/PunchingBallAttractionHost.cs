@@ -49,7 +49,7 @@ namespace Fairground.View.Attractions.PunchingBall
             if (_arm != null)
                 _arm.Extended += OnArmExtended;
             OpenMatch();
-            _session.Bind(this, AttractionId.PunchingBall, () => _viewModel.Phase, () => _viewModel.BestScore, PressStart, Leave, PlayHard);
+            MatchProgressWatch.Attach(this, AttractionId.PunchingBall, () => _viewModel.Phase, () => _viewModel.BestScore);
         }
 
         void Awake() => _controls = new AttractionMatchControls(RestartMatch);
@@ -103,6 +103,7 @@ namespace Fairground.View.Attractions.PunchingBall
             if (!_viewModel.TryRegisterPunch(impactSpeed))
                 return;
 
+            FairFeedback.Play(FairCue.Punch, Mathf.Clamp(impactSpeed * 0.05f, 0.12f, 0.45f));
             powerMeter?.SetPower(_viewModel.LastPunchPower, _viewModel.MaxScore);
             scoreScreen?.Show(_viewModel.LastPunchPower);
             scoreScreen?.ShowBest(_viewModel.BestScore);
@@ -199,8 +200,5 @@ namespace Fairground.View.Attractions.PunchingBall
             scoreScreen?.ShowTarget(_viewModel.WinScoreThreshold);
         }
 
-        void PlayHard() => BoothMatchSession.PlayHard(PressStart);
-
-        void Leave() => BoothMatchSession.Leave();
     }
 }

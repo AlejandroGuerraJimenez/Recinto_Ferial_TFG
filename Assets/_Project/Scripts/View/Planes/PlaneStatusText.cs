@@ -8,15 +8,15 @@ namespace Fairground.View
     /// </summary>
     public sealed class PlaneStatusText
     {
-        public const string QuitLine = "\nY del mando izquierdo pregunta si cierras la app.";
+        public const string QuitLine = "\nY para salir del juego.";
 
         const string DeniedText =
-            "Sin permiso de escena.\nPulsa B para volver a pedir el aviso.\nSi no sale: Ajustes, Aplicaciones, permisos, datos espaciales." + QuitLine;
+            "Falta el permiso de datos espaciales.\nPulsa B o menú izquierdo para volver a solicitarlo.\nSi no aparece el aviso, revisa los permisos en Ajustes > Aplicaciones." + QuitLine;
         const string WaitingText =
             "Permiso de escena.\nSi sale el aviso, acéptalo. La búsqueda empieza igual." + QuitLine;
         const string LockedText =
-            "Plano fijado. El resto queda fuera.\nApunta una atracción y confirma con Entrar. En la noria basta apuntarla.\nLa estantería abre la montaña rusa. B suelta el plano." + QuitLine;
-        const string ChoosingLine = " planos. Apunta uno y confirma con el gatillo.";
+            "Apunta a Entrar y pulsa el gatillo. Para la noria, apunta a la maqueta y pulsa el gatillo.\nLa estantería abre la montaña rusa. B o menú izquierdo sueltan el plano." + QuitLine;
+        const string ChoosingLine = "\nPulsa el stick de la mano que quieras usar. Apunta al plano y pulsa el gatillo.";
 
         enum StatusKind
         {
@@ -69,7 +69,8 @@ namespace Fairground.View
             if (Same(StatusKind.Choosing, candidateCount, 0, 0, 0))
                 return _text;
 
-            return Store(StatusKind.Choosing, candidateCount, 0, 0, 0, candidateCount + ChoosingLine + QuitLine);
+            string count = candidateCount == 1 ? "1 plano disponible." : candidateCount + " planos disponibles.";
+            return Store(StatusKind.Choosing, candidateCount, 0, 0, 0, count + ChoosingLine + QuitLine);
         }
 
         string Remember(StatusKind kind, int primary, int secondary, int tertiary, int sample, string text)

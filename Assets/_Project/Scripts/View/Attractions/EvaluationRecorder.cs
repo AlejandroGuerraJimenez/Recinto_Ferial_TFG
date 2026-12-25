@@ -1,5 +1,7 @@
 #if FERIA_EVALUACION
 using System;
+using System.Collections.Concurrent;
+using System.Threading;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -18,6 +20,31 @@ namespace Fairground.View.Attractions
         readonly List<XRDisplaySubsystem> displays = new List<XRDisplaySubsystem>();
         readonly FrameTiming[] timing = new FrameTiming[1];
         StreamWriter frames, events;
+        // Only values and immutable strings cross the thread boundary. The worker
+        // owns the frame stream until StopWriter joins it on pause or shutdown.
+        readonly struct Sample
+        {
+            public readonly string Scene, Phase;
+            public readonly int Visit, Sequence;
+            public readonly double Hz, Interval, Cpu, Gpu, Time, Memory;
+            public Sample(EvaluationRecorder source, double now, double cpu, double gpu, double memory)
+            {
+                Scene = source.scene;
+                Phase = source.phase;
+                Visit = source.visit;
+                Sequence = source.sequence;
+                Hz = source.hz;
+                Interval = (now - source.previous) * 1000;
+                Cpu = cpu;
+                Gpu = gpu;
+                Time = now;
+                Memory = memory;
+            }
+        }
+
+        BlockingCollection<Sample> samples;
+        Thread writer;
+        volatile Exception writerError;
         string session, scene, phase;
         int visit, sequence;
         double previous, nextPoll;
@@ -40,7 +67,11 @@ namespace Fairground.View.Attractions
             {
                 session = Guid.NewGuid().ToString("N");
                 string path = Path.Combine(Application.persistentDataPath, "Evaluacion", session);
-                Directory.CreateDirectory(path);
+                if (!EvaluationRetention.TryCreateSession(path))
+                {
+                    enabled = false;
+                    return;
+                }
                 frames = File.CreateText(Path.Combine(path, "frames.csv"));
                 events = File.CreateText(Path.Combine(path, "eventos.csv"));
                 frames.WriteLine("sesion,recorrido,escena,visita,fase,hz,intervalo_ms,cpu_ms,gpu_ms,t_s,reservada_unity_mib,orden");
@@ -48,6 +79,8 @@ namespace Fairground.View.Attractions
                 scene = SceneManager.GetActiveScene().name;
                 phase = scene == "Fairground" ? "mapa" : "juego";
                 Mark("inicio");
+                if (!enabled) return;
+                StartWriter();
                 Debug.Log("[Evaluacion] captura lista");
             }
             catch (Exception e) { Fail(e); }
@@ -108,7 +141,9 @@ namespace Fairground.View.Attractions
                 if (previous > 0 && now > previous)
                 {
                     double memory = Profiler.GetTotalReservedMemoryLong() / 1048576d;
-                    frames.WriteLine(FormattableString.Invariant($"{session},1,{scene},{visit},{phase},{Number(hz)},{(now-previous)*1000:F6},{Number(cpu)},{Number(gpu)},{now:F6},{Number(memory)},{sequence}"));
+                    if (writerError != null) throw writerError;
+                    if (samples != null && !samples.TryAdd(new Sample(this, now, cpu, gpu, memory)))
+                        throw new IOException("Evaluation frame queue full. Capture stopped.");
                 }
                 previous = now;
             }
@@ -118,23 +153,65 @@ namespace Fairground.View.Attractions
         static string Number(double value) => value > 0 && !double.IsInfinity(value)
             ? value.ToString("0.######", Inv) : "";
 
+        void StartWriter()
+        {
+            if (writer != null) return;
+            samples = new BlockingCollection<Sample>(2048);
+            var thread = new Thread(WriteFrames) { IsBackground = true, Name = "Evaluation CSV" };
+            thread.Start();
+            writer = thread;
+        }
+
+        void WriteFrames()
+        {
+            try
+            {
+                foreach (var s in samples.GetConsumingEnumerable())
+                    frames.WriteLine(FormattableString.Invariant($"{session},1,{s.Scene},{s.Visit},{s.Phase},{Number(s.Hz)},{s.Interval:F6},{Number(s.Cpu)},{Number(s.Gpu)},{s.Time:F6},{Number(s.Memory)},{s.Sequence}"));
+            }
+            catch (Exception e) { writerError = e; }
+        }
+
+        void StopWriter()
+        {
+            if (samples == null) return;
+            samples.CompleteAdding();
+            writer?.Join();
+            writer = null;
+            samples.Dispose();
+            samples = null;
+            if (writerError != null && enabled) Fail(writerError);
+        }
+
         void OnApplicationPause(bool paused)
         {
             if (events == null || !enabled) return;
             previous = 0;
             Mark(paused ? "pausa" : "reanudar");
-            try { frames.Flush(); events.Flush(); }
+            if (!enabled) return;
+            try
+            {
+                if (paused)
+                {
+                    StopWriter();
+                    frames.Flush();
+                    events.Flush();
+                }
+                else StartWriter();
+            }
             catch (Exception e) { Fail(e); }
         }
 
         void Fail(Exception error)
         {
             enabled = false;
+            StopWriter();
             Debug.LogException(error);
         }
 
         void OnDestroy()
         {
+            StopWriter();
             try { frames?.Dispose(); }
             finally { events?.Dispose(); }
         }
