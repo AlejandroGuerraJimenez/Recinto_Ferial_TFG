@@ -172,6 +172,10 @@ namespace Fairground.View.Attractions
             if (_painted == state) return;
             _painted = state;
             string text = AttractionBrief.Panel(attraction, _mode, hard, hasRecord, record);
+            if (attraction == AttractionId.DuckFishing && !playing)
+                text += !hard ? "\nPesca los 6 para desbloquear Difícil"
+                    : _mode == AttractionDifficulty.Easy ? "\nPulsa aquí para Difícil · 30 s"
+                    : "\nDifícil · 30 s · velocidad ×1,5";
             if (playing)
                 text += "\nEn juego";
             _label.text = text;

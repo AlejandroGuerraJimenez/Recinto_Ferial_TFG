@@ -18,6 +18,9 @@ namespace Fairground.View
         Transform _cancel;
         Transform _confirm;
         bool _asking;
+        static ProgressResetControl _active;
+        static int _closedFrame = -1;
+        internal static bool BlocksMap => _active != null || Time.frameCount == _closedFrame;
         InputAction _select;
 
         public void Bind(FairgroundProgress progress) => _progress = progress;
@@ -52,6 +55,7 @@ namespace Fairground.View
 
         void OnDisable()
         {
+            if (_active == this) Close();
             _select?.Disable();
         }
 
@@ -63,7 +67,14 @@ namespace Fairground.View
 
         void Update()
         {
-            if (ExitPrompt.BlocksPlay || !QuestSelect.WasPressed(_select))
+            if (ExitPrompt.BlocksPlay) return;
+            if (_asking && (QuestSelect.SecondaryHeld(true) || QuestSelect.MenuHeld(false)
+                || Keyboard.current?.escapeKey.wasPressedThisFrame == true))
+            {
+                Close();
+                return;
+            }
+            if (!QuestSelect.WasPressed(_select))
                 return;
 
             if (!_asking)
@@ -82,6 +93,7 @@ namespace Fairground.View
 
         void Ask()
         {
+            _active = this;
             _asking = true;
             if (_card != null)
                 _card.SetActive(true);
@@ -89,6 +101,8 @@ namespace Fairground.View
 
         void Close()
         {
+            _active = null;
+            _closedFrame = Time.frameCount;
             _asking = false;
             if (_card != null)
                 _card.SetActive(false);

@@ -253,10 +253,14 @@ namespace Fairground.Tests.PlayMode.Fairground
 
         static IEnumerator Press(string plate)
         {
-            // The caption and its clickable plate share a name.
             var button = System.Array.Find(Object.FindObjectsByType<BoxCollider>(), c => c.name == plate);
             Assert.IsNotNull(button, $"Missing active button: {plate}");
             Transform target = button.transform;
+            var caption = target.GetComponentInChildren<TextMeshPro>();
+            Assert.IsNotNull(caption);
+            if (plate == "Reiniciar") Assert.AreEqual("Borrar progreso", caption.text);
+            Assert.Less(Vector3.Distance(caption.transform.position, target.position), .02f);
+            Assert.Greater(button.bounds.size.x, .08f);
             Camera camera = Camera.main;
             camera.transform.position = target.position + target.up * 0.4f;
             yield return GazeInput.LookAndPress(target);

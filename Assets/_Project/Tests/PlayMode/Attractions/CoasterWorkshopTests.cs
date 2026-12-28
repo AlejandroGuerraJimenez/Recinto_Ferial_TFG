@@ -41,6 +41,11 @@ namespace Fairground.Tests.PlayMode.Attractions
                 Assert.Greater(mesh.bounds.size.x,58);
                 view.Rebuild(geometry,true);
                 Assert.Less(mesh.vertexCount,count);
+                int[] previewIndices = mesh.GetTriangles(0);
+                Assert.Greater(previewIndices.Length, 0);
+                Assert.IsTrue(System.Array.TrueForAll(previewIndices, i => i >= 0 && i < mesh.vertexCount));
+                view.Rebuild(geometry,true);
+                CollectionAssert.AreEqual(previewIndices, mesh.GetTriangles(0));
                 view.Rebuild(geometry,false);
                 Assert.AreEqual(count,mesh.vertexCount);
             }

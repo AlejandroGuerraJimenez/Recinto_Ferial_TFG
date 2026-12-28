@@ -11,6 +11,7 @@ namespace Fairground.View
         static bool _preferRight = true;
         public static bool UsingRight { get; private set; } = true;
         public static bool HasTracking { get; private set; }
+        public Transform ActiveHand => UsingRight ? _controller : _left;
         bool _clicked;
 
         public void ChooseHand()
@@ -37,7 +38,7 @@ namespace Fairground.View
                 return AimRays.Miss(out ray);
 
             UsingRight = SelectRight(_preferRight, right, left);
-            Transform hand = UsingRight ? _controller : _left;
+            Transform hand = ActiveHand;
             ray = new Ray(hand.position, hand.forward);
             return true;
         }

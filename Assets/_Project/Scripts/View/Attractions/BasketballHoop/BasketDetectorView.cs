@@ -9,8 +9,43 @@ namespace Fairground.View.Attractions.BasketballHoop
     [RequireComponent(typeof(Collider))]
     public sealed class BasketDetectorView : MonoBehaviour
     {
-        [SerializeField] float minDownwardSpeed = 0.25f;
-        [SerializeField] float minDownwardAlignment = 0.05f;
+        // Inner radius .230 m minus a .105 m ball (Blender/Basketball/build_machine.py).
+        const float Clearance = .230f - BasketballHoopLayout.RampBallRadius;
+
+        internal struct Passage
+        {
+            bool _enteredAbove, _crossed, _reverse;
+            Vector3 _previous;
+
+            public void Begin(Vector3 position, Vector3 velocity)
+            {
+                _enteredAbove = _crossed = false;
+                _previous = position - velocity * Time.fixedDeltaTime;
+                _enteredAbove = _previous.y >= BasketballHoopLayout.RampBallRadius;
+            }
+
+            public bool Advance(Vector3 position)
+            {
+                var before = _previous;
+                _previous = position;
+                if (before.y < 0 && position.y >= 0 && Inside(before, position))
+                    _reverse = true;
+                if (_reverse || !_enteredAbove) return false;
+                if (before.y > 0 && position.y <= 0)
+                    _crossed = Inside(before, position);
+                if (!_crossed) return false;
+                if (position.y > before.y) _crossed = false;
+                if (!_crossed || position.y > -BasketballHoopLayout.RampBallRadius) return false;
+                _crossed = false;
+                return true;
+            }
+
+            static bool Inside(Vector3 a, Vector3 b)
+            {
+                var center = Vector3.Lerp(a, b, a.y / (a.y - b.y));
+                return center.x * center.x + center.z * center.z <= Clearance * Clearance;
+            }
+        }
 
         public event Action<BasketballBallView> Scored;
 
@@ -19,14 +54,24 @@ namespace Fairground.View.Attractions.BasketballHoop
 
         void OnTriggerEnter(Collider other)
         {
-            var ball = other.GetComponentInParent<BasketballBallView>();
-            if (ball != null && ball.IsThrown)
+            Check(other, true);
+        }
+
+        void OnTriggerStay(Collider other) => Check(other, false);
+        void OnTriggerExit(Collider other) => Check(other, false);
+
+        void Check(Collider other, bool entering)
+        {
+            var body = other.attachedRigidbody;
+            if (!body || !body.TryGetComponent<BasketballBallView>(out var ball)
+                || !ball.IsThrown || ball.AlreadyScored) return;
+            Vector3 relative = body.position - transform.position;
+            if (entering)
+            {
                 BallEntered?.Invoke(ball);
-
-            if (!IsDownwardEntry(ball))
-                return;
-
-            TryRegisterScoreFrom(ball);
+                ball.Path.Begin(relative, body.linearVelocity);
+            }
+            if (ball.Path.Advance(relative)) TryRegisterScoreFrom(ball);
         }
 
         /// <summary>
@@ -42,23 +87,6 @@ namespace Fairground.View.Attractions.BasketballHoop
 
             Scored?.Invoke(ball);
             return true;
-        }
-
-        bool IsDownwardEntry(BasketballBallView ball)
-        {
-            if (ball == null || ball.AlreadyScored || !ball.IsThrown)
-                return false;
-
-            var body = ball.GetComponent<Rigidbody>();
-            if (body == null)
-                return false;
-
-            Vector3 velocity = body.linearVelocity;
-            if (velocity.sqrMagnitude < 0.0001f)
-                return false;
-
-            return velocity.y <= -minDownwardSpeed
-                   && Vector3.Dot(velocity.normalized, Vector3.down) >= minDownwardAlignment;
         }
     }
 }

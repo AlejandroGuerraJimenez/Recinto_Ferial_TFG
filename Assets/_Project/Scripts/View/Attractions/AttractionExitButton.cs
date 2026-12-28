@@ -53,6 +53,7 @@ namespace Fairground.View.Attractions
             if (exit._sign != null)
                 exit._mover.Bind(exit._sign);
             exit.transform.SetParent(cabin, true);
+            exit._mover.Recenter(camera);
             exit._placed = true;
         }
 

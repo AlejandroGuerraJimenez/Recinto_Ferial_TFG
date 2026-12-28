@@ -202,7 +202,6 @@ namespace Fairground.View
             if (collider != null)
                 Object.Destroy(collider);
             _summary = Text(_summaryCard.transform, "SummaryText", new Vector3(0f, 0.02f, 0f), 1.6f);
-            _summary.rectTransform.sizeDelta = new Vector2(0.4f, 0.14f);
             _summaryCard.SetActive(false);
         }
 
@@ -210,33 +209,30 @@ namespace Fairground.View
         {
             var tab = Cube("Reiniciar", _root, Cyan);
             tab.localScale = new Vector3(0.22f, 0.02f, 0.06f);
-            Text(tab, "Reiniciar", new Vector3(0f, 0.03f, 0f), 0.7f);
+            Text(tab, "Borrar progreso", new Vector3(0f, 0.03f, 0f), 1.65f);
 
-            var card = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            card.name = "ResetCard";
+            var card = new GameObject("ResetCard");
             card.transform.SetParent(_root, false);
-            card.transform.localScale = new Vector3(0.5f, 0.01f, 0.22f);
-            PrimitiveMaterialApplier.Apply(card, Graphite);
-            Collider cardBody = card.GetComponent<Collider>();
-            if (cardBody != null)
-                Object.Destroy(cardBody);
+            var backing = Cube("ResetBacking", card.transform, Graphite);
+            backing.localScale = new Vector3(0.5f, 0.01f, 0.22f);
 
             TextMeshPro warning = Text(
                 card.transform,
                 "Se perderán los récords, los desbloqueos y las visitas.",
                 new Vector3(0f, 0.04f, 0.04f),
                 1.1f);
-            warning.rectTransform.sizeDelta = new Vector2(0.46f, 0.08f);
+            warning.rectTransform.sizeDelta = new Vector2(3.8f, 0.82f);
+            warning.fontSize = 1.9f;
 
             Transform cancel = Cube("Cancelar", card.transform, Cyan);
             cancel.localPosition = new Vector3(-0.12f, 0.03f, -0.06f);
             cancel.localScale = new Vector3(0.16f, 0.02f, 0.04f);
-            Text(cancel, "Cancelar", new Vector3(0f, 0.04f, 0f), 0.7f);
+            Text(cancel, "Cancelar", new Vector3(0f, 0.04f, 0f), 1.7f);
 
             Transform confirm = Cube("Confirmar", card.transform, Cyan);
             confirm.localPosition = new Vector3(0.12f, 0.03f, -0.06f);
             confirm.localScale = new Vector3(0.16f, 0.02f, 0.04f);
-            Text(confirm, "Confirmar", new Vector3(0f, 0.04f, 0f), 0.7f);
+            Text(confirm, "Confirmar", new Vector3(0f, 0.04f, 0f), 1.7f);
 
             card.SetActive(false);
             _reset = tab.gameObject.AddComponent<ProgressResetControl>();
@@ -307,8 +303,9 @@ namespace Fairground.View
             bool slab = sy < 0.05f && (sx > sy * 2f || sz > sy * 2f);
             if (slab)
             {
-                go.transform.localPosition = new Vector3(0f, 0.55f / sy, 0f);
-                go.transform.localScale = new Vector3(0.12f / sx, 0.12f / sy, 0.12f / sz);
+                go.transform.localPosition = new Vector3(0f, 0.5f + 0.002f / sy, 0f);
+                // The 90 degree pitch maps the text's vertical axis to the slab's Z axis.
+                go.transform.localScale = new Vector3(0.12f / sx, 0.12f / sz, 0.12f / sy);
             }
             else
             {
@@ -323,7 +320,7 @@ namespace Fairground.View
             text.alignment = TextAlignmentOptions.Center;
             text.color = Color.white;
             text.fontSize = font;
-            text.rectTransform.sizeDelta = new Vector2(slab ? 1.6f : 0.34f, slab ? 0.4f : 0.06f);
+            text.rectTransform.sizeDelta = slab ? new Vector2(sx, sz) * 7.6f : new Vector2(0.34f, 0.06f);
             text.enableAutoSizing = slab;
             if (slab)
             {

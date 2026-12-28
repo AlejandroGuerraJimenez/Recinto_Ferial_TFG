@@ -39,6 +39,7 @@ namespace Fairground.View.Attractions
         bool _prevGripLeft;
         bool _prevGripRight;
         float _side, _distance;
+        internal float VerticalOffset { get; set; }
         bool _recenterHeld;
 
         Source _source = Source.None;
@@ -156,7 +157,7 @@ namespace Fairground.View.Attractions
             if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward;
             Vector3 direction = Quaternion.AngleAxis(38f * Mathf.Sign(_side), Vector3.up) * forward.normalized;
             transform.SetPositionAndRotation(head.transform.position + direction * _distance
-                - Vector3.up * DropBelowEyesMeters, Quaternion.LookRotation(direction, Vector3.up));
+                + Vector3.up * (VerticalOffset - DropBelowEyesMeters), Quaternion.LookRotation(direction, Vector3.up));
         }
 
         void TryGrab(Camera head)

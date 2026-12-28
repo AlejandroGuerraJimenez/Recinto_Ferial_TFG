@@ -174,7 +174,7 @@ namespace Fairground.View
             if (!ExitPrompt.BlocksPlay) _hands.ChooseHand();
             _aim.Update(State);
             _appearance.Apply(State);
-            _input.Read(ExitPrompt.BlocksPlay || AttractionExit.IsBusy);
+            _input.Read(ExitPrompt.BlocksPlay || ProgressResetControl.BlocksMap || AttractionExit.IsBusy);
             _aimView.Draw(!ExitPrompt.IsOpen && ShowAim(), _aim.Origin, _aim.End, _aim.Hovered != null);
             var status = DescribeStatus();
 #if UNITY_ANDROID && !UNITY_EDITOR

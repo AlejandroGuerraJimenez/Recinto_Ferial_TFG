@@ -1,5 +1,7 @@
 # Piloto técnico de las seis atracciones en Quest 3
 
+Para repetir los fallos de la sesión V1, seguir la [guía V2](piloto-v2.md). El comando de instalación de esta página sin `-Version V2` selecciona el piloto anterior.
+
 Objetivo — validar la captura y detectar problemas del recorrido antes del estudio. Una sesión, doce visitas y doce regresos. Reservar unos 25–35 minutos. No hace falta borrar datos de la feria.
 
 ## Preparación

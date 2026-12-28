@@ -15,6 +15,47 @@ namespace Fairground.Tests.PlayMode.Attractions
 {
     public sealed class BasketballHoopPlayModeTests
     {
+        [Test]
+        public void ReleaseIgnoresBackswingAndSeparatesShortAndLongThrows()
+        {
+            var go = new GameObject("Release samples");
+            try
+            {
+                var release = go.AddComponent<HeldThrowRelease>();
+                release.AddSample(0, Vector3.forward);
+                for (int i = 0; i <= 8; i++)
+                    release.AddSample(.12f + i * .01f, Vector3.forward * (.01f * i));
+                Assert.That(release.RecentVelocity().z, Is.EqualTo(1f).Within(.001f));
+                for (int i = 0; i <= 8; i++)
+                    release.AddSample(.5f + i * .01f, Vector3.forward * (.03f * i));
+                Assert.That(release.RecentVelocity().z, Is.EqualTo(3f).Within(.001f));
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void OnlyCompleteDownwardPassesThroughTheOpeningScore()
+        {
+            var down = Vector3.down * 4;
+            var path = new BasketDetectorView.Passage();
+            path.Begin(Vector3.up * .18f, down);
+            Assert.IsFalse(path.Advance(Vector3.down * .02f));
+            Assert.IsFalse(path.Advance(Vector3.up * .08f), "Rim bounce");
+            Assert.IsFalse(path.Advance(Vector3.down * .16f));
+            path = default;
+            path.Begin(new Vector3(.2f, .18f, 0), down);
+            Assert.IsFalse(path.Advance(new Vector3(.2f, -.15f, 0)), "Side entry");
+            path = default;
+            path.Begin(Vector3.down * .2f, -down);
+            Assert.IsFalse(path.Advance(Vector3.up * .15f));
+            path.Begin(Vector3.up * .18f, down);
+            Assert.IsFalse(path.Advance(Vector3.down * .15f), "Reverse then return");
+            path = default;
+            path.Begin(Vector3.up * .18f, down);
+            Assert.IsTrue(path.Advance(Vector3.down * .15f));
+            Assert.IsFalse(path.Advance(Vector3.down * .25f));
+        }
+
         /// <summary>Scene loaded: the machine waits. START swings the gate up, offers a ball and begins the round.</summary>
         static IEnumerator StartRound(BasketballHoopAttractionHost controller)
         {
@@ -135,6 +176,7 @@ namespace Fairground.Tests.PlayMode.Attractions
                 "The replenished ball did not score.");
 
             int score = vm.Score;
+            Assert.AreEqual(2, score);
             Assert.IsFalse(detector.TryRegisterScoreFrom(ball));
             Assert.AreEqual(score, vm.Score);
             Assert.AreEqual(MatchPhase.Playing, vm.Phase);
@@ -157,6 +199,26 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.IsNotNull(Object.FindAnyObjectByType<BallMagazineView>());
             Assert.IsNotNull(Object.FindAnyObjectByType<BoothHudView>());
             Assert.IsNotNull(Object.FindAnyObjectByType<BasketDetectorView>());
+        }
+
+        [UnityTest]
+        public IEnumerator ReversePassAndReturnDoNotScore()
+        {
+            yield return AttractionSceneTestHelper.LoadAttractionScene(AttractionCatalog.BasketballHoop.SceneName);
+            var host = AttractionSceneTestHelper.Require<BasketballHoopAttractionHost>();
+            yield return StartRound(host);
+            var magazine = AttractionSceneTestHelper.Require<BallMagazineView>();
+            yield return AttractionSceneTestHelper.WaitUntil(() => magazine.CurrentBall != null, 3f, "No ball");
+            var detector = AttractionSceneTestHelper.Require<BasketDetectorView>();
+            var body = magazine.CurrentBall.GetComponent<Rigidbody>();
+            magazine.LaunchCurrentBall(Vector3.up * 3.2f);
+            body.position = detector.transform.position - Vector3.up * .32f;
+            Physics.SyncTransforms();
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => body.position.y > detector.transform.position.y + .05f, 1f, "Ball did not cross upwards");
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => body.position.y < detector.transform.position.y - .15f, 1f, "Ball did not fall back");
+            Assert.AreEqual(0, host.ViewModel.Score);
         }
 
         [UnityTest]

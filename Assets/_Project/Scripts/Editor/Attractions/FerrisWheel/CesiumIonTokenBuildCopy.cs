@@ -24,7 +24,9 @@ namespace Fairground.Editor.Attractions.FerrisWheel
         {
             bool android = report.summary.platform == BuildTarget.Android;
             bool pilot = android && PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android) == PilotBuild.PackageId;
-            bool strict = android && Environment.GetEnvironmentVariable("FERIA_REQUIRE_RELEASE") == "1";
+            bool development = (report.summary.options & BuildOptions.Development) != 0;
+            bool strict = android && ((!pilot && !development) ||
+                Environment.GetEnvironmentVariable("FERIA_REQUIRE_RELEASE") == "1");
             if (strict && (pilot || (report.summary.options & BuildOptions.Development) != 0 ||
                 Array.IndexOf(PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Android).Split(';'), "FERIA_EVALUACION") >= 0 ||
                 !PlayerSettings.Android.useCustomKeystore || string.IsNullOrWhiteSpace(PlayerSettings.Android.keyaliasName) ||
@@ -34,7 +36,7 @@ namespace Fairground.Editor.Attractions.FerrisWheel
             if (android && !pilot && !PlayerSettings.Android.useCustomKeystore)
                 Debug.LogWarning("[Feria] Firma de depuración. No distribuir este APK.");
 
-            string source = android ? (pilot ? PilotToken : ReleaseToken) : SourceAssetPath;
+            string source = android ? (strict ? ReleaseToken : PilotToken) : SourceAssetPath;
             if (!File.Exists(source) && !strict && android)
             {
                 Debug.LogWarning("[Feria] Se utilizará el token de Cesium compartido. Verifica que solo permita lectura del activo 2275207.");

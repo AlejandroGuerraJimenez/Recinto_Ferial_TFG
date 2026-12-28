@@ -9,11 +9,16 @@ namespace Fairground.View.Attractions.BasketballHoop
     public sealed class BasketballBallView : ThrownPropView
     {
         bool _alreadyScored;
+        internal BasketDetectorView.Passage Path;
 
         public bool AlreadyScored => _alreadyScored;
 
         /// <summary>A ball that comes back from the machine's return is a fresh shot.</summary>
-        public void ResetShot() => _alreadyScored = false;
+        public void ResetShot()
+        {
+            _alreadyScored = false;
+            Path = default;
+        }
 
         /// <summary>
         /// Marks this ball as having scored. Further calls return false.

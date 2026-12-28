@@ -28,10 +28,14 @@ namespace Fairground.Editor
             var stats = PlayerSettings.enableFrameTimingStats;
             var bundle = EditorUserBuildSettings.buildAppBundle;
             var name = PlayerSettings.productName;
+            var version = PlayerSettings.bundleVersion;
+            var code = PlayerSettings.Android.bundleVersionCode;
             try
             {
                 PlayerSettings.SetApplicationIdentifier(target, PackageId);
                 PlayerSettings.productName = "Feria TFG Piloto";
+                PlayerSettings.bundleVersion = "1.1-v2";
+                PlayerSettings.Android.bundleVersionCode = Math.Max(2, code);
                 PlayerSettings.enableFrameTimingStats = true;
                 EditorUserBuildSettings.buildAppBundle = false;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -49,6 +53,8 @@ namespace Fairground.Editor
             {
                 PlayerSettings.SetApplicationIdentifier(target, id);
                 PlayerSettings.productName = name;
+                PlayerSettings.bundleVersion = version;
+                PlayerSettings.Android.bundleVersionCode = code;
                 PlayerSettings.enableFrameTimingStats = stats;
                 EditorUserBuildSettings.buildAppBundle = bundle;
             }

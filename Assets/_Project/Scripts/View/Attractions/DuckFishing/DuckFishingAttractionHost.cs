@@ -165,11 +165,13 @@ namespace Fairground.View.Attractions.DuckFishing
                 PrepareRound();
 
             Unsubscribe();
+            rod?.Hook?.ResetCast();
             _viewModel.Restart();
             pen?.Clear();
             RebuildDucks();
             Subscribe();
             UpdateHookAvailability();
+            Cruise();
         }
 
         void RebuildDucks()

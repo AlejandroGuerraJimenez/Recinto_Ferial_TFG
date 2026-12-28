@@ -92,8 +92,10 @@ namespace Fairground.View
             while (rings>0 && path.Samples[rings-1].Segment<0) rings--;
             bool reuse = preview && rings == previewRings;
             previewRings = preview ? rings : -1;
-            Rail(path,-.6f,-.075f,.075f,reuse ? null : rails);
-            Rail(path,.6f,-.075f,.075f,reuse ? null : rails);
+            // Use alternate vertices around the tube during drag only. Keep every path sample.
+            int sides = preview ? Sides / 2 : Sides;
+            Rail(path,-.6f,-.075f,.075f,reuse ? null : rails,sides);
+            Rail(path,.6f,-.075f,.075f,reuse ? null : rails,sides);
             if (!preview)
             {
                 Rail(path,0,-.55f,.15f,steel);
@@ -142,7 +144,7 @@ namespace Fairground.View
         static Vector3 Center(TrackSample s, float x, float y) =>
             U(s.Position)+U(s.Right)*x+U(s.Up)*y;
 
-        void Rail(TrackGeometry path,float x,float y,float radius,List<int> indices)
+        void Rail(TrackGeometry path,float x,float y,float radius,List<int> indices,int sides = Sides)
         {
             var samples = path.Samples;
             for (int i=0;i<samples.Count;i++)
@@ -154,7 +156,7 @@ namespace Fairground.View
                 var tangent = Center(samples[next],x,y)-Center(samples[Mathf.Max(i-1,0)],x,y);
                 if (tangent.sqrMagnitude < 1e-8f) tangent = U(s.Tangent);
                 var right = Vector3.Cross(U(s.Up),tangent).normalized;
-                Ring(center,right,Vector3.Cross(tangent,right).normalized,radius,s.Distance,indices,i>0);
+                Ring(center,right,Vector3.Cross(tangent,right).normalized,radius,s.Distance,indices,i>0,sides);
             }
         }
 
@@ -169,16 +171,17 @@ namespace Fairground.View
             Ring(b,right,up,radius,axis.magnitude,indices,true);
         }
 
-        void Ring(Vector3 center,Vector3 right,Vector3 up,float radius,float distance,List<int> indices,bool join)
+        void Ring(Vector3 center,Vector3 right,Vector3 up,float radius,float distance,List<int> indices,bool join,int sides = Sides)
         {
-            for (int i=0;i<=Sides;i++)
+            for (int i=0;i<=sides;i++)
             {
-                float f = i/(float)Sides;
-                var normal = right*circle[i].x+up*circle[i].y;
+                float f = i/(float)sides;
+                var radial = circle[i * Sides / sides];
+                var normal = right*radial.x+up*radial.y;
                 int k = vertices.Count;
                 vertices.Add(center+normal*radius); normals.Add(normal); uv.Add(new Vector2(f,distance));
                 if (!join || i==0 || indices==null) continue;
-                int a = k-Sides-2;
+                int a = k-sides-2;
                 indices.Add(a); indices.Add(a+1); indices.Add(k);
                 indices.Add(a); indices.Add(k); indices.Add(k-1);
             }

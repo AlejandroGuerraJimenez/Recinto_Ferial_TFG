@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Fairground.View.Attractions.DuckFishing
 {
     /// <summary>
-    /// The line stays cast. The hook rises only after a duck is hooked, then drops back.
+    /// Each attempt lowers the line. A successful catch reels it back to the grip.
     /// </summary>
     public sealed class FishingRodView : MonoBehaviour
     {
@@ -16,6 +16,7 @@ namespace Fairground.View.Attractions.DuckFishing
 
         FishingHookView _hookView;
         Vector3 _targetLocal;
+        readonly RightControllerAim _aim = new RightControllerAim(null);
 
         public FishingHookView Hook => _hookView;
 
@@ -40,10 +41,19 @@ namespace Fairground.View.Attractions.DuckFishing
         {
             if (hook == null)
                 return;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (_aim.TryGetRay(out _) && _aim.ActiveHand != transform.parent)
+            {
+                transform.SetParent(_aim.ActiveHand, false);
+                transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            }
+#endif
 
             bool reeling = _hookView != null && _hookView.IsReeling;
-            _targetLocal = reeling ? caughtLocalPosition : castLocalPosition;
-            hook.localPosition = Vector3.Lerp(hook.localPosition, _targetLocal, Time.deltaTime * moveSpeed);
+            _targetLocal = Vector3.Lerp(_targetLocal, reeling ? caughtLocalPosition : castLocalPosition,
+                Time.deltaTime * moveSpeed);
+            hook.localPosition = _targetLocal + transform.InverseTransformVector(Vector3.down)
+                * (_hookView != null ? _hookView.DipDepth : 0f);
             DrawLine();
         }
 

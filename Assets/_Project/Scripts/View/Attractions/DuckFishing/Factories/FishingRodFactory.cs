@@ -59,7 +59,9 @@ namespace Fairground.View.Attractions.DuckFishing.Factories
                         continue;
 
                     string n = t.name;
-                    if (n.Contains("Right Controller") || n.Contains("RightHand") || n.Contains("Right Hand"))
+                    if (RightControllerAim.UsingRight
+                        ? n == "Right Controller" || n == "RightHand" || n == "Right Hand"
+                        : n == "Left Controller" || n == "LeftHand" || n == "Left Hand")
                         return t;
                 }
             }

@@ -19,7 +19,9 @@ namespace Fairground.View.Attractions
         readonly Dictionary<string, int> visits = new Dictionary<string, int>();
         readonly List<XRDisplaySubsystem> displays = new List<XRDisplaySubsystem>();
         readonly FrameTiming[] timing = new FrameTiming[1];
-        StreamWriter frames, events;
+        StreamWriter events;
+        string framePath;
+        int dropped;
         // Only values and immutable strings cross the thread boundary. The worker
         // owns the frame stream until StopWriter joins it on pause or shutdown.
         readonly struct Sample
@@ -72,9 +74,8 @@ namespace Fairground.View.Attractions
                     enabled = false;
                     return;
                 }
-                frames = File.CreateText(Path.Combine(path, "frames.csv"));
+                framePath = Path.Combine(path, "frames.csv");
                 events = File.CreateText(Path.Combine(path, "eventos.csv"));
-                frames.WriteLine("sesion,recorrido,escena,visita,fase,hz,intervalo_ms,cpu_ms,gpu_ms,t_s,reservada_unity_mib,orden");
                 events.WriteLine("orden,escena,visita,evento,t_s");
                 scene = SceneManager.GetActiveScene().name;
                 phase = scene == "Fairground" ? "mapa" : "juego";
@@ -143,7 +144,7 @@ namespace Fairground.View.Attractions
                     double memory = Profiler.GetTotalReservedMemoryLong() / 1048576d;
                     if (writerError != null) throw writerError;
                     if (samples != null && !samples.TryAdd(new Sample(this, now, cpu, gpu, memory)))
-                        throw new IOException("Evaluation frame queue full. Capture stopped.");
+                        ++dropped;
                 }
                 previous = now;
             }
@@ -157,17 +158,25 @@ namespace Fairground.View.Attractions
         {
             if (writer != null) return;
             samples = new BlockingCollection<Sample>(2048);
-            var thread = new Thread(WriteFrames) { IsBackground = true, Name = "Evaluation CSV" };
+            var queue = samples;
+            var thread = new Thread(() => WriteFrames(queue)) { IsBackground = true, Name = "Evaluation CSV" };
             thread.Start();
             writer = thread;
         }
 
-        void WriteFrames()
+        void WriteFrames(BlockingCollection<Sample> queue)
         {
             try
             {
-                foreach (var s in samples.GetConsumingEnumerable())
+                using var frames = File.AppendText(framePath);
+                if (frames.BaseStream.Length == 0)
+                    frames.WriteLine("sesion,recorrido,escena,visita,fase,hz,intervalo_ms,cpu_ms,gpu_ms,t_s,reservada_unity_mib,orden");
+                foreach (var s in queue.GetConsumingEnumerable())
+                {
+                    if (frames.BaseStream.Position >= 64L * 1024 * 1024)
+                        throw new IOException("Límite de captura por sesión alcanzado (64 MiB).");
                     frames.WriteLine(FormattableString.Invariant($"{session},1,{s.Scene},{s.Visit},{s.Phase},{Number(s.Hz)},{s.Interval:F6},{Number(s.Cpu)},{Number(s.Gpu)},{s.Time:F6},{Number(s.Memory)},{s.Sequence}"));
+                }
             }
             catch (Exception e) { writerError = e; }
         }
@@ -175,11 +184,24 @@ namespace Fairground.View.Attractions
         void StopWriter()
         {
             if (samples == null) return;
-            samples.CompleteAdding();
-            writer?.Join();
-            writer = null;
-            samples.Dispose();
+            var queue = samples;
             samples = null;
+            queue.CompleteAdding();
+            bool finished = writer == null || writer.Join(200);
+            writer = null;
+            if (finished) queue.Dispose();
+            else
+            {
+                // The worker still owns its stream and will drain the queue on its own.
+                enabled = false;
+                Debug.LogWarning("[Evaluacion] Escritura lenta. Captura interrumpida.");
+            }
+            if (dropped > 0)
+            {
+                Debug.LogWarning($"[Evaluacion] Muestras descartadas: {dropped}");
+                events?.WriteLine(FormattableString.Invariant($"{sequence},{scene},{visit},descartadas_{dropped},{Time.realtimeSinceStartupAsDouble:F6}"));
+                dropped = 0;
+            }
             if (writerError != null && enabled) Fail(writerError);
         }
 
@@ -194,7 +216,6 @@ namespace Fairground.View.Attractions
                 if (paused)
                 {
                     StopWriter();
-                    frames.Flush();
                     events.Flush();
                 }
                 else StartWriter();
@@ -212,8 +233,7 @@ namespace Fairground.View.Attractions
         void OnDestroy()
         {
             StopWriter();
-            try { frames?.Dispose(); }
-            finally { events?.Dispose(); }
+            events?.Dispose();
         }
     }
 }

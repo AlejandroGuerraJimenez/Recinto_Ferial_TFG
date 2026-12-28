@@ -24,7 +24,7 @@ namespace Fairground.View.Attractions.FerrisWheel
         Transform _no;
         TextMeshPro _question;
         bool _boarded;
-        bool _prevA;
+        bool _prevA, _prevLeft;
         InputAction _select;
 
         public static void Place(Transform axis, FerrisWheelRigView rig, GameObject xrOrigin)
@@ -55,7 +55,7 @@ namespace Fairground.View.Attractions.FerrisWheel
                 root.transform, "Question", TicketBoothLayout.MarqueeLocal, TicketBoothLayout.MarqueeSize, "¿Subir a la noria?", new Color(0.6f, 0.95f, 1f, 1f));
             BuildLabel(
                 root.transform, "Hint", TicketBoothLayout.HintLocal, TicketBoothLayout.HintSize,
-                Application.isMobilePlatform || AttractionDesktopPlay.IsLiveHeadset() ? "Apunta y pulsa el gatillo o A" : "Teclado: Y / N",
+                Application.isMobilePlatform || AttractionDesktopPlay.IsLiveHeadset() ? "Gatillo del puntero o A" : "Teclado: Y / N",
                 new Color(1f, 0.82f, 0.45f, 1f));
 
             root.AddComponent<FerrisWheelNeonView>().Configure(paint);
@@ -79,7 +79,7 @@ namespace Fairground.View.Attractions.FerrisWheel
                 return;
             }
             _select = Button("TicketSelect");
-            QuestSelect.AddTriggerBindings(_select);
+            QuestSelect.AddTriggerBindings(_select, false);
             _select.AddBinding("<XRController>{RightHand}/primaryButton");
             _select.Enable();
         }
@@ -121,14 +121,21 @@ namespace Fairground.View.Attractions.FerrisWheel
             }
 
             bool a = QuestSelect.PrimaryHeld(true);
-            bool pressed = QuestSelect.WasPressed(_select) || (a && !_prevA);
+            bool left = QuestSelect.TriggerHeld(false);
+            bool rightPressed = QuestSelect.WasPressed(_select, false);
+            bool leftPressed = left && !_prevLeft;
+            bool primaryPressed = a && !_prevA;
+            _prevLeft = left;
             _prevA = a;
-            if (!pressed)
+            if (!rightPressed && !leftPressed && !primaryPressed)
                 return;
 
-            if (QuestUiAim.Hits(_yes, ReachMeters))
+            bool yes = QuestUiAim.Hits(_yes, ReachMeters);
+            bool no = !yes && QuestUiAim.Hits(_no, ReachMeters);
+            if (!primaryPressed && !(RightControllerAim.UsingRight ? rightPressed : leftPressed)) return;
+            if (yes)
                 Board();
-            else if (QuestUiAim.Hits(_no, ReachMeters))
+            else if (no)
                 Decline();
         }
 

@@ -88,7 +88,11 @@ namespace Fairground.View
             if (ExitPrompt.BlocksPlay)
             {
                 waitForRelease = true;
-                if (ready && session.Pending.HasValue) session.CancelReplacement();
+                if (ready && session.Pending.HasValue)
+                {
+                    session.CancelReplacement();
+                    RefreshStatus();
+                }
                 if (ready && (grab >= 0 || previewing || hands > 0))
                     CancelGesture();
                 return;

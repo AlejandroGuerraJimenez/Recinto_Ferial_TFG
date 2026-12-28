@@ -90,6 +90,7 @@ namespace Fairground.View.Attractions.DuckFishing
         public void Rearm()
         {
             _caught = false;
+            ApplyOrbitPose(0f);
             transform.localScale = _restScale;
             if (_collider != null)
                 _collider.enabled = true;

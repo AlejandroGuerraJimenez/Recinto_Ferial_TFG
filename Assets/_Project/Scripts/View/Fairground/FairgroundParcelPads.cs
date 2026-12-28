@@ -190,7 +190,6 @@ namespace Fairground.View
                 }
             }
 
-            Debug.Log("[Parcelas] " + attractions.Length + " sobre " + _planeId);
         }
 
         Transform CreateMap(Transform parent)

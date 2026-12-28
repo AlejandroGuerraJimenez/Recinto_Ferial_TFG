@@ -21,6 +21,7 @@ namespace Fairground.View.Attractions.FerrisWheel
         {
             public LondonLandmark Landmark;
             public Transform Anchor;
+            public BoxCollider Target;
             public TextMeshPro Label;
             public float Distance;
             public bool InFront;
@@ -33,6 +34,7 @@ namespace Fairground.View.Attractions.FerrisWheel
         GameObject _toggle;
         Camera _headset;
         bool _hidden;
+        internal bool LabelsHidden => _hidden;
         bool _readingOpen;
         InputAction _select;
 
@@ -58,10 +60,8 @@ namespace Fairground.View.Attractions.FerrisWheel
             if (guide == null)
                 return;
 
-            if (guide._reading != null)
-                guide._reading.SetParent(cabin, true);
-            if (guide._toggle != null)
-                guide._toggle.transform.SetParent(cabin, true);
+            Camera eyes = guide._headset != null ? guide._headset : Camera.main;
+            if (eyes != null) guide.PlaceControls(cabin, eyes, true);
         }
 
         void OnEnable()
@@ -100,11 +100,13 @@ namespace Fairground.View.Attractions.FerrisWheel
             for (int i = 0; i < _pins.Length; i++)
             {
                 bool show = !_hidden && _pins[i].InFront && !CoveredByNearer(i);
+                if (_pins[i].Target != null && _pins[i].Target.enabled != show)
+                    _pins[i].Target.enabled = show;
                 if (_pins[i].Label != null)
                     _pins[i].Label.gameObject.SetActive(show);
             }
 
-            if (!ExitPrompt.BlocksPlay && QuestSelect.WasPressed(_select) && !_hidden)
+            if (!ExitPrompt.BlocksPlay && QuestSelect.WasPressed(_select))
                 TrySelect();
 
             if (_toggle != null)
@@ -146,6 +148,7 @@ namespace Fairground.View.Attractions.FerrisWheel
                 return;
             }
 
+            if (_hidden) return;
             if (_readingOpen && QuestUiAim.Hits(_reading, 8f))
             {
                 CloseReading();
@@ -201,7 +204,8 @@ namespace Fairground.View.Attractions.FerrisWheel
                 anchor.transform.SetParent(transform, false);
                 anchor.transform.localPosition = new Vector3((float)east, (float)up, (float)north);
                 var box = anchor.AddComponent<BoxCollider>();
-                box.size = new Vector3(18f, 12f, 18f);
+                box.center = new Vector3(0f, 8f, 0f);
+                box.size = new Vector3(40f, 9f, 1f);
 
                 var textObject = new GameObject("Label");
                 textObject.transform.SetParent(anchor.transform, false);
@@ -213,7 +217,7 @@ namespace Fairground.View.Attractions.FerrisWheel
                 label.color = new Color(0.75f, 0.95f, 1f, 1f);
                 label.fontSize = 6f;
                 label.rectTransform.sizeDelta = new Vector2(40f, 8f);
-                _pins[i] = new Pin { Landmark = landmark, Anchor = anchor.transform, Label = label };
+                _pins[i] = new Pin { Landmark = landmark, Anchor = anchor.transform, Target = box, Label = label };
             }
         }
 
@@ -228,7 +232,9 @@ namespace Fairground.View.Attractions.FerrisWheel
             _readingText.font = TmpFontResolver.Font();
             _readingText.alignment = TextAlignmentOptions.Center;
             _readingText.color = Color.white;
-            _readingText.fontSize = 0.22f;
+            _readingText.enableAutoSizing = true;
+            _readingText.fontSizeMin = .2f;
+            _readingText.fontSizeMax = .48f;
             _readingText.rectTransform.sizeDelta = new Vector2(0.7f, 0.45f);
             var box = _reading.gameObject.AddComponent<BoxCollider>();
             box.size = new Vector3(0.72f, 0.48f, 0.04f);
@@ -243,17 +249,29 @@ namespace Fairground.View.Attractions.FerrisWheel
             toggleText.text = "Lugares";
             toggleText.alignment = TextAlignmentOptions.Center;
             toggleText.color = Color.white;
-            toggleText.fontSize = 0.22f;
+            toggleText.fontSize = 0.55f;
             toggleText.rectTransform.sizeDelta = new Vector2(0.4f, 0.16f);
             var toggleBox = _toggle.AddComponent<BoxCollider>();
             toggleBox.size = new Vector3(0.42f, 0.18f, 0.04f);
 
             if (camera != null && xrOrigin != null)
-            {
-                MovablePanel.PlaceBeside(_reading.gameObject, xrOrigin.transform, camera, 1f);
-                MovablePanel.PlaceBeside(_toggle, xrOrigin.transform, camera, -1f);
-                _toggle.transform.position += Vector3.down * 0.55f;
-            }
+                PlaceControls(xrOrigin.transform, camera, false);
+        }
+
+        void PlaceControls(Transform space, Camera eyes, bool riding)
+        {
+            if (!_reading || !_toggle) return;
+            var card = MovablePanel.PlaceBeside(_reading.gameObject, space, eyes, 1f, .9f);
+            var tab = MovablePanel.PlaceBeside(_toggle, space, eyes, 1f, .9f);
+            card.Bind(_reading);
+            tab.Bind(_toggle.transform);
+            card.VerticalOffset = .14f;
+            tab.VerticalOffset = -.25f;
+            card.Recenter(eyes);
+            tab.Recenter(eyes);
+            if (!riding) return;
+            _reading.SetParent(space, true);
+            _toggle.transform.SetParent(space, true);
         }
 
         static void Face(Transform anchor, Vector3 cameraPosition)

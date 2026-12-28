@@ -44,6 +44,8 @@ namespace Fairground.View.Attractions
         Cesium3DTileset.TilesetLoadFailureDelegate _failureHandler;
         System.Action<GameObject> _tileHandler;
         internal const int TileChecksPerFrame = 4;
+        internal const int RendererChecksPerFrame = 32;
+        int _nextRenderer;
         readonly System.Collections.Generic.Queue<GameObject> _pendingTiles = new();
         bool _playingPlain;
         bool _cardPlaced;
@@ -127,33 +129,33 @@ namespace Fairground.View.Attractions
             if (_pendingTiles.Count == 0 || _headset == null) return;
             GeometryUtility.CalculateFrustumPlanes(_headset, _frustum);
             int budget = Mathf.Min(TileChecksPerFrame, _pendingTiles.Count);
-            while (budget-- > 0)
+            int remaining = RendererChecksPerFrame;
+            while (budget-- > 0 && remaining > 0)
             {
-                GameObject tile = _pendingTiles.Dequeue();
-                if (tile == null) continue;
-
-                // Retry in order. A tile may become active or acquire a renderer later.
-                _pendingTiles.Enqueue(tile);
-                if (!tile.activeInHierarchy)
-                    continue;
-
-                tile.GetComponentsInChildren(false, _renderers);
-                bool visible = false;
-                foreach (var mesh in _renderers)
+                // Continue a large tile next frame without fetching its hierarchy again.
+                if (_renderers.Count == 0)
                 {
-                    if (!mesh.enabled || mesh.forceRenderingOff ||
+                    GameObject tile = _pendingTiles.Dequeue();
+                    if (tile == null) continue;
+                    _pendingTiles.Enqueue(tile);
+                    if (!tile.activeInHierarchy) continue;
+                    tile.GetComponentsInChildren(false, _renderers);
+                    _nextRenderer = 0;
+                }
+                while (_nextRenderer < _renderers.Count && remaining > 0)
+                {
+                    var mesh = _renderers[_nextRenderer++];
+                    remaining--;
+                    if (!mesh || !mesh.gameObject.activeInHierarchy || !mesh.enabled || mesh.forceRenderingOff ||
                         (_headset.cullingMask & (1 << mesh.gameObject.layer)) == 0 ||
                         !GeometryUtility.TestPlanesAABB(_frustum, mesh.bounds)) continue;
-                    visible = true;
-                    break;
+                    _signals.NoteMesh();
+                    _renderers.Clear();
+                    _pendingTiles.Clear();
+                    _gate.Finish(_gate.Generation);
+                    return;
                 }
-                _renderers.Clear();
-                if (!visible) continue;
-
-                _signals.NoteMesh();
-                _pendingTiles.Clear();
-                _gate.Finish(_gate.Generation);
-                return;
+                if (_nextRenderer >= _renderers.Count) _renderers.Clear();
             }
         }
 
@@ -191,6 +193,7 @@ namespace Fairground.View.Attractions
         void NoteTilesetFailed()
         {
             _signals.NoteTilesetFailed();
+            _renderers.Clear();
             _pendingTiles.Clear();
             _gate.Finish(_gate.Generation);
         }
@@ -234,6 +237,7 @@ namespace Fairground.View.Attractions
 
         void DropTileset()
         {
+            _renderers.Clear();
             _pendingTiles.Clear();
             Cesium3DTileset.OnCesium3DTilesetLoadFailure -= _failureHandler;
             _failureHandler = null;

@@ -34,6 +34,16 @@ namespace Fairground.View.Attractions.DuckFishing
         public event Action<DuckTargetView> DuckSettled;
 
         public bool IsDipping => _dipping;
+        public float DipDepth => _dipping
+            ? Mathf.Sin(Mathf.PI * Mathf.Clamp01((_dipEndsAt - Time.time) / Mathf.Max(.01f, dipDuration))) * .12f
+            : 0f;
+
+        public void ResetCast()
+        {
+            _hitched = null;
+            _dipping = _reeling = _caughtThisDip = false;
+            _nextDipAt = 0;
+        }
         public bool IsReeling => _reeling;
         public bool CanStartDip => _enabled && !_dipping && !_reeling && Time.time >= _nextDipAt;
 
@@ -83,7 +93,7 @@ namespace Fairground.View.Attractions.DuckFishing
 
         void TryCatchCollider(Collider other)
         {
-            if (!_dipping || _caughtThisDip || other == null)
+            if (ExitPrompt.BlocksPlay || !_enabled || !_dipping || _caughtThisDip || other == null)
                 return;
 
             var duck = other.GetComponentInParent<DuckTargetView>();

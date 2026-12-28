@@ -30,6 +30,7 @@ namespace Fairground.View.Attractions
         Rigidbody _body;
         int _count;
         float _sampleAfter;
+        bool _basketball;
 
         public void Configure(float scale, float speedLimit, float upwardArc)
         {
@@ -40,6 +41,7 @@ namespace Fairground.View.Attractions
 
         void Awake()
         {
+            _basketball = TryGetComponent<BasketballHoop.BasketballBallView>(out _);
             _grab = GetComponent<XRGrabInteractable>();
             _body = GetComponent<Rigidbody>();
             _grab.selectEntered.AddListener(OnSelected);
@@ -56,7 +58,9 @@ namespace Fairground.View.Attractions
             if (_grab == null || !_grab.isSelected || Time.time < _sampleAfter)
                 return;
 
-            Push(transform.position);
+            // Use the grip rather than the offset ball centre when the wrist rotates.
+            Transform hand = _basketball ? _grab.firstInteractorSelecting?.GetAttachTransform(_grab) : null;
+            Push(hand ? hand.position : transform.position);
         }
 
         /// <summary>
@@ -70,12 +74,12 @@ namespace Fairground.View.Attractions
                 return false;
             }
 
-            Vector3 gesture = PeakVelocity();
+            Vector3 gesture = _basketball ? RecentVelocity() : PeakVelocity();
             _count = 0;
             if (_body == null)
                 return false;
 
-            if (gesture.magnitude < minGestureSpeed)
+            if (gesture.magnitude < (_basketball ? .4f : minGestureSpeed))
             {
                 Drop();
                 return false;
@@ -104,7 +108,9 @@ namespace Fairground.View.Attractions
             _sampleAfter = Time.time + IgnoreGrabSeconds;
         }
 
-        void Push(Vector3 position)
+        void Push(Vector3 position) => AddSample(Time.time, position);
+
+        internal void AddSample(float time, Vector3 position)
         {
             if (_count == _samples.Length)
             {
@@ -112,9 +118,9 @@ namespace Fairground.View.Attractions
                 _count--;
             }
 
-            _samples[_count++] = new Sample(Time.time, position);
+            _samples[_count++] = new Sample(time, position);
 
-            float cutoff = Time.time - WindowSeconds;
+            float cutoff = time - WindowSeconds;
             int drop = 0;
             while (drop < _count && _samples[drop].Time < cutoff)
                 drop++;
@@ -124,6 +130,31 @@ namespace Fairground.View.Attractions
 
             Array.Copy(_samples, drop, _samples, 0, _count - drop);
             _count -= drop;
+        }
+
+        // Fit a line over the final 100 ms. A fast backswing earlier in the gesture
+        // should not decide the release direction. A tracking discontinuity is a drop.
+        internal Vector3 RecentVelocity()
+        {
+            if (_count < 2) return Vector3.zero;
+            Sample end = _samples[_count - 1];
+            float t = 0, tt = 0;
+            Vector3 p = Vector3.zero, tp = Vector3.zero;
+            int n = 0;
+            for (int i = _count - 1; i >= 0; --i)
+            {
+                float dt = _samples[i].Time - end.Time;
+                if (dt < -MaxSpanSeconds) break;
+                Vector3 delta = _samples[i].Position - end.Position;
+                if (delta.sqrMagnitude > .81f) return Vector3.zero;
+                n++;
+                t += dt;
+                tt += dt * dt;
+                p += delta;
+                tp += dt * delta;
+            }
+            if (end.Time - _samples[_count - n].Time < MinSpanSeconds) return Vector3.zero;
+            return (n * tp - t * p) / (n * tt - t * t);
         }
 
         Vector3 PeakVelocity()

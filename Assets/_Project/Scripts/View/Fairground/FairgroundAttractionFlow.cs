@@ -23,6 +23,7 @@ namespace Fairground.View
         DetectedPlane? _locked;
         FairgroundVisitState _visit;
         bool _transition;
+        bool _workshopHeld;
         AudioSource _music;
 
         void OnEnable()
@@ -61,7 +62,11 @@ namespace Fairground.View
 
         void LateUpdate()
         {
-            if (planeSelection == null || _transition || ExitPrompt.BlocksPlay || AttractionExit.IsBusy)
+            bool held = QuestSelect.PrimaryHeld(false);
+            bool openWorkshop = _workshopHeld && !held;
+            bool blocked = ExitPrompt.BlocksPlay || ProgressResetControl.BlocksMap || AttractionExit.IsBusy;
+            _workshopHeld = held && _locked.HasValue && !blocked && !_transition;
+            if (planeSelection == null || _transition || blocked)
                 return;
 
             if (!_locked.HasValue)
@@ -71,6 +76,11 @@ namespace Fairground.View
                 return;
             }
 
+            if (openWorkshop && _shelf.Visible)
+            {
+                _ = EnterWorkshop();
+                return;
+            }
             Ray? aim = null;
             if (planeSelection.TryGetAim(out var ray))
                 aim = ray;

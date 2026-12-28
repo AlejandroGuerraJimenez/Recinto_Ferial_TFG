@@ -95,6 +95,33 @@ namespace Fairground.Tests.PlayMode.Attractions
         }
 
         [UnityTest]
+        public IEnumerator LargeTileContinuesOnNextFrame()
+        {
+            Camera eyes = MainCamera();
+            _host = new GameObject("Renderer budget");
+            var city = _host.AddComponent<ActivePhotorealisticCity>();
+            city.HoldForTest = true;
+            city.AssumeNetwork(true);
+            ActivePhotorealisticCity.Open(_host, "Rio", () => null, null, eyes);
+            var tile = new GameObject("Large tile");
+            tile.transform.SetParent(_host.transform);
+            for (int i = 0; i < ActivePhotorealisticCity.RendererChecksPerFrame; ++i)
+            {
+                var part = new GameObject("Hidden");
+                part.transform.SetParent(tile.transform);
+                part.AddComponent<MeshRenderer>().enabled = false;
+            }
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cube.transform.SetParent(tile.transform);
+            cube.transform.position = eyes.transform.position + 2 * eyes.transform.forward;
+            city.AcceptTile(city.LoadGeneration, null, tile);
+            yield return null;
+            Assert.IsFalse(city.MeshVisible);
+            yield return null;
+            Assert.IsTrue(city.MeshVisible);
+        }
+
+        [UnityTest]
         public IEnumerator TileBudgetDefersVisibleTileWithoutStarvingIt()
         {
             Camera eyes = MainCamera();

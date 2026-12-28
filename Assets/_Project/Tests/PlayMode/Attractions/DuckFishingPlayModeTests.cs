@@ -87,6 +87,26 @@ namespace Fairground.Tests.PlayMode.Attractions
         }
 
         [UnityTest]
+        public IEnumerator EmptyDipLowersAndReturnsWithoutScoring()
+        {
+            yield return AttractionSceneTestHelper.LoadAttractionScene(AttractionCatalog.DuckFishing.SceneName);
+            var host = AttractionSceneTestHelper.Require<DuckFishingAttractionHost>();
+            yield return AttractionSceneTestHelper.WaitUntil(() => host.ViewModel != null, 3f, "No rod");
+            host.PressStart();
+            var rod = AttractionSceneTestHelper.Require<FishingRodView>();
+            rod.transform.position += Vector3.up * 10;
+            var hook = rod.Hook;
+            float rest = hook.transform.localPosition.y;
+            Assert.IsTrue(hook.TryStartDip());
+            yield return new WaitForSeconds(.23f);
+            Assert.Less(hook.transform.localPosition.y, rest - .05f);
+            yield return new WaitForSeconds(.62f);
+            Assert.AreEqual(rest, hook.transform.localPosition.y, .005f);
+            Assert.AreEqual(0, host.ViewModel.Score);
+            Assert.IsTrue(hook.CanStartDip);
+        }
+
+        [UnityTest]
         public IEnumerator DuckFishingScene_CatchScoresAndRestartRestores()
         {
             yield return AttractionSceneTestHelper.LoadAttractionScene(AttractionCatalog.DuckFishing.SceneName);
@@ -161,8 +181,15 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.AreEqual(0, host.ViewModel.Score);
             Assert.IsFalse(visit.Progress.TryGetRecord(AttractionId.DuckFishing, AttractionDifficulty.Easy, out _));
 
-            while (host.ViewModel.IsPlaying)
-                host.ViewModel.TryRegisterCatch();
+            var hook = AttractionSceneTestHelper.Require<FishingHookView>();
+            var ducks = Object.FindObjectsByType<DuckTargetView>();
+            Assert.AreEqual(6, ducks.Length);
+            foreach (var target in ducks)
+            {
+                yield return AttractionSceneTestHelper.WaitUntil(() => hook.CanStartDip, 2f, "Hook did not return");
+                Assert.IsTrue(hook.TryStartDip());
+                Assert.IsTrue(hook.TryCatch(target));
+            }
 
             yield return AttractionSceneTestHelper.WaitUntil(
                 () => host.ViewModel.Phase == MatchPhase.Won,
@@ -179,6 +206,10 @@ namespace Fairground.Tests.PlayMode.Attractions
                 "The hard round did not start.");
 
             Assert.AreEqual(1.5f, host.ViewModel.SpeedScale);
+            Assert.AreEqual(0, host.ViewModel.DucksCaught);
+            Assert.IsFalse(hook.IsReeling);
+            foreach (var target in ducks) Assert.IsFalse(target.IsCaught);
+            Assert.Greater(host.ViewModel.SecondsLeft, 28);
             Assert.LessOrEqual(host.ViewModel.SecondsLeft, DuckFishingBalance.HardRoundSeconds);
             FairgroundVisit.Close();
         }
