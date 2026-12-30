@@ -9,23 +9,23 @@ namespace Fairground.Model.Attractions.BasketballHoop
     {
         public const int DefaultPointsPerBasket = BasketballHoopBalance.PointsPerBasket;
         public const int DefaultRoundSeconds = BasketballHoopBalance.RoundSeconds;
-        public const int DefaultBasketsToWin = BasketballHoopBalance.EasyBasketsToWin;
+        public const int DefaultPointsToWin = BasketballHoopBalance.EasyPointsToWin;
 
         public BasketballHoopRules(
             int pointsPerBasket = DefaultPointsPerBasket,
             int roundSeconds = DefaultRoundSeconds,
-            int basketsToWin = DefaultBasketsToWin)
+            int pointsToWin = DefaultPointsToWin)
         {
             RuleGuard.Positive(pointsPerBasket, nameof(pointsPerBasket));
             RuleGuard.Positive(roundSeconds, nameof(roundSeconds));
-            RuleGuard.Positive(basketsToWin, nameof(basketsToWin));
+            RuleGuard.Positive(pointsToWin, nameof(pointsToWin));
             PointsPerBasket = pointsPerBasket;
             RoundSeconds = roundSeconds;
-            BasketsToWin = basketsToWin;
+            PointsToWin = pointsToWin;
         }
 
         public int PointsPerBasket { get; }
         public int RoundSeconds { get; }
-        public int BasketsToWin { get; }
+        public int PointsToWin { get; }
     }
 }

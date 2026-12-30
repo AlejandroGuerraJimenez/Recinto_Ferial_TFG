@@ -18,6 +18,9 @@ namespace Fairground.View.Attractions.BasketballHoop
         [SerializeField] BoothHudView hud;
         [SerializeField] BasketballMachineView machine;
 
+        /// <summary>Flip with the detector diagnostic. Release Quest stays quiet.</summary>
+        const bool DiagnoseShots = false;
+
         BasketballHoopViewModel _viewModel;
         ThrownMatchSession _match;
         readonly BoothMatchSession _session = new BoothMatchSession();
@@ -45,6 +48,9 @@ namespace Fairground.View.Attractions.BasketballHoop
             _startButton = machine.StartButton;
             if (_startButton != null)
                 _startButton.Pressed += OnStartPressed;
+
+            if (ballSpawner is BallMagazineView magazine)
+                hoop.Follow(magazine);
 
             OpenMatch();
             MatchProgressWatch.Attach(this, AttractionId.BasketballHoop, () => _viewModel.Phase, () => _viewModel.Score);
@@ -110,8 +116,29 @@ namespace Fairground.View.Attractions.BasketballHoop
 
         void OnBasket(BasketballBallView ball)
         {
-            if (_match.ApplyAndRefresh(_viewModel.TryRegisterBasket))
+            bool playing = _viewModel != null && _viewModel.IsPlaying;
+            bool accepted = playing && _match.ApplyAndRefresh(_viewModel.TryRegisterBasket);
+            LogBasket(ball, accepted);
+            if (accepted)
                 FairFeedback.Play(FairCue.Basket, 0.2f);
+        }
+
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        void LogBasket(BasketballBallView ball, bool accepted)
+        {
+            if (!DiagnoseShots)
+                return;
+
+            int shot = ball != null ? ball.ShotId : 0;
+            string phase = _viewModel != null ? _viewModel.Phase.ToString() : "none";
+            int score = _viewModel != null ? _viewModel.Score : -1;
+            Debug.Log(
+                BasketballHoopBoothLayout.LogTag
+                + " shot=" + shot
+                + " score-event=" + accepted
+                + " round=" + phase
+                + " score=" + score);
         }
 
         void OnStartPressed() => PressStart();

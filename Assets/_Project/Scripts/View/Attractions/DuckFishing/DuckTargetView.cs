@@ -1,4 +1,5 @@
 using System;
+using Fairground.Model.Attractions.DuckFishing;
 using UnityEngine;
 
 namespace Fairground.View.Attractions.DuckFishing
@@ -13,7 +14,13 @@ namespace Fairground.View.Attractions.DuckFishing
         [SerializeField] float bobAmplitude = 0.04f;
         [SerializeField] float bobSpeed = 2.4f;
 
+        int _index;
+        float _slotAngle;
+        float _swayPhase;
+        float _orbitTime;
         float _angle;
+        float _radialAmplitude;
+        float _swaySpeed;
         bool _caught;
         bool _cruise;
         Vector3 _restScale;
@@ -23,6 +30,10 @@ namespace Fairground.View.Attractions.DuckFishing
 
         public event Action<DuckTargetView> Caught;
         public bool IsCaught => _caught;
+        public int SlotIndex => _index;
+        public float OrbitTime => _orbitTime;
+        public float OrbitAngle => _angle;
+        public float RadialAmplitude => _radialAmplitude;
         public Vector3 RingPosition => _ring != null ? _ring.position : transform.position;
 
         public void AssignRing(Transform ring)
@@ -33,20 +44,33 @@ namespace Fairground.View.Attractions.DuckFishing
                 _collider = ringCollider;
         }
 
-        public void Configure(float angle, float radius, float speed)
+        public void AssignSlot(int index, int count)
         {
-            _angle = angle;
+            _index = index;
+            int safeCount = count < 1 ? 1 : count;
+            _slotAngle = DuckOrbit.SlotAngle(_index, safeCount);
+            _swayPhase = DuckOrbit.SwayPhase(_index);
+        }
+
+        public void Configure(int index, int count, float radius, float speed)
+        {
+            AssignSlot(index, count);
             pathRadius = radius;
             pathSpeed = speed;
-            ApplyOrbitPose(0f);
+            _radialAmplitude = 0f;
+            _swaySpeed = 0f;
+            Rearm();
         }
 
         /// <summary>The pond only moves while the match clock is running, at that mode's speed.</summary>
-        public void SetCruise(bool moving, float speed)
+        public void SetCruise(bool moving, float speed, float radialAmplitude = 0f, float swaySpeed = 0f)
         {
             _cruise = moving;
             if (speed > 0f)
                 pathSpeed = speed;
+
+            _radialAmplitude = radialAmplitude > 0f ? radialAmplitude : 0f;
+            _swaySpeed = _radialAmplitude > 0f ? swaySpeed : 0f;
         }
 
         void Awake()
@@ -90,6 +114,8 @@ namespace Fairground.View.Attractions.DuckFishing
         public void Rearm()
         {
             _caught = false;
+            _orbitTime = 0f;
+            _angle = _slotAngle;
             ApplyOrbitPose(0f);
             transform.localScale = _restScale;
             if (_collider != null)
@@ -105,13 +131,26 @@ namespace Fairground.View.Attractions.DuckFishing
         /// </summary>
         void ApplyOrbitPose(float deltaTime)
         {
-            _angle += pathSpeed * deltaTime;
-            float x = Mathf.Cos(_angle) * pathRadius;
-            float z = Mathf.Sin(_angle) * pathRadius;
+            _orbitTime += deltaTime;
+            DuckOrbit.Evaluate(
+                _slotAngle,
+                _orbitTime,
+                pathSpeed,
+                pathRadius,
+                _radialAmplitude,
+                _swaySpeed,
+                _swayPhase,
+                out float x,
+                out float z,
+                out float tangentX,
+                out float tangentZ,
+                out _angle,
+                out _);
+
             float y = Mathf.Sin((Time.time + _angle) * bobSpeed) * bobAmplitude;
             transform.localPosition = new Vector3(x, y, z);
 
-            Vector3 tangent = new Vector3(-Mathf.Sin(_angle), 0f, Mathf.Cos(_angle));
+            Vector3 tangent = new Vector3(tangentX, 0f, tangentZ);
             if (tangent.sqrMagnitude > 0.001f)
                 transform.localRotation = Quaternion.LookRotation(tangent, Vector3.up);
         }

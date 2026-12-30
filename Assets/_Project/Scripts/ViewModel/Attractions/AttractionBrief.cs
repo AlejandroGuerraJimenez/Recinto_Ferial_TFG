@@ -23,7 +23,7 @@ namespace Fairground.ViewModel.Attractions
                     return punch.WinScoreThreshold + " en " + punch.StartingPunches + " golpes";
                 case AttractionId.BasketballHoop:
                     BasketballHoopProfile hoop = BasketballHoopBalance.Profile(difficulty);
-                    return hoop.BasketsToWin + " canastas en " + BasketballHoopBalance.RoundSeconds + " s";
+                    return hoop.PointsToWin + " puntos en " + BasketballHoopBalance.RoundSeconds + " s";
                 default:
                     return "";
             }

@@ -134,3 +134,17 @@ Assets/_Project/Settings/cesium-ion-token.txt
 Assets/_Project/Settings/cesium-ion-token.txt.meta
 Assets/_Project/Settings/Resources/cesium-ion-token.txt
 Assets/_Project/Settings/Resources/cesium-ion-token.txt.meta
+
+# Meta XR Immersive Debugger / Dev Agent. Not part of the fairground.
+Assets/Resources/DevAgentSettings.asset
+Assets/Resources/DevAgentSettings.asset.meta
+
+# Unity Performance Testing artifacts generated on build.
+Assets/Resources/PerformanceTestRunInfo.json
+Assets/Resources/PerformanceTestRunInfo.json.meta
+Assets/Resources/PerformanceTestRunSettings.json
+Assets/Resources/PerformanceTestRunSettings.json.meta
+
+# Generated XR action bindings, rewritten by the editor.
+Assets/StreamingAssets/RuntimeActionBindings.json
+Assets/StreamingAssets/RuntimeActionBindings.json.meta

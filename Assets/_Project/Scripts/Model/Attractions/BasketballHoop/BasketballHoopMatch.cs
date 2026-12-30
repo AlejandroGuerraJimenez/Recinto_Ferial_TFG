@@ -20,7 +20,7 @@ namespace Fairground.Model.Attractions.BasketballHoop
         public int Baskets { get; private set; }
         public float SecondsRemaining { get; private set; }
         public int PointsPerBasket => _rules.PointsPerBasket;
-        public int BasketsToWin => _rules.BasketsToWin;
+        public int PointsToWin => _rules.PointsToWin;
 
         public void Start()
         {
@@ -68,7 +68,7 @@ namespace Fairground.Model.Attractions.BasketballHoop
             if (Phase != MatchPhase.Playing)
                 return;
 
-            Phase = Baskets >= _rules.BasketsToWin ? MatchPhase.Won : MatchPhase.Lost;
+            Phase = Score >= _rules.PointsToWin ? MatchPhase.Won : MatchPhase.Lost;
         }
     }
 }

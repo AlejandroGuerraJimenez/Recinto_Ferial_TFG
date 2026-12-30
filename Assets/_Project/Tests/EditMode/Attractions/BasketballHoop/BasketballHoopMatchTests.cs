@@ -60,9 +60,10 @@ namespace Fairground.Tests.EditMode.Attractions.BasketballHoop
             var session = new BasketballHoopMatch(new BasketballHoopRules(
                 BasketballHoopBalance.PointsPerBasket,
                 BasketballHoopBalance.RoundSeconds,
-                BasketballHoopBalance.EasyBasketsToWin));
+                BasketballHoopBalance.EasyPointsToWin));
             session.Start();
-            for (int i = 0; i < BasketballHoopBalance.EasyBasketsToWin; i++)
+            int basketsToWin = BasketballHoopBalance.EasyPointsToWin / BasketballHoopBalance.PointsPerBasket;
+            for (int i = 0; i < basketsToWin; i++)
                 Assert.IsTrue(session.TryRegisterBasket());
 
             Assert.AreEqual(MatchPhase.Playing, session.Phase);
@@ -76,7 +77,7 @@ namespace Fairground.Tests.EditMode.Attractions.BasketballHoop
             var rules = new BasketballHoopRules(
                 BasketballHoopBalance.PointsPerBasket,
                 BasketballHoopBalance.RoundSeconds,
-                BasketballHoopBalance.EasyBasketsToWin);
+                BasketballHoopBalance.EasyPointsToWin);
             var shortRound = new BasketballHoopMatch(rules);
             shortRound.Start();
             Assert.IsTrue(shortRound.TryRegisterBasket());

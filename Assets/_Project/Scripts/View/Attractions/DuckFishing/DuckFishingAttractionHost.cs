@@ -50,6 +50,7 @@ namespace Fairground.View.Attractions.DuckFishing
                 _startButton.Pressed += OnStartPressed;
 
             OpenMatch();
+            AssignDuckSlots();
             MatchProgressWatch.Attach(this, AttractionId.DuckFishing, () => _viewModel.Phase, () => _viewModel.Score);
         }
 
@@ -166,9 +167,9 @@ namespace Fairground.View.Attractions.DuckFishing
 
             Unsubscribe();
             rod?.Hook?.ResetCast();
-            _viewModel.Restart();
             pen?.Clear();
             RebuildDucks();
+            _viewModel.Restart();
             Subscribe();
             UpdateHookAvailability();
             Cruise();
@@ -179,7 +180,10 @@ namespace Fairground.View.Attractions.DuckFishing
             if (CanRearm(ducks, _viewModel.DuckCount))
             {
                 for (var i = 0; i < ducks.Length; i++)
+                {
+                    ducks[i].AssignSlot(i, ducks.Length);
                     ducks[i].Rearm();
+                }
 
                 return;
             }
@@ -190,6 +194,19 @@ namespace Fairground.View.Attractions.DuckFishing
             Transform pondRoot = pond != null ? pond : transform;
             ducks = _duckFactory.CreateRing(pondRoot, _viewModel.DuckCount);
             CaptureTargetRoot();
+            AssignDuckSlots();
+        }
+
+        void AssignDuckSlots()
+        {
+            if (ducks == null)
+                return;
+
+            for (var i = 0; i < ducks.Length; i++)
+            {
+                if (ducks[i] != null)
+                    ducks[i].AssignSlot(i, ducks.Length);
+            }
         }
 
         static bool CanRearm(DuckTargetView[] targets, int count)
@@ -226,10 +243,13 @@ namespace Fairground.View.Attractions.DuckFishing
 
             bool moving = _viewModel.IsPlaying;
             float speed = DuckFishingMachineLayout.PathSpeed * _viewModel.SpeedScale;
+            bool hard = _viewModel.SpeedScale > DuckFishingBalance.SpeedScale;
+            float amplitude = hard ? DuckFishingMachineLayout.HardRadialAmplitude : 0f;
+            float sway = hard ? DuckFishingMachineLayout.HardSwaySpeed : 0f;
             for (int i = 0; i < ducks.Length; i++)
             {
                 if (ducks[i] != null)
-                    ducks[i].SetCruise(moving, speed);
+                    ducks[i].SetCruise(moving, speed, amplitude, sway);
             }
         }
 

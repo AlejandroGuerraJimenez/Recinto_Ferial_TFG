@@ -43,13 +43,17 @@ namespace Fairground.View.Attractions
             _startKinematic = _rigidbody.isKinematic;
             _startGravity = _rigidbody.useGravity;
             HeldThrowGrab.Apply(_grabInteractable);
+            _grabInteractable.selectEntered.AddListener(OnSelectEntered);
             _grabInteractable.selectExited.AddListener(OnSelectExited);
         }
 
         void OnDestroy()
         {
             if (_grabInteractable != null)
+            {
+                _grabInteractable.selectEntered.RemoveListener(OnSelectEntered);
                 _grabInteractable.selectExited.RemoveListener(OnSelectExited);
+            }
 
             NotifyResolved();
             Destroyed?.Invoke(this);
@@ -57,6 +61,9 @@ namespace Fairground.View.Attractions
 
         void Update()
         {
+            if (_grabInteractable != null && _grabInteractable.isSelected)
+                return;
+
             if (_despawnAt > 0f && Time.time >= _despawnAt)
                 ResolveAndDestroy();
         }
@@ -81,6 +88,30 @@ namespace Fairground.View.Attractions
             _rigidbody.useGravity = _startGravity;
             _grabInteractable.enabled = true;
             gameObject.SetActive(true);
+        }
+
+        /// <summary>
+        /// A ball that was already thrown can be picked up again. Clear the spent-shot flags
+        /// so the next release can apply throw speed instead of dropping straight down.
+        /// </summary>
+        internal void BeginHold()
+        {
+            if (!_throwReported && !_isThrown)
+                return;
+
+            _throwReported = false;
+            _isThrown = false;
+            _resolved = false;
+            _despawnAt = -1f;
+            if (_grabInteractable != null)
+                _grabInteractable.enabled = true;
+
+            OnPreparedForThrow();
+        }
+
+        /// <summary>Booths reset per-shot state when a spent prop is grabbed again.</summary>
+        protected virtual void OnPreparedForThrow()
+        {
         }
 
         public void Launch(Vector3 velocity)
@@ -114,6 +145,8 @@ namespace Fairground.View.Attractions
             _rigidbody.useGravity = true;
             _rigidbody.linearVelocity = velocity;
         }
+
+        void OnSelectEntered(SelectEnterEventArgs args) => BeginHold();
 
         void OnSelectExited(SelectExitEventArgs args)
         {

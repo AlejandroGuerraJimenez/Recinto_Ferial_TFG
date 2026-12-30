@@ -10,6 +10,7 @@ namespace Fairground.View.Attractions.BasketballHoop
     {
         bool _alreadyScored;
         internal BasketDetectorView.Passage Path;
+        internal int ShotId;
 
         public bool AlreadyScored => _alreadyScored;
 
@@ -17,8 +18,11 @@ namespace Fairground.View.Attractions.BasketballHoop
         public void ResetShot()
         {
             _alreadyScored = false;
-            Path = default;
+            Path.Reset();
+            ShotId = 0;
         }
+
+        protected override void OnPreparedForThrow() => ResetShot();
 
         /// <summary>
         /// Marks this ball as having scored. Further calls return false.

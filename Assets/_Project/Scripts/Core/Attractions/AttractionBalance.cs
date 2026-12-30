@@ -42,12 +42,12 @@ namespace Fairground.Core.Attractions
 
     public readonly struct BasketballHoopProfile
     {
-        public BasketballHoopProfile(int basketsToWin)
+        public BasketballHoopProfile(int pointsToWin)
         {
-            BasketsToWin = basketsToWin;
+            PointsToWin = pointsToWin;
         }
 
-        public int BasketsToWin { get; }
+        public int PointsToWin { get; }
     }
 
     /// <summary>
@@ -106,21 +106,21 @@ namespace Fairground.Core.Attractions
     {
         public const int PointsPerBasket = 2;
         public const int RoundSeconds = 40;
-        public const int EasyBasketsToWin = 3;
-        public const int HardBasketsToWin = 6;
+        public const int EasyPointsToWin = 10;
+        public const int HardPointsToWin = 16;
         public const int FairBaskets = 10;
 
         /// <summary>
         /// Reachable round used as the fair-score reference: ten baskets.
         /// Throws are not capped, so a better local record is kept and the ratio stops at 1.
-        /// Winning the round (three or six baskets) is not this ceiling.
+        /// Winning the round (10 or 16 points) is not this ceiling.
         /// </summary>
         public const int FairTargetScore = FairBaskets * PointsPerBasket;
 
         public static BasketballHoopProfile Profile(AttractionDifficulty difficulty)
         {
             bool hard = difficulty == AttractionDifficulty.Hard;
-            return new BasketballHoopProfile(hard ? HardBasketsToWin : EasyBasketsToWin);
+            return new BasketballHoopProfile(hard ? HardPointsToWin : EasyPointsToWin);
         }
     }
 

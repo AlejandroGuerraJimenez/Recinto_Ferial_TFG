@@ -26,6 +26,17 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
             RegisterHeadsetCamera(georeference, xrOrigin);
             Camera camera = xrOrigin != null ? xrOrigin.GetComponentInChildren<Camera>(true) : null;
             CesiumCameraManager manager = georeference.GetComponent<CesiumCameraManager>();
+            // V2 cabin, from this loader (Quest was not re-run here):
+            // On enter the wheel, Salir and the guide attach at once. The city stays
+            // empty until a renderable tile is in the headset frustum. A missing token
+            // fails immediately with "La ciudad no se ha podido cargar." No network
+            // shows "Sin red. La ciudad no puede descargarse." SlowAfterSeconds = 12
+            // only warns "La ciudad tarda en aparecer."; that is a delay, not proof of
+            // an auth rejection. After retry the tileset request starts again.
+            // Time to first mesh is unknown until a Quest capture. No visible mesh:
+            // connectivity, Cesium or load errors. Auth rejection: ion read permission
+            // for asset 2275207 (do not change tokens). Mesh of another place: camera,
+            // orientation or georeference. Recognised London: then the cabin UI.
             ActivePhotorealisticCity.Open(georeference.gameObject, "Londres",
                 () => CreateTileset(georeference.transform), manager, camera, ride: true);
             LondonLandmarkGuide.Attach(
@@ -33,7 +44,8 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
                 xrOrigin,
                 FerrisWheelSiteLayout.Longitude,
                 FerrisWheelSiteLayout.Latitude,
-                FerrisWheelSiteLayout.HubHeightMeters);
+                FerrisWheelSiteLayout.HubHeightMeters,
+                georeference.GetComponent<ActivePhotorealisticCity>());
             return rig;
         }
 
@@ -158,6 +170,9 @@ namespace Fairground.View.Attractions.FerrisWheel.Factories
             float top = -FerrisWheelSiteLayout.FootBelowHubMeters;
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.name = "WalkFloor";
+            // The slab is only a walk surface. UI rays from the cabin must reach
+            // the Thames and Westminster labels that sit beyond its rim.
+            floor.layer = LayerMask.NameToLayer("Ignore Raycast");
             floor.transform.SetParent(axis, false);
             floor.transform.localPosition = new Vector3(0f, top - thickness * 0.5f, 0f);
             floor.transform.localScale = new Vector3(

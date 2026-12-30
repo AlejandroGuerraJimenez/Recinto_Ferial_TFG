@@ -36,7 +36,7 @@ namespace Fairground.ViewModel.Attractions.BasketballHoop
         public MatchPhase Phase => _match.Phase;
         public int Score => _match.Score;
         public int SecondsLeft => (int)Math.Ceiling(_match.SecondsRemaining);
-        public int BasketsToWin => _rules.BasketsToWin;
+        public int PointsToWin => _rules.PointsToWin;
         public bool IsPlaying => Phase == MatchPhase.Playing;
         public bool CanThrow => IsPlaying;
 
@@ -49,7 +49,7 @@ namespace Fairground.ViewModel.Attractions.BasketballHoop
             _rules = new BasketballHoopRules(
                 BasketballHoopBalance.PointsPerBasket,
                 BasketballHoopBalance.RoundSeconds,
-                profile.BasketsToWin);
+                profile.PointsToWin);
             if (Phase == MatchPhase.Won || Phase == MatchPhase.Lost)
                 return;
 

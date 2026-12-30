@@ -39,6 +39,15 @@ namespace Fairground.View.Attractions.BasketballHoop
 
         public int Count => _entries.Count;
 
+        /// <summary>Stock ball at <paramref name="index"/>, including spent shots still in the air.</summary>
+        public BasketballBallView BallAt(int index)
+        {
+            if (index < 0 || index >= _entries.Count)
+                return null;
+
+            return _entries[index].Ball as BasketballBallView;
+        }
+
         /// <summary>Balls still in play: not thrown yet and not fallen off the ramp.</summary>
         public int Remaining
         {
@@ -242,6 +251,7 @@ namespace Fairground.View.Attractions.BasketballHoop
                    && !entry.Spent
                    && ball.gameObject.activeSelf
                    && !ball.IsThrown
+                   && (entry.Grab == null || !entry.Grab.isSelected)
                    && !entry.Body.isKinematic
                    && ball.transform.position.y < LostBelowWorldY;
         }

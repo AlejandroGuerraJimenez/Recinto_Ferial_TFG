@@ -19,6 +19,8 @@ namespace Fairground.View.Attractions
         const float WindowSeconds = 0.2f;
         const float MinSpanSeconds = 0.03f;
         const float MaxSpanSeconds = 0.1f;
+        const float PeakReleaseSeconds = 0.16f;
+        const float TrackingJumpMeters = 0.45f;
 
         [SerializeField] float velocityScale = 3.2f;
         [SerializeField] float maxSpeed = 13f;
@@ -59,8 +61,17 @@ namespace Fairground.View.Attractions
                 return;
 
             // Use the grip rather than the offset ball centre when the wrist rotates.
-            Transform hand = _basketball ? _grab.firstInteractorSelecting?.GetAttachTransform(_grab) : null;
-            Push(hand ? hand.position : transform.position);
+            // Mixing the ball pose into the buffer looks like a tracking jump and drops the throw.
+            if (_basketball)
+            {
+                Transform hand = _grab.firstInteractorSelecting?.GetAttachTransform(_grab);
+                if (hand == null)
+                    return;
+                Push(hand.position);
+                return;
+            }
+
+            Push(transform.position);
         }
 
         /// <summary>
@@ -74,7 +85,7 @@ namespace Fairground.View.Attractions
                 return false;
             }
 
-            Vector3 gesture = _basketball ? RecentVelocity() : PeakVelocity();
+            Vector3 gesture = _basketball ? BasketballVelocity() : PeakVelocity();
             _count = 0;
             if (_body == null)
                 return false;
@@ -132,8 +143,25 @@ namespace Fairground.View.Attractions
             _count -= drop;
         }
 
+        /// <summary>
+        /// Basketball release: keep the final swing direction, but do not drop a real throw
+        /// just because the hand already slowed or travelled more than 0.9 m in 100 ms.
+        /// </summary>
+        internal Vector3 BasketballVelocity()
+        {
+            if (HasTrackingJump())
+                return Vector3.zero;
+
+            Vector3 recent = RecentVelocity();
+            if (recent.magnitude >= .4f)
+                return recent;
+
+            Vector3 peak = PeakVelocityNearRelease();
+            return peak.magnitude >= .4f ? peak : recent;
+        }
+
         // Fit a line over the final 100 ms. A fast backswing earlier in the gesture
-        // should not decide the release direction. A tracking discontinuity is a drop.
+        // should not decide the release direction.
         internal Vector3 RecentVelocity()
         {
             if (_count < 2) return Vector3.zero;
@@ -146,7 +174,6 @@ namespace Fairground.View.Attractions
                 float dt = _samples[i].Time - end.Time;
                 if (dt < -MaxSpanSeconds) break;
                 Vector3 delta = _samples[i].Position - end.Position;
-                if (delta.sqrMagnitude > .81f) return Vector3.zero;
                 n++;
                 t += dt;
                 tt += dt * dt;
@@ -154,7 +181,55 @@ namespace Fairground.View.Attractions
                 tp += dt * delta;
             }
             if (end.Time - _samples[_count - n].Time < MinSpanSeconds) return Vector3.zero;
-            return (n * tp - t * p) / (n * tt - t * t);
+            float denom = n * tt - t * t;
+            if (Mathf.Abs(denom) < 1e-8f) return Vector3.zero;
+            return (n * tp - t * p) / denom;
+        }
+
+        bool HasTrackingJump()
+        {
+            float limit = TrackingJumpMeters * TrackingJumpMeters;
+            for (int i = 1; i < _count; i++)
+            {
+                if ((_samples[i].Position - _samples[i - 1].Position).sqrMagnitude > limit)
+                    return true;
+            }
+
+            return false;
+        }
+
+        Vector3 PeakVelocityNearRelease()
+        {
+            if (_count < 2)
+                return Vector3.zero;
+
+            float releaseTime = _samples[_count - 1].Time;
+            Vector3 best = Vector3.zero;
+            float bestSq = 0f;
+            for (int i = 0; i < _count; i++)
+            {
+                for (int j = i + 1; j < _count; j++)
+                {
+                    if (releaseTime - _samples[j].Time > PeakReleaseSeconds)
+                        continue;
+
+                    float dt = _samples[j].Time - _samples[i].Time;
+                    if (dt < MinSpanSeconds)
+                        continue;
+                    if (dt > MaxSpanSeconds)
+                        break;
+
+                    Vector3 velocity = (_samples[j].Position - _samples[i].Position) / dt;
+                    float sq = velocity.sqrMagnitude;
+                    if (sq <= bestSq)
+                        continue;
+
+                    bestSq = sq;
+                    best = velocity;
+                }
+            }
+
+            return best;
         }
 
         Vector3 PeakVelocity()

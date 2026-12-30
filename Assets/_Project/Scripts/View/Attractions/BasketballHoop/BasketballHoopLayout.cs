@@ -15,6 +15,12 @@ namespace Fairground.View.Attractions.BasketballHoop
         /// <summary>Rim centre inside the machine.</summary>
         public static readonly Vector3 RimLocal = new Vector3(0f, 1.78f, 0f);
 
+        /// <summary>Tube centre line of the ring. Inner opening is this minus <see cref="RimTubeRadius"/>.</summary>
+        public const float RimMajorRadius = 0.2525f;
+
+        /// <summary>Half-thickness of the rim tube. Matches Blender/Basketball/build_machine.py.</summary>
+        public const float RimTubeRadius = 0.0225f;
+
         public static readonly Vector3 RimPosition = MachinePosition + RimLocal;
 
         /// <summary>Glass backboard slab, local to the machine. Ball bounces off it.</summary>

@@ -29,10 +29,7 @@ namespace Fairground.View.Attractions.DuckFishing.Factories
             var ducks = new DuckTargetView[safeCount];
 
             for (int i = 0; i < safeCount; i++)
-            {
-                float angle = (Mathf.PI * 2f / safeCount) * i;
-                ducks[i] = CreateAt(parent, angle, i);
-            }
+                ducks[i] = CreateAt(parent, i, safeCount);
 
             return ducks;
         }
@@ -45,13 +42,13 @@ namespace Fairground.View.Attractions.DuckFishing.Factories
             return parent.transform;
         }
 
-        DuckTargetView CreateAt(Transform parent, float angle, int index)
+        DuckTargetView CreateAt(Transform parent, int index, int count)
         {
             GameObject duck = CreateBody(parent, index);
             Transform ring = CreateRing(duck.transform, Palette[index % Palette.Length]);
             var view = duck.AddComponent<DuckTargetView>();
             view.AssignRing(ring);
-            view.Configure(angle, DuckFishingMachineLayout.PathRadius, DuckFishingMachineLayout.PathSpeed);
+            view.Configure(index, count, DuckFishingMachineLayout.PathRadius, DuckFishingMachineLayout.PathSpeed);
             return view;
         }
 

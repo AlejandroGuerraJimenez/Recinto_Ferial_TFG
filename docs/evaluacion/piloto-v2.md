@@ -25,15 +25,17 @@ El segundo comando muestra el SHA-256 e instala mediante `adb install -r`. Si An
 
 Anota fecha, versión, mano del puntero, nivel, red, resultado y cualquier diferencia respecto a V1. Comprueba los pasos por separado para distinguir un fallo de lanzamiento de otro de puntuación.
 
+Sesión del 28 de diciembre de 2026. APK `1.1-v2`, SHA-256 `D7FF4254EECDF40424B9E3C4B91C4AD11A44B44CB6231C207A3D5AD6013421DB`. Mano, nivel y red no quedaron anotados en esta pasada.
+
 | Caso | Qué comprobar | Resultado en Quest |
 |---|---|---|
-| 0.7 · Mapa | Busca **Borrar progreso** en el borde del mapa. Pulsa y cancela. Repite con B o menú izquierdo. No confirmes el borrado. Los récords y el plano deben conservarse. | Pendiente |
-| 2.4 · Pesca | Con la ronda activa, apunta fuera de los aros y pulsa el gatillo. La punta baja unos 12 cm, regresa y no suma. Comprueba que puedes volver a intentar. | Pendiente |
-| 2.8 · Difícil | Pesca los seis patos en Fácil. Comprueba el desbloqueo en el panel derecho. Selecciona Difícil y pulsa INICIO. Verifica seis patos de nuevo, cero capturas, 30 s y movimiento 1,5 veces más rápido. | Pendiente |
-| 4.3 · Tiros | Con cada mano, gira la muñeca sin lanzar y después haz un tiro corto y otro largo. Anota si el balón sale en la dirección del movimiento final o en la del impulso hacia atrás. | Pendiente |
-| 4.4 · Rebotes | Haz rebotar el balón en el aro y en el tablero. Si no entra, el marcador debe permanecer igual. Comprueba por separado un rebote que sí entra. | Pendiente |
-| 4.5 · Canasta | Un cruce completo por el centro desde arriba suma dos puntos solo una vez. Un paso ascendente que vuelve a caer por el aro, una entrada lateral o un contacto que rebota hacia fuera deben sumar cero. | Pendiente |
-| 5.6 · Londres | En la cabina, usa **Lugares** dos veces para ocultar y recuperar los puntos. Abre y cierra una lectura. Pulsa el stick derecho para recuperar los paneles. Comprueba Salir a la izquierda y la guía a la derecha. | Pendiente |
+| 0.7 · Mapa | Busca **Borrar progreso** en el borde del mapa. Pulsa y cancela. Repite con B o menú izquierdo. No confirmes el borrado. Los récords y el plano deben conservarse. | Aprobado. El tester indica que ya funciona. No detalla B frente a menú izquierdo, ni récords frente a plano. |
+| 2.4 · Pesca | Con la ronda activa, apunta fuera de los aros y pulsa el gatillo. La punta baja unos 12 cm, regresa y no suma. Comprueba que puedes volver a intentar. | Aprobado. El fallo y el reintento funcionan. En Difícil los patos se agrupan; el tester pide patrones de movimiento más complejos. |
+| 2.8 · Difícil | Pesca los seis patos en Fácil. Comprueba el desbloqueo en el panel derecho. Selecciona Difícil y pulsa INICIO. Verifica seis patos de nuevo, cero capturas, 30 s y movimiento 1,5 veces más rápido. | Aprobado. El agrupamiento de patos en Difícil queda fuera de este criterio. |
+| 4.3 · Tiros | Con cada mano, gira la muñeca sin lanzar y después haz un tiro corto y otro largo. Anota si el balón sale en la dirección del movimiento final o en la del impulso hacia atrás. | Aprobado. El tester pide varias rondas; eso queda para una pasada posterior. |
+| 4.4 · Rebotes | Haz rebotar el balón en el aro y en el tablero. Si no entra, el marcador debe permanecer igual. Comprueba por separado un rebote que sí entra. | Fallido. El marcador no suma aunque el balón pase por el medio. Un rebote que entra no puede acreditarse. |
+| 4.5 · Canasta | Un cruce completo por el centro desde arriba suma dos puntos solo una vez. Un paso ascendente que vuelve a caer por el aro, una entrada lateral o un contacto que rebota hacia fuera deben sumar cero. | Fallido. El cruce por el centro no suma. Los casos que deben puntuar cero siguen sin poder comprobarse. |
+| 5.6 · Londres | En la cabina, usa **Lugares** dos veces para ocultar y recuperar los puntos. Abre y cierra una lectura. Pulsa el stick derecho para recuperar los paneles. Comprueba Salir a la izquierda y la guía a la derecha. | Fallido. Solo se ven letras marcadas en el aire. Lugares, lectura, stick, Salir y la ciudad no quedaron confirmados. |
 
 ## Comprobaciones adicionales
 

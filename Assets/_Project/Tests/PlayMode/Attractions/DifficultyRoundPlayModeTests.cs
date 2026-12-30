@@ -218,8 +218,9 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             host.PressStart();
             yield return Playing(() => vm.IsPlaying);
-            Assert.AreEqual(BasketballHoopBalance.EasyBasketsToWin, vm.BasketsToWin);
-            for (int i = 0; i < BasketballHoopBalance.EasyBasketsToWin; i++)
+            Assert.AreEqual(BasketballHoopBalance.EasyPointsToWin, vm.PointsToWin);
+            int easyBaskets = BasketballHoopBalance.EasyPointsToWin / BasketballHoopBalance.PointsPerBasket;
+            for (int i = 0; i < easyBaskets; i++)
                 Assert.IsTrue(vm.TryRegisterBasket());
             vm.Tick(BasketballHoopBalance.RoundSeconds);
 
@@ -227,10 +228,10 @@ namespace Fairground.Tests.PlayMode.Attractions
             host.PressStart();
             yield return Playing(() => vm.IsPlaying);
             yield return PanelShows(AttractionId.BasketballHoop, AttractionDifficulty.Hard, "Sin jugar");
-            Assert.AreEqual(BasketballHoopBalance.HardBasketsToWin, vm.BasketsToWin);
+            Assert.AreEqual(BasketballHoopBalance.HardPointsToWin, vm.PointsToWin);
 
             yield return PanelRefusesToFlip(AttractionId.BasketballHoop, AttractionDifficulty.Hard);
-            Assert.AreEqual(BasketballHoopBalance.HardBasketsToWin, vm.BasketsToWin);
+            Assert.AreEqual(BasketballHoopBalance.HardPointsToWin, vm.PointsToWin);
             Assert.IsTrue(vm.TryRegisterBasket());
             host.RestartMatch();
             yield return null;
@@ -242,13 +243,13 @@ namespace Fairground.Tests.PlayMode.Attractions
             yield return Finished(() => vm.IsPlaying, () => vm.Phase);
             Assert.AreEqual(BasketballHoopBalance.PointsPerBasket, Read(AttractionId.BasketballHoop, AttractionDifficulty.Hard));
             Assert.AreEqual(
-                BasketballHoopBalance.EasyBasketsToWin * BasketballHoopBalance.PointsPerBasket,
+                BasketballHoopBalance.EasyPointsToWin,
                 Read(AttractionId.BasketballHoop, AttractionDifficulty.Easy));
 
             yield return SwitchDifficulty("Fácil");
             host.PressStart();
             yield return Playing(() => vm.IsPlaying);
-            Assert.AreEqual(BasketballHoopBalance.EasyBasketsToWin, vm.BasketsToWin);
+            Assert.AreEqual(BasketballHoopBalance.EasyPointsToWin, vm.PointsToWin);
         }
 
         static IEnumerator Open<THost>(string scene, AttractionId id, Action<THost> take)

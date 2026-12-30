@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using Fairground.Core.Attractions;
 using Fairground.Core.Planes;
@@ -80,7 +81,7 @@ namespace Fairground.Tests.PlayMode.Attractions
             yield return AttractionSceneTestHelper.WaitUntil(
                 () => viewModel.SecondsLeft < remaining, 2f, "Clock did not resume after cancelling.");
             Assert.AreEqual(DuckFishingBalance.DuckCount, viewModel.DuckCount);
-            Assert.Greater(Object.FindObjectsByType<DuckTargetView>().Length, 0);
+            Assert.Greater(UnityEngine.Object.FindObjectsByType<DuckTargetView>().Length, 0);
             Assert.IsNotNull(
                 AttractionSceneTestHelper.Require<DuckFishingMachineView>(),
                 "The duck booth with its tank was not built.");
@@ -182,7 +183,7 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.IsFalse(visit.Progress.TryGetRecord(AttractionId.DuckFishing, AttractionDifficulty.Easy, out _));
 
             var hook = AttractionSceneTestHelper.Require<FishingHookView>();
-            var ducks = Object.FindObjectsByType<DuckTargetView>();
+            var ducks = UnityEngine.Object.FindObjectsByType<DuckTargetView>();
             Assert.AreEqual(6, ducks.Length);
             foreach (var target in ducks)
             {
@@ -211,7 +212,197 @@ namespace Fairground.Tests.PlayMode.Attractions
             foreach (var target in ducks) Assert.IsFalse(target.IsCaught);
             Assert.Greater(host.ViewModel.SecondsLeft, 28);
             Assert.LessOrEqual(host.ViewModel.SecondsLeft, DuckFishingBalance.HardRoundSeconds);
+            AssertEvenPondRing(SortedDucks());
             FairgroundVisit.Close();
+        }
+
+        [UnityTest]
+        public IEnumerator DuckFishing_RearmRestoresSixtyDegreeSlots_AfterStaggeredCapturesAndRestarts()
+        {
+            var visit = new FairgroundVisitState();
+            visit.Remember(
+                new DetectedPlane(
+                    "floor",
+                    PlanePose.Identity,
+                    System.Array.Empty<PlanePoint>(),
+                    PlaneSemanticClassification.Floor,
+                    PlaneAlignmentKind.HorizontalUp),
+                AttractionId.DuckFishing,
+                AttractionDifficulty.Easy);
+            yield return AttractionSceneTestHelper.LoadAttractionScene(AttractionCatalog.DuckFishing.SceneName);
+            FairgroundVisit.Deliver(visit);
+
+            var host = AttractionSceneTestHelper.Require<DuckFishingAttractionHost>();
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => host.ViewModel != null,
+                3f,
+                "DuckFishing ViewModel was not created.");
+
+            host.PressStart();
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => host.ViewModel.IsPlaying,
+                3f,
+                "The easy round did not start.");
+
+            Assert.AreEqual(1f, host.ViewModel.SpeedScale);
+            Assert.Greater(host.ViewModel.SecondsLeft, DuckFishingBalance.RoundSeconds - 2);
+            DuckTargetView[] ducks = SortedDucks();
+            Assert.AreEqual(DuckFishingBalance.DuckCount, ducks.Length);
+            AssertEvenPondRing(ducks);
+            Assert.AreEqual(0f, ducks[0].RadialAmplitude);
+
+            var hook = AttractionSceneTestHelper.Require<FishingHookView>();
+            yield return CatchDuck(hook, ducks[4]);
+            yield return new WaitForSeconds(0.35f);
+            yield return CatchDuck(hook, ducks[1]);
+            yield return new WaitForSeconds(0.35f);
+            Assert.AreEqual(2, host.ViewModel.DucksCaught);
+            Assert.AreEqual(2, host.ViewModel.Score);
+
+            host.RestartMatch();
+            Assert.AreEqual(MatchPhase.Playing, host.ViewModel.Phase);
+            Assert.AreEqual(0, host.ViewModel.DucksCaught);
+            Assert.AreEqual(0, host.ViewModel.Score);
+            Assert.AreEqual(DuckFishingBalance.RoundSeconds, host.ViewModel.SecondsLeft);
+            AssertDucksRearmed(ducks);
+            AssertEvenPondRing(ducks);
+
+            yield return CatchDuck(hook, ducks[2]);
+            host.ViewModel.Tick(DuckFishingBalance.RoundSeconds);
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => host.ViewModel.Phase == MatchPhase.Lost,
+                2f,
+                "The partial round did not expire.");
+
+            host.PressStart();
+            Assert.IsTrue(host.ViewModel.IsPlaying);
+            Assert.AreEqual(0, host.ViewModel.Score);
+            Assert.AreEqual(DuckFishingBalance.RoundSeconds, host.ViewModel.SecondsLeft);
+            AssertDucksRearmed(ducks);
+            AssertEvenPondRing(ducks);
+
+            for (int i = ducks.Length - 1; i >= 0; i--)
+                yield return CatchDuck(hook, ducks[i]);
+
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => host.ViewModel.Phase == MatchPhase.Won,
+                3f,
+                "Clearing the pond did not win.");
+            Assert.AreEqual(DuckFishingBalance.DuckCount, host.ViewModel.Score);
+            Assert.IsTrue(visit.Progress.IsHardUnlocked(AttractionId.DuckFishing));
+
+            visit.SetDifficulty(AttractionDifficulty.Hard);
+            host.PressStart();
+            Assert.IsTrue(host.ViewModel.IsPlaying, "The hard round did not start.");
+            Assert.AreEqual(1.5f, host.ViewModel.SpeedScale);
+            Assert.AreEqual(DuckFishingBalance.HardRoundSeconds, host.ViewModel.SecondsLeft);
+            Assert.AreEqual(0, host.ViewModel.DucksCaught);
+            AssertDucksRearmed(ducks);
+            AssertEvenPondRing(ducks);
+            Assert.AreEqual(DuckFishingMachineLayout.HardRadialAmplitude, ducks[0].RadialAmplitude);
+            Assert.AreEqual(DuckFishingMachineLayout.HardRadialAmplitude, ducks[1].RadialAmplitude);
+
+            yield return new WaitForSeconds(0.8f);
+            float evenRadius = PlanarRadius(ducks[0]);
+            float oddRadius = PlanarRadius(ducks[1]);
+            Assert.Greater(Mathf.Abs(evenRadius - oddRadius), 0.02f, "Hard ducks did not sway apart radially.");
+            Assert.Less(MaxReach(ducks), DuckFishingMachineLayout.TankRadius);
+
+            yield return CatchDuck(hook, ducks[5]);
+            yield return new WaitForSeconds(0.25f);
+            yield return CatchDuck(hook, ducks[0]);
+            host.RestartMatch();
+            Assert.AreEqual(1.5f, host.ViewModel.SpeedScale);
+            Assert.AreEqual(0, host.ViewModel.DucksCaught);
+            AssertDucksRearmed(ducks);
+            AssertEvenPondRing(ducks);
+
+            host.ViewModel.Tick(DuckFishingBalance.HardRoundSeconds);
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => !host.ViewModel.IsPlaying,
+                2f,
+                "The hard round did not end.");
+
+            visit.SetDifficulty(AttractionDifficulty.Easy);
+            host.PressStart();
+            Assert.IsTrue(host.ViewModel.IsPlaying, "The easy round did not return.");
+            Assert.AreEqual(1f, host.ViewModel.SpeedScale);
+            Assert.AreEqual(DuckFishingBalance.RoundSeconds, host.ViewModel.SecondsLeft);
+            Assert.AreEqual(0f, ducks[0].RadialAmplitude);
+            AssertDucksRearmed(ducks);
+            AssertEvenPondRing(ducks);
+            FairgroundVisit.Close();
+        }
+
+        static DuckTargetView[] SortedDucks()
+        {
+            DuckTargetView[] ducks = UnityEngine.Object.FindObjectsByType<DuckTargetView>();
+            Array.Sort(ducks, (a, b) => a.SlotIndex.CompareTo(b.SlotIndex));
+            return ducks;
+        }
+
+        static IEnumerator CatchDuck(FishingHookView hook, DuckTargetView duck)
+        {
+            yield return AttractionSceneTestHelper.WaitUntil(() => hook.CanStartDip, 2f, "Hook did not return");
+            Assert.IsTrue(hook.TryStartDip());
+            Assert.IsTrue(hook.TryCatch(duck));
+        }
+
+        static void AssertDucksRearmed(DuckTargetView[] ducks)
+        {
+            AssertDucksCatchable(ducks);
+            for (int i = 0; i < ducks.Length; i++)
+                Assert.AreEqual(0f, ducks[i].OrbitTime, 0.0001f);
+        }
+
+        static void AssertDucksCatchable(DuckTargetView[] ducks)
+        {
+            Assert.AreEqual(DuckFishingBalance.DuckCount, ducks.Length);
+            for (int i = 0; i < ducks.Length; i++)
+            {
+                Assert.AreEqual(i, ducks[i].SlotIndex);
+                Assert.IsFalse(ducks[i].IsCaught);
+                Collider ring = ducks[i].GetComponentInChildren<Collider>();
+                Assert.IsNotNull(ring);
+                Assert.IsTrue(ring.enabled, "The ring trigger stayed off after rearm.");
+            }
+        }
+
+        static void AssertEvenPondRing(DuckTargetView[] ducks)
+        {
+            var angles = new float[ducks.Length];
+            for (int i = 0; i < ducks.Length; i++)
+            {
+                Vector3 local = ducks[i].transform.localPosition;
+                float radius = Mathf.Sqrt(local.x * local.x + local.z * local.z);
+                Assert.AreEqual(DuckFishingMachineLayout.PathRadius, radius, 0.02f);
+                angles[i] = Mathf.Atan2(local.z, local.x) * Mathf.Rad2Deg;
+            }
+
+            for (int i = 0; i < ducks.Length; i++)
+            {
+                float delta = Mathf.DeltaAngle(angles[i], angles[(i + 1) % ducks.Length]);
+                Assert.AreEqual(60f, delta, 2.5f, "Ducks were not reset to 60 degree slots.");
+            }
+        }
+
+        static float PlanarRadius(DuckTargetView duck)
+        {
+            Vector3 local = duck.transform.localPosition;
+            return Mathf.Sqrt(local.x * local.x + local.z * local.z);
+        }
+
+        static float MaxReach(DuckTargetView[] ducks)
+        {
+            float max = 0f;
+            for (int i = 0; i < ducks.Length; i++)
+            {
+                max = Mathf.Max(max, PlanarRadius(ducks[i]));
+                Vector3 ring = ducks[i].transform.parent.InverseTransformPoint(ducks[i].RingPosition);
+                max = Mathf.Max(max, Mathf.Sqrt(ring.x * ring.x + ring.z * ring.z));
+            }
+
+            return max;
         }
     }
 }

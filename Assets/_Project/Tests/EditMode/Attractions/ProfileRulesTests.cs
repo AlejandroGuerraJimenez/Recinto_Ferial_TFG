@@ -39,8 +39,8 @@ namespace Fairground.Tests.EditMode.Attractions
             Assert.AreEqual(3, punchHard.StartingPunches);
             Assert.AreEqual(999, PunchingBallBalance.FairReference);
 
-            Assert.AreEqual(3, BasketballHoopBalance.Profile(AttractionDifficulty.Easy).BasketsToWin);
-            Assert.AreEqual(6, BasketballHoopBalance.Profile(AttractionDifficulty.Hard).BasketsToWin);
+            Assert.AreEqual(10, BasketballHoopBalance.Profile(AttractionDifficulty.Easy).PointsToWin);
+            Assert.AreEqual(16, BasketballHoopBalance.Profile(AttractionDifficulty.Hard).PointsToWin);
             Assert.AreEqual(20, BasketballHoopBalance.FairTargetScore);
             Assert.AreEqual(40, FairScore.EasyWeight);
             Assert.AreEqual(60, FairScore.HardWeight);
@@ -76,8 +76,8 @@ namespace Fairground.Tests.EditMode.Attractions
             var hoop = new BasketballHoopRules(
                 BasketballHoopBalance.PointsPerBasket,
                 BasketballHoopBalance.RoundSeconds,
-                BasketballHoopBalance.Profile(AttractionDifficulty.Hard).BasketsToWin);
-            Assert.AreEqual(6, hoop.BasketsToWin);
+                BasketballHoopBalance.Profile(AttractionDifficulty.Hard).PointsToWin);
+            Assert.AreEqual(16, hoop.PointsToWin);
 
             Assert.AreEqual(BalloonThrowBalance.FairReference, FairScore.Reference(AttractionId.BalloonThrow, AttractionDifficulty.Hard));
             Assert.AreEqual(DuckFishingBalance.FairReference, FairScore.Reference(AttractionId.DuckFishing, AttractionDifficulty.Easy));
@@ -90,7 +90,7 @@ namespace Fairground.Tests.EditMode.Attractions
         {
             string easy = AttractionBrief.Panel(AttractionId.BasketballHoop, AttractionDifficulty.Easy, false, false, 0);
             StringAssert.Contains("Fácil", easy);
-            StringAssert.Contains("3 canastas en 40 s", easy);
+            StringAssert.Contains("10 puntos en 40 s", easy);
             StringAssert.Contains("Sin jugar", easy);
             StringAssert.Contains("Gana en fácil", easy);
 

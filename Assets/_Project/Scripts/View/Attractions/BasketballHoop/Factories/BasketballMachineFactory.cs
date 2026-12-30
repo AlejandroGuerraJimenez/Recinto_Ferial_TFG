@@ -138,13 +138,7 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
             }
             else if (withCollider)
             {
-                MeshFilter[] filters = rim.GetComponentsInChildren<MeshFilter>();
-                for (int i = 0; i < filters.Length; i++)
-                {
-                    var collider = filters[i].gameObject.AddComponent<MeshCollider>();
-                    collider.sharedMesh = filters[i].sharedMesh;
-                    filters[i].gameObject.AddComponent<BallReboundDamper>().Configure(RimKeep);
-                }
+                BuildRimColliders(rim);
             }
 
             Transform net = Spawn(rim, "Net", "Net", Vector3.zero);
@@ -152,6 +146,48 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
                 _net = net.gameObject.AddComponent<BasketNetView>();
 
             return rim;
+        }
+
+        /// <summary>
+        /// Solid ring of capsules. The imported rim mesh is not readable, so a MeshCollider
+        /// would leave the Quest with a visual hoop the ball can fly through.
+        /// </summary>
+        static void BuildRimColliders(Transform rim)
+        {
+            var holder = new GameObject("RimColliders").transform;
+            holder.SetParent(rim, false);
+
+            const int segments = 20;
+            float step = Mathf.PI * 2f / segments;
+            float chord = 2f * BasketballHoopLayout.RimMajorRadius * Mathf.Sin(step * 0.5f);
+            float height = Mathf.Max(BasketballHoopLayout.RimTubeRadius * 2f, chord + BasketballHoopLayout.RimTubeRadius);
+
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = (i + 0.5f) * step;
+                var node = new GameObject("RimSegment" + i).transform;
+                node.SetParent(holder, false);
+                node.localPosition = new Vector3(
+                    Mathf.Cos(angle) * BasketballHoopLayout.RimMajorRadius,
+                    0f,
+                    Mathf.Sin(angle) * BasketballHoopLayout.RimMajorRadius);
+                Vector3 tangent = new Vector3(-Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+                node.localRotation = Quaternion.FromToRotation(Vector3.up, tangent);
+
+                var capsule = node.gameObject.AddComponent<CapsuleCollider>();
+                capsule.direction = 1;
+                capsule.radius = BasketballHoopLayout.RimTubeRadius;
+                capsule.height = height;
+                node.gameObject.AddComponent<BallReboundDamper>().Configure(RimKeep);
+            }
+
+            // Bracket that joins the ring to the backboard, local to the rim pivot.
+            Transform brace = Box(
+                holder,
+                "RimBrace",
+                new Vector3(0f, 0f, BasketballHoopLayout.RimMajorRadius + 0.02f),
+                new Vector3(0.20f, 0.034f, 0.08f));
+            brace.gameObject.AddComponent<BallReboundDamper>().Configure(RimKeep);
         }
 
         // Miniature only: the playable machine gets live balls from CreateMagazine.
@@ -361,7 +397,10 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
             surface.gameObject.AddComponent<BallReboundDamper>().Configure(keepSpeed);
         }
 
-        /// <summary>Scoring zone: just inside the ring, a hand above and below its plane.</summary>
+        /// <summary>
+        /// Rim trigger for the net reaction. Passage scoring samples the magazine balls in hoop space
+        /// and does not depend on this volume.
+        /// </summary>
         static BasketDetectorView BuildDetector(Transform rim)
         {
             var trigger = new GameObject("BasketTrigger");
