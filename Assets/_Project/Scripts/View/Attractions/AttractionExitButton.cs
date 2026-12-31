@@ -1,5 +1,4 @@
 using Fairground.ViewModel;
-using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -122,21 +121,24 @@ namespace Fairground.View.Attractions
 
         void Build()
         {
-            _sign = HudSignPanel.Create(transform, new Vector2(0.78f, 0.42f));
+            _sign = HudSignPanel.Create(transform, HudSignPanel.StageSize);
             _signScale = _sign.localScale;
-
-            var label = new GameObject("Label");
-            label.transform.SetParent(transform, false);
-            label.transform.localPosition = new Vector3(0f, 0f, -0.04f);
-            var text = label.AddComponent<TextMeshPro>();
-            text.font = TmpFontResolver.Font();
-            text.text = "Salir";
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = Color.white;
-            text.rectTransform.sizeDelta = new Vector2(0.56f, 0.26f);
-            text.enableAutoSizing = true;
-            text.fontSizeMin = 0.08f;
-            text.fontSizeMax = 1.6f;
+            HudSignPanel.Caption(
+                transform,
+                "Salir",
+                new Vector2(HudSignPanel.StageSize.x * 0.72f, HudSignPanel.StageSize.y * 0.42f),
+                0.08f,
+                0.22f,
+                Color.white,
+                new Vector3(0f, 0.06f, 0f));
+            HudSignPanel.Caption(
+                transform,
+                "Grip para mover",
+                new Vector2(HudSignPanel.StageSize.x * 0.78f, 0.10f),
+                0.03f,
+                0.06f,
+                new Color(0.75f, 0.88f, 0.95f, 1f),
+                new Vector3(0f, -0.14f, 0f));
         }
 
         static Camera Headset()

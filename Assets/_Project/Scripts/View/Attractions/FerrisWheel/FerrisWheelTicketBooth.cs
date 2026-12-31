@@ -55,7 +55,7 @@ namespace Fairground.View.Attractions.FerrisWheel
                 root.transform, "Question", TicketBoothLayout.MarqueeLocal, TicketBoothLayout.MarqueeSize, "¿Subir a la noria?", new Color(0.6f, 0.95f, 1f, 1f));
             BuildLabel(
                 root.transform, "Hint", TicketBoothLayout.HintLocal, TicketBoothLayout.HintSize,
-                Application.isMobilePlatform || AttractionDesktopPlay.IsLiveHeadset() ? "Gatillo del puntero o A" : "Teclado: Y / N",
+                Application.isMobilePlatform || AttractionDesktopPlay.IsLiveHeadset() ? "Apunta a Sí y pulsa el gatillo o A" : "Teclado: Y / N",
                 new Color(1f, 0.82f, 0.45f, 1f));
 
             root.AddComponent<FerrisWheelNeonView>().Configure(paint);
@@ -133,6 +133,9 @@ namespace Fairground.View.Attractions.FerrisWheel
             bool yes = QuestUiAim.Hits(_yes, ReachMeters);
             bool no = !yes && QuestUiAim.Hits(_no, ReachMeters);
             if (!primaryPressed && !(RightControllerAim.UsingRight ? rightPressed : leftPressed)) return;
+            if (primaryPressed && !yes && !no)
+                return;
+
             if (yes)
                 Board();
             else if (no)

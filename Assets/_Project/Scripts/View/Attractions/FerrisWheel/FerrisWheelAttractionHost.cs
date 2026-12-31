@@ -1,4 +1,5 @@
 using Fairground.Core.Attractions;
+using Fairground.Model;
 using Fairground.View;
 using Fairground.ViewModel;
 using Fairground.ViewModel.Attractions.FerrisWheel;
@@ -53,15 +54,24 @@ namespace Fairground.View.Attractions.FerrisWheel
 
             _viewModel.Advance(Time.deltaTime, rig != null && rig.PassengerOnBoard);
             rig?.ApplyAngle(_viewModel.AngleDegrees);
-            if (_rideNoted || !_viewModel.CircuitComplete)
+            if (_rideNoted || !LondonRideVisit.ShouldRecord(_viewModel.CircuitComplete, CityAvailable()))
                 return;
 
             _rideNoted = true;
             if (!FairgroundVisit.TryReceive(out FairgroundVisitState visit) || visit == null)
                 return;
 
-            visit.Progress.RecordRide(AttractionId.FerrisWheel);
+            ProgressNotice notice = visit.Progress.RecordRide(AttractionId.FerrisWheel);
             FairgroundProgressStore.Save(visit.Progress);
+            string sentence = ProgressNoticeText.From(notice);
+            if (!string.IsNullOrEmpty(sentence))
+                PlaneDetectionStatusView.Transition(sentence, 4f);
+        }
+
+        static bool CityAvailable()
+        {
+            ActivePhotorealisticCity city = ActivePhotorealisticCity.Current;
+            return city != null && city.Available;
         }
 
         void OnDestroy()

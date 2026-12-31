@@ -8,15 +8,15 @@ namespace Fairground.View
     /// </summary>
     public sealed class PlaneStatusText
     {
-        public const string QuitLine = "\nY para salir del juego.";
+        public const string QuitLine = "\nY cierra el juego.";
 
         const string DeniedText =
-            "Falta el permiso de datos espaciales.\nPulsa B o menú izquierdo para volver a solicitarlo.\nSi no aparece el aviso, revisa los permisos en Ajustes > Aplicaciones." + QuitLine;
+            "Falta el permiso de datos espaciales.\nPulsa B o menú izquierdo para pedirlo otra vez.\nSi no sale el aviso, revisa Ajustes > Aplicaciones." + QuitLine;
         const string WaitingText =
-            "Permiso de escena.\nSi sale el aviso, acéptalo. La búsqueda empieza igual." + QuitLine;
+            "Permiso de escena.\nSi sale el aviso, acéptalo." + QuitLine;
         const string LockedText =
-            "Apunta a Entrar o a la noria y pulsa el gatillo. X o la estantería abren el taller.\nBorrar progreso está en el borde del mapa. B o menú izquierdo sueltan el plano." + QuitLine;
-        const string ChoosingLine = "\nPulsa el stick de la mano que quieras usar. Apunta al plano y pulsa el gatillo.";
+            "Apunta a Entrar y pulsa el gatillo.\nX o la estantería abren el taller. B suelta el plano." + QuitLine;
+        const string ChoosingLine = "\nPulsa el stick de la mano del puntero. Apunta al plano y pulsa el gatillo.";
 
         enum StatusKind
         {

@@ -20,6 +20,8 @@ namespace Fairground.View.Attractions
                 return;
 
             ActivePhotorealisticCity.ReleaseCurrent();
+            if (visit != null && SceneManager.GetActiveScene().name == AttractionScenes.RollerCoaster)
+                visit.ReturningFromWorkshop = true;
             visit?.LeaveAttraction();
             Debug.Log("[Fairground] Return to map");
         }

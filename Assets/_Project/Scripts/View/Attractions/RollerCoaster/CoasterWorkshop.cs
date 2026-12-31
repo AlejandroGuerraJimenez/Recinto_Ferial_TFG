@@ -27,6 +27,7 @@ namespace Fairground.View
         Transform table, workspace, car, pointer, issueMarker;
         TrackMeshView track;
         TextMeshPro status;
+        readonly TextMeshPro[] buttonLabels = new TextMeshPro[12];
         bool ready;
         float startTime, lostSince;
         static readonly Color Ink = new(.04f,.09f,.16f), Cyan = new(.04f,.85f,.95f), Gold = new(1,.67f,.06f);
@@ -38,6 +39,8 @@ namespace Fairground.View
         int issue { get => session.Issue; set => session.Issue = value; }
         float rate { get => session.Rate; set => session.Rate = value; }
         string notice { get => session.Notice; set => session.Notice = value; }
+        internal CoasterWorkshopViewModel Session => session;
+        internal bool WorkshopReady => ready;
 
         async Awaitable Start()
         {
@@ -51,21 +54,28 @@ namespace Fairground.View
                 return;
             }
             planeSelection.PlaneSelected += Manual;
-            if (!visit.SelectedPlane.HasValue) return;
+            if (!visit.SelectedPlane.HasValue)
+            {
+                RecoverPlacement(CoasterWorkshopViewModel.MissingSurfaceNotice, false);
+                return;
+            }
             var plane = visit.SelectedPlane.Value;
             if (desktop) { Place(plane); return; }
+            session.BeginWaitingForAnchor();
+            Present(session.Notice, 5f);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
             timeout.CancelAfter(5000);
             var loaded = await WorkshopAnchor.Load(visit,timeout.Token);
             if (!this || ready) return;
-            if (loaded)
+            if (CoasterWorkshopViewModel.ResolveAnchor(false, true, loaded) == WorkshopAnchorOutcome.AnchorPose)
             {
                 anchor = loaded;
                 Place(WorkshopAnchor.At(plane,WorkshopAnchor.Resolve(anchor,visit)));
+                Present(CoasterWorkshopViewModel.AnchorRecoveredNotice, 2f);
                 return;
             }
 
-            Place(plane);
+            RecoverPlacement(CoasterWorkshopViewModel.AnchorFailedNotice, false);
         }
 
         void OnDestroy()
@@ -85,7 +95,12 @@ namespace Fairground.View
             var pose = WorkshopAnchor.PoseOf(plane);
             var width = Mathf.Min(1, .9f*Mathf.Min(bounds.size.x,bounds.size.z/.8f));
             while (width>=.25f && !Fits(plane,bounds.center,width)) width *= .9f;
-            if (width<.25f) { Invoke(nameof(Relocate),.55f); return; }
+            if (width<.25f)
+            {
+                RecoverPlacement(CoasterWorkshopViewModel.TableTooSmallNotice, false);
+                Invoke(nameof(Relocate),.55f);
+                return;
+            }
             planeSelection.ShowWorkshop(true);
             var basis = new GameObject("Plane reference").transform;
             basis.SetPositionAndRotation(pose.position+pose.rotation*bounds.center,pose.rotation);
@@ -104,9 +119,12 @@ namespace Fairground.View
                 }
             }
             BuildTable(floor);
+            AttractionPhysicsLayers.ApplySceneMatrix();
+            AttractionCollider.SolidBox(table, "TableSolid", new Vector3(0f, 0.03f, 0f), new Vector3(1.05f, 0.08f, 0.85f));
             ready = true;
             startTime = Time.unscaledTime;
             UpdateDesign(false);
+            session.EnterEditing();
         }
 
         static bool Fits(DetectedPlane plane,Vector3 c,float width)
@@ -143,10 +161,38 @@ namespace Fairground.View
             ready = false;
             paused = true;
             lostSince = 0;
+            session.EnterRecovery(CoasterWorkshopViewModel.RelocateNotice);
+            Present(session.Notice);
             if (table) Destroy(table.gameObject);
             handles.Clear();
             planeSelection.ShowWorkshop(false);
             planeSelection.RestartSelection();
+        }
+
+        void RecoverPlacement(string message, bool restartSelection)
+        {
+            CancelGesture();
+            ready = false;
+            paused = true;
+            lostSince = 0;
+            session.EnterRecovery(message);
+            Present(session.Notice);
+            if (table) Destroy(table.gameObject);
+            handles.Clear();
+            if (!planeSelection) return;
+            planeSelection.ShowWorkshop(false);
+            if (restartSelection) planeSelection.RestartSelection();
+        }
+
+        static void Present(string message, float seconds = 8f)
+        {
+            if (!string.IsNullOrEmpty(message))
+                PlaneDetectionStatusView.Transition(message, seconds);
+        }
+
+        void RequestExit()
+        {
+            ExitPrompt.ToggleLeave(visit);
         }
 
         void Exit()
@@ -238,11 +284,11 @@ namespace Fairground.View
             for (int i=0;i<Actions.Length;i++)
             {
                 var p = ButtonPosition(i);
-                Part(table,p,new Vector3(.145f,.01f,.045f),i==0 ? new Color(.02f,.44f,.35f) : Ink);
-                Label(Actions[i],p+Vector3.up*.006f,.14f,.038f);
+                Part(table,p,new Vector3(.152f,.01f,.056f),i==0 ? new Color(.02f,.44f,.35f) : Ink);
+                buttonLabels[i] = Label(Actions[i],p+Vector3.up*.006f,.148f,.048f);
             }
-            Part(table,new Vector3(0,.093f,.376f),new Vector3(.95f,.012f,.046f),Ink);
-            status = Label("",new Vector3(0,.101f,.376f),.93f,.042f);
+            Part(table,new Vector3(0,.093f,.376f),new Vector3(.95f,.012f,.058f),Ink);
+            status = Label("",new Vector3(0,.101f,.376f),.93f,.054f);
         }
 
         void Center()
@@ -275,10 +321,22 @@ namespace Fairground.View
             {
                 var d = g.Issues[issue%g.Issues.Count];
                 issueMarker.localPosition = U(d.Position);
-                info = $"{issue+1}/{g.Issues.Count}  {d.Message}";
+                string warning = $"{issue+1}/{g.Issues.Count}  {d.Message}";
+                info = g.Valid ? "Listo para simular · " + warning : warning;
             }
             if (ride!=null) info = $"{ride.Speed:0.0} m/s   ×{rate}   {(paused ? "Pausa" : ride.Finished ? "Fin" : "Simulación")}";
             status.text = $"{g.Length:0.0} m   |   H {g.MaxHeight:0.0} m   |   {editor.Points.Count} pts   |   "+(string.IsNullOrEmpty(notice)?info:notice);
+            PaintButtons();
+        }
+
+        void PaintButtons()
+        {
+            if (buttonLabels[0] != null)
+                buttonLabels[0].text = ride == null ? "Simular" : paused ? "Reanudar" : "Pausa";
+            if (buttonLabels[2] != null)
+                buttonLabels[2].text = "×" + rate.ToString("0.#");
+            if (buttonLabels[3] != null)
+                buttonLabels[3].text = editor.Closed ? "Abrir" : "Cerrar";
         }
     }
 }

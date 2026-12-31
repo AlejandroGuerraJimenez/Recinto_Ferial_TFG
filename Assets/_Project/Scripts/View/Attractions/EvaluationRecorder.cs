@@ -74,6 +74,7 @@ namespace Fairground.View.Attractions
                     enabled = false;
                     return;
                 }
+                File.WriteAllText(Path.Combine(path, "version.txt"), Application.version);
                 framePath = Path.Combine(path, "frames.csv");
                 events = File.CreateText(Path.Combine(path, "eventos.csv"));
                 events.WriteLine("orden,escena,visita,evento,t_s");

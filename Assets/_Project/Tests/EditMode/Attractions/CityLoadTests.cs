@@ -81,5 +81,40 @@ namespace Fairground.Tests.EditMode.Attractions
             visible.NoteHeightMiss();
             Assert.AreEqual(CityFault.None, visible.Fault(networkUp: true, 30f));
         }
+
+        [Test]
+        public void WaitingIsNotAvailable_EvenWhenTheFaultIsStillQuiet()
+        {
+            var waiting = new CityLoadSignals();
+            Assert.AreEqual(CityFault.None, waiting.Fault(networkUp: true, 1f));
+            Assert.AreEqual(CityPhase.WaitingForMesh, waiting.Phase(networkUp: true, 1f));
+            Assert.AreEqual(CityPhase.WaitingForMesh, waiting.Phase(networkUp: true, CityRecovery.SlowAfterSeconds));
+            Assert.AreNotEqual(CityPhase.Available, waiting.Phase(networkUp: true, 1f));
+
+            waiting.NoteMesh();
+            Assert.AreEqual(CityPhase.Available, waiting.Phase(networkUp: true, 1f));
+
+            var failed = new CityLoadSignals();
+            failed.NoteTilesetFailed();
+            Assert.AreEqual(CityPhase.Failed, failed.Phase(networkUp: true, 1f));
+            Assert.AreEqual(CityPhase.Failed, failed.Phase(networkUp: false, 1f));
+        }
+
+        [Test]
+        public void UsableMesh_RequiresVerticesAndAVisibleSize()
+        {
+            Assert.IsFalse(CityMeshRules.IsUsable(0, 2f, 2f, 2f));
+            Assert.IsFalse(CityMeshRules.IsUsable(2, 2f, 2f, 2f));
+            Assert.IsFalse(CityMeshRules.IsUsable(24, 0f, 0f, 0f));
+            Assert.IsTrue(CityMeshRules.IsUsable(24, 1f, 1f, 1f));
+        }
+
+        [Test]
+        public void LondonVisit_NeedsAFullLapAndAnAvailableCity()
+        {
+            Assert.IsFalse(LondonRideVisit.ShouldRecord(circuitComplete: false, cityAvailable: true));
+            Assert.IsFalse(LondonRideVisit.ShouldRecord(circuitComplete: true, cityAvailable: false));
+            Assert.IsTrue(LondonRideVisit.ShouldRecord(circuitComplete: true, cityAvailable: true));
+        }
     }
 }

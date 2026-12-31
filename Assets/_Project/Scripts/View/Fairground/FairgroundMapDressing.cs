@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Fairground.Model;
+using Fairground.View.Attractions;
 using Fairground.View.Attractions.Rendering;
 using Fairground.ViewModel;
 using TMPro;
@@ -28,6 +29,7 @@ namespace Fairground.View
         TextMeshPro _competition;
         TextMeshPro _summary;
         GameObject _summaryCard;
+        Transform _summaryTab;
         ProgressResetControl _reset;
         bool _celebrationLatched;
         bool _celebrationArmed;
@@ -141,6 +143,7 @@ namespace Fairground.View
             if (_celebrationArmed && !summaryAimed)
                 _celebrationLatched = false;
 
+            HudSignPanel.SetAimed(_summaryTab, summaryAimed);
             bool show = _celebrationLatched || summaryAimed;
             if (_summaryCard != null)
                 _summaryCard.SetActive(show);
@@ -188,55 +191,51 @@ namespace Fairground.View
 
         void BuildSummary()
         {
-            var tab = Cube("Resumen", _root, Cyan);
-            tab.localScale = new Vector3(0.08f, 0.02f, 0.04f);
+            Transform tab = MapPlate(_root, "Resumen", new Vector2(0.18f, 0.09f), "Resumen", true);
             tab.gameObject.AddComponent<SummaryTab>();
-            Text(tab, "Resumen", new Vector3(0f, 0.03f, 0f), 0.8f);
+            _summaryTab = tab;
 
-            _summaryCard = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            _summaryCard.name = "SummaryCard";
+            _summaryCard = new GameObject("SummaryCard");
             _summaryCard.transform.SetParent(_root, false);
-            _summaryCard.transform.localScale = new Vector3(0.42f, 0.01f, 0.16f);
-            PrimitiveMaterialApplier.Apply(_summaryCard, Graphite);
-            Collider collider = _summaryCard.GetComponent<Collider>();
-            if (collider != null)
-                Object.Destroy(collider);
-            _summary = Text(_summaryCard.transform, "SummaryText", new Vector3(0f, 0.02f, 0f), 1.6f);
+            Transform summaryBoard = MapPlate(_summaryCard.transform, "Board", new Vector2(0.48f, 0.22f), null, false);
+            _summary = HudSignPanel.CaptionOnSign(summaryBoard, "", 0.035f, 0.07f);
+            _summary.rectTransform.sizeDelta = new Vector2(0.44f, 0.18f);
+            _summary.gameObject.name = "SummaryText";
             _summaryCard.SetActive(false);
         }
 
         void BuildReset()
         {
-            var tab = Cube("Reiniciar", _root, Cyan);
-            tab.localScale = new Vector3(0.22f, 0.02f, 0.06f);
-            Text(tab, "Borrar progreso", new Vector3(0f, 0.03f, 0f), 1.65f);
+            Transform tab = MapPlate(_root, "Reiniciar", new Vector2(0.28f, 0.09f), "Borrar progreso", true);
 
             var card = new GameObject("ResetCard");
             card.transform.SetParent(_root, false);
-            var backing = Cube("ResetBacking", card.transform, Graphite);
-            backing.localScale = new Vector3(0.5f, 0.01f, 0.22f);
-
-            TextMeshPro warning = Text(
-                card.transform,
+            Transform backing = MapPlate(card.transform, "ResetBacking", new Vector2(0.56f, 0.26f), null, false);
+            TextMeshPro warning = HudSignPanel.CaptionOnSign(
+                backing,
                 "Se perderán los récords, los desbloqueos y las visitas.",
-                new Vector3(0f, 0.04f, 0.04f),
-                1.1f);
-            warning.rectTransform.sizeDelta = new Vector2(3.8f, 0.82f);
-            warning.fontSize = 1.9f;
+                0.03f,
+                0.05f);
+            warning.rectTransform.sizeDelta = new Vector2(0.52f, 0.10f);
+            warning.transform.localPosition = new Vector3(0f, 0.06f / 0.26f, -0.04f);
 
-            Transform cancel = Cube("Cancelar", card.transform, Cyan);
-            cancel.localPosition = new Vector3(-0.12f, 0.03f, -0.06f);
-            cancel.localScale = new Vector3(0.16f, 0.02f, 0.04f);
-            Text(cancel, "Cancelar", new Vector3(0f, 0.04f, 0f), 1.7f);
-
-            Transform confirm = Cube("Confirmar", card.transform, Cyan);
-            confirm.localPosition = new Vector3(0.12f, 0.03f, -0.06f);
-            confirm.localScale = new Vector3(0.16f, 0.02f, 0.04f);
-            Text(confirm, "Confirmar", new Vector3(0f, 0.04f, 0f), 1.7f);
+            Transform cancel = MapPlate(card.transform, "Cancelar", new Vector2(0.20f, 0.08f), "Cancelar", true);
+            cancel.localPosition = new Vector3(-0.13f, 0.01f, -0.07f);
+            Transform confirm = MapPlate(card.transform, "Confirmar", new Vector2(0.20f, 0.08f), "Confirmar", true);
+            confirm.localPosition = new Vector3(0.13f, 0.01f, -0.07f);
 
             card.SetActive(false);
             _reset = tab.gameObject.AddComponent<ProgressResetControl>();
             _reset.Assign(tab, card, cancel, confirm);
+        }
+
+        static Transform MapPlate(Transform parent, string name, Vector2 size, string caption, bool clickable)
+        {
+            Transform plate = HudSignPanel.Create(parent, size, name, clickable);
+            plate.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            if (!string.IsNullOrEmpty(caption))
+                HudSignPanel.CaptionOnSign(plate, caption, 0.028f, 0.06f);
+            return plate;
         }
 
         TextMeshPro Meter(Transform parent, string name, out Transform fill)

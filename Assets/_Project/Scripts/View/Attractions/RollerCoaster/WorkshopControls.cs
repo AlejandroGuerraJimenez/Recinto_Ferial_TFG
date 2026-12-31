@@ -1,4 +1,5 @@
 using Fairground.Model.Attractions.RollerCoaster;
+using Fairground.ViewModel.Attractions.RollerCoaster;
 using Replacement = Fairground.ViewModel.Attractions.RollerCoaster.CoasterWorkshopViewModel.Replacement;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -13,7 +14,7 @@ namespace Fairground.View
     {
         static readonly string[] Actions = {"Simular / pausa","Detener","× Velocidad","Cerrar / abrir","Avisos","Salir",
             "Deshacer","Rehacer","Centrar","Reubicar","Demo","Limpiar"};
-        static Vector3 ButtonPosition(int i) => new((i%6-2.5f)*.16f,.112f,-.312f-.055f*(i/6));
+        static Vector3 ButtonPosition(int i) => new((i%6-2.5f)*.158f,.112f,-.308f-.062f*(i/6));
         readonly RightControllerAim aim = new(null);
         bool? lastPointerRight;
         bool waitForRelease;
@@ -74,7 +75,7 @@ namespace Fairground.View
                 case 2: session.CycleRate(); break;
                 case 3: Commit(session.ToggleClosed()); return;
                 case 4: session.NextIssue(); break;
-                case 5: Exit(); return;
+                case 5: RequestExit(); return;
                 case 6: Commit(session.Undo()); return;
                 case 7: Commit(session.Redo()); return;
                 case 8: Center(); break;
@@ -98,7 +99,7 @@ namespace Fairground.View
                 return;
             }
             var kb = Keyboard.current;
-            if (kb!=null && kb.backspaceKey.wasPressedThisFrame) { Exit(); return; }
+            if (kb!=null && kb.backspaceKey.wasPressedThisFrame) { RequestExit(); return; }
             var left = XR.InputDevices.GetDeviceAtXRNode(XR.XRNode.LeftHand);
             var right = XR.InputDevices.GetDeviceAtXRNode(XR.XRNode.RightHand);
             if (!ready)
@@ -109,12 +110,24 @@ namespace Fairground.View
             if (!table || anchor && anchor.trackingState!=TrackingState.Tracking)
             {
                 session.CancelReplacement();
-                if (lostSince==0) { CancelGesture(); lostSince=Time.unscaledTime; paused=true; }
+                if (lostSince==0)
+                {
+                    CancelGesture();
+                    lostSince=Time.unscaledTime;
+                    paused=true;
+                    session.EnterRecovery(CoasterWorkshopViewModel.TrackingLostNotice);
+                    Present(session.Notice, 4.5f);
+                }
                 if (table) table.gameObject.SetActive(false);
                 if (Time.unscaledTime-lostSince>4) Relocate();
                 return;
             }
-            if (lostSince>0) { table.gameObject.SetActive(true); lostSince=0; }
+            if (lostSince>0)
+            {
+                table.gameObject.SetActive(true);
+                lostSince=0;
+                session.EnterEditing();
+            }
             if (session.ExpireReplacement(Time.unscaledTimeAsDouble)) RefreshStatus();
             if (Time.unscaledTime-startTime<.55f) return;
             if (ride!=null)
@@ -148,7 +161,7 @@ namespace Fairground.View
             for (int i=0;i<Actions.Length;i++)
             {
                 var delta = point-ButtonPosition(i);
-                if (Mathf.Abs(delta.x)<.074f && Mathf.Abs(delta.z)<.024f)
+                if (Mathf.Abs(delta.x)<.076f && Mathf.Abs(delta.z)<.028f)
                 {
                     panelCursor.localPosition=point+Vector3.up*.013f;
                     panelCursor.gameObject.SetActive(true);

@@ -1,5 +1,4 @@
 using Fairground.View.Attractions;
-using Fairground.View.Attractions.Rendering;
 using Fairground.ViewModel;
 using TMPro;
 using UnityEngine;
@@ -74,6 +73,9 @@ namespace Fairground.View
                 return;
             }
 
+            if (prompt.isActiveAndEnabled && prompt._kind == Kind.Leave)
+                return;
+
             prompt.Show(Kind.Quit, null);
         }
 
@@ -125,10 +127,8 @@ namespace Fairground.View
             _cancelHeld = cancel;
             bool confirmAimed = QuestUiAim.HitsAny(_confirm, Reach);
             bool cancelAimed = QuestUiAim.HitsAny(_cancel, Reach);
-            if (_confirm != null)
-                _confirm.localScale = confirmAimed ? _confirmScale * 1.08f : _confirmScale;
-            if (_cancel != null)
-                _cancel.localScale = cancelAimed ? _cancelScale * 1.08f : _cancelScale;
+            Paint(_confirm, _confirmScale, confirmAimed);
+            Paint(_cancel, _cancelScale, cancelAimed);
 
             if (_shownFrame == Time.frameCount || !QuestSelect.WasPressed(_select))
                 return;
@@ -194,69 +194,46 @@ namespace Fairground.View
             _offset = forward * Distance;
             transform.SetPositionAndRotation(
                 eyes.position + _offset,
-                Quaternion.LookRotation(-forward, eyes.up));
+                Quaternion.LookRotation(forward, eyes.up));
         }
 
         void Build()
         {
-            var board = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            board.name = "Board";
-            board.transform.SetParent(transform, false);
-            board.transform.localPosition = new Vector3(0f, 0.02f, -0.02f);
-            board.transform.localScale = new Vector3(1.35f, 0.72f, 0.03f);
-            RemoveCollider(board);
-            PrimitiveMaterialApplier.Apply(board, new Color(0.08f, 0.1f, 0.16f, 1f));
-
-            _question = Label("Question", new Vector3(0f, 0.18f, 0.02f), new Vector2(1.2f, 0.28f), "¿Salir?");
-            _confirm = Button(transform, "Confirm", new Vector3(-0.32f, -0.12f, 0.02f), new Color(0.18f, 0.55f, 0.28f, 1f));
-            _cancel = Button(transform, "Cancel", new Vector3(0.32f, -0.12f, 0.02f), new Color(0.62f, 0.18f, 0.18f, 1f));
+            HudSignPanel.Create(transform, HudSignPanel.ConfirmSize, "Board", false);
+            _question = HudSignPanel.Caption(
+                transform,
+                "¿Salir?",
+                new Vector2(1.05f, 0.22f),
+                0.06f,
+                0.16f,
+                Color.white,
+                new Vector3(0f, 0.16f, 0f));
+            _confirm = Button("Confirm", new Vector3(-0.28f, -0.14f, 0f), "Salir");
+            _cancel = Button("Cancel", new Vector3(0.28f, -0.14f, 0f), "No");
             _confirmScale = _confirm.localScale;
             _cancelScale = _cancel.localScale;
-            Label("ConfirmLabel", new Vector3(-0.32f, -0.12f, 0.06f), new Vector2(0.46f, 0.2f), "Salir");
-            Label("CancelLabel", new Vector3(0.32f, -0.12f, 0.06f), new Vector2(0.46f, 0.2f), "No");
         }
 
-        static Transform Button(Transform parent, string name, Vector3 localPosition, Color color)
+        static Transform Button(Transform parent, string name, Vector3 localPosition, string caption)
         {
-            var button = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            button.name = name;
-            button.transform.SetParent(parent, false);
-            button.transform.localPosition = localPosition;
-            button.transform.localScale = new Vector3(0.48f, 0.2f, 0.04f);
-            PrimitiveMaterialApplier.Apply(button, color);
-            return button.transform;
+            Transform button = HudSignPanel.Create(parent, HudSignPanel.ButtonSize, name, true);
+            button.localPosition = localPosition;
+            HudSignPanel.CaptionOnSign(button, caption, 0.05f, 0.12f);
+            return button;
         }
 
-        TextMeshPro Label(string name, Vector3 localPosition, Vector2 size, string value)
+        Transform Button(string name, Vector3 localPosition, string caption)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(transform, false);
-            go.transform.localPosition = localPosition;
-            // The panel's +Z points at the headset. Glyphs on that face read mirrored, so yaw them.
-            go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            var text = go.AddComponent<TextMeshPro>();
-            text.font = TmpFontResolver.Font();
-            text.text = value;
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = Color.white;
-            text.textWrappingMode = TextWrappingModes.Normal;
-            text.rectTransform.sizeDelta = size;
-            text.enableAutoSizing = true;
-            text.fontSizeMin = 0.4f;
-            text.fontSizeMax = 2.4f;
-            return text;
+            return Button(transform, name, localPosition, caption);
         }
 
-        static void RemoveCollider(GameObject target)
+        static void Paint(Transform button, Vector3 rest, bool aimed)
         {
-            Collider collider = target.GetComponent<Collider>();
-            if (collider == null)
+            if (button == null)
                 return;
 
-            if (Application.isPlaying)
-                Destroy(collider);
-            else
-                DestroyImmediate(collider);
+            button.localScale = aimed ? rest * 1.08f : rest;
+            HudSignPanel.SetAimed(button, aimed);
         }
     }
 }

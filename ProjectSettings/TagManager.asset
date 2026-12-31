@@ -38,11 +38,11 @@ TagManager:
   - 
   - Water
   - UI
-  - 
-  - 
-  - 
-  - 
-  - 
+  - AttractionSolid
+  - PlayTrigger
+  - Throwable
+  - PlayerBody
+  - PlayerHand
   - 
   - 
   - 

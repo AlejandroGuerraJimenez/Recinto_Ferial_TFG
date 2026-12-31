@@ -1,3 +1,4 @@
+using Fairground.View.Attractions;
 using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -21,6 +22,7 @@ namespace Fairground.View.Attractions.BalloonThrow.Factories
             AddVisuals(root.transform);
             ConfigureCollider(root.AddComponent<CapsuleCollider>());
             ConfigureBody(root.AddComponent<Rigidbody>());
+            AttractionPhysicsLayers.MarkThrowable(root);
             ConfigureGrab(root.AddComponent<XRGrabInteractable>());
             // Booth targets sit about 3.3 m ahead. A wrist flick is only a few m/s,
             // so the release scale brings a normal throw up to that distance.

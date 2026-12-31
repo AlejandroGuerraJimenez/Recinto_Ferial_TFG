@@ -1,0 +1,13 @@
+Landmark photographs used on the Ferris Wheel reading card.
+
+westminster.jpg
+  Palace of Westminster from the dome on Methodist Central Hall
+  Author: Colin
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:Palace_of_Westminster_from_the_dome_on_Methodist_Central_Hall.jpg
+
+thames-westminster.jpg
+  Thames and London Eye from Westminster Bridge
+  Author: Domob
+  License: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:Thames_and_London_Eye_from_Westminster_Bridge.jpg

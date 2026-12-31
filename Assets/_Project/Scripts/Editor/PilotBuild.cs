@@ -14,7 +14,7 @@ namespace Fairground.Editor
         static string OutputPath()
         {
             string path = Environment.GetEnvironmentVariable("FERIA_PILOT_APK");
-            if (string.IsNullOrWhiteSpace(path)) return "build/Feria_TFG_Piloto.apk";
+            if (string.IsNullOrWhiteSpace(path)) return "build/Feria_TFG_Piloto_V11.apk";
             if (!string.Equals(Path.GetExtension(path), ".apk", StringComparison.OrdinalIgnoreCase))
                 throw new BuildFailedException("FERIA_PILOT_APK debe apuntar a un archivo .apk.");
             return Path.GetFullPath(path);
@@ -34,8 +34,8 @@ namespace Fairground.Editor
             {
                 PlayerSettings.SetApplicationIdentifier(target, PackageId);
                 PlayerSettings.productName = "Feria TFG Piloto";
-                PlayerSettings.bundleVersion = "1.1-v2";
-                PlayerSettings.Android.bundleVersionCode = Math.Max(2, code);
+                PlayerSettings.bundleVersion = "1.1-v11";
+                PlayerSettings.Android.bundleVersionCode = 11;
                 PlayerSettings.enableFrameTimingStats = true;
                 EditorUserBuildSettings.buildAppBundle = false;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions

@@ -89,7 +89,18 @@ namespace Fairground.View.Attractions
                 ? AttractionDifficulty.Easy
                 : AttractionDifficulty.Hard;
             if (next == AttractionDifficulty.Hard && !HardOpen())
+            {
+                FairFeedback.Play(FairCue.Click, 0.08f);
+                if (_label != null)
+                    _label.text = AttractionBrief.Panel(
+                        _visit != null ? _visit.PendingAttraction : AttractionId.None,
+                        _mode,
+                        false,
+                        false,
+                        0) + "\nGana en fácil para desbloquear";
+                _painted = null;
                 return;
+            }
 
             _mode = next;
             FairFeedback.Play(FairCue.Click, 0.1f);
@@ -139,20 +150,14 @@ namespace Fairground.View.Attractions
 
         void Build()
         {
-            _sign = HudSignPanel.Create(transform, new Vector2(0.9f, 0.72f));
+            _sign = HudSignPanel.Create(transform, HudSignPanel.StageSize);
             _signScale = _sign.localScale;
-
-            var label = new GameObject("Label");
-            label.transform.SetParent(transform, false);
-            label.transform.localPosition = new Vector3(0f, 0f, -0.04f);
-            _label = label.AddComponent<TextMeshPro>();
-            _label.font = TmpFontResolver.Font();
-            _label.alignment = TextAlignmentOptions.Center;
-            _label.color = Color.white;
-            _label.rectTransform.sizeDelta = new Vector2(0.78f, 0.58f);
-            _label.enableAutoSizing = true;
-            _label.fontSizeMin = 0.08f;
-            _label.fontSizeMax = 1.4f;
+            _label = HudSignPanel.Caption(
+                transform,
+                "",
+                new Vector2(HudSignPanel.StageSize.x * 0.86f, HudSignPanel.StageSize.y * 0.80f),
+                0.06f,
+                0.16f);
             Paint();
         }
 

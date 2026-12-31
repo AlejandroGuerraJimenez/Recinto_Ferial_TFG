@@ -39,6 +39,7 @@ namespace Fairground.ViewModel.Attractions.DuckFishing
         public int DuckCount => _match.DuckCount;
         public int SecondsLeft => (int)Math.Ceiling(_match.SecondsRemaining);
         public float SpeedScale => _rules.SpeedScale;
+        public DuckMotionProfile Motion => DuckMotionBalance.ForSpeedScale(SpeedScale);
         public bool IsPlaying => Phase == MatchPhase.Playing;
         public bool CanFish => IsPlaying;
 

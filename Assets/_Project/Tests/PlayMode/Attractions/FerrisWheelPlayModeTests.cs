@@ -3,8 +3,11 @@ using CesiumForUnity;
 using Fairground.Core.Attractions;
 using Fairground.Model.Attractions.FerrisWheel;
 using Fairground.Tests.PlayMode.Support;
+using Fairground.View;
 using Fairground.View.Attractions;
 using Fairground.View.Attractions.FerrisWheel;
+using Fairground.ViewModel;
+using Fairground.ViewModel.Attractions.FerrisWheel;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -13,6 +16,98 @@ namespace Fairground.Tests.PlayMode.Attractions
 {
     public sealed class FerrisWheelPlayModeTests
     {
+        readonly ProgressSaveGuard _save = new ProgressSaveGuard();
+
+        [SetUp]
+        public void SetUp() => _save.Capture();
+
+        [TearDown]
+        public void TearDown()
+        {
+            _save.Restore();
+            FairgroundVisit.Close();
+            ActivePhotorealisticCity.ReleaseCurrent();
+        }
+
+        [UnityTest]
+        public IEnumerator SceneLoad_DoesNotMeanTheCityIsAvailable()
+        {
+            yield return AttractionSceneTestHelper.LoadAttractionScene(AttractionCatalog.FerrisWheel.SceneName);
+            var city = AttractionSceneTestHelper.Require<ActivePhotorealisticCity>();
+            var guide = AttractionSceneTestHelper.Require<LondonLandmarkGuide>();
+            var eyes = Camera.main;
+            city.HoldForTest = true;
+            city.AssumeNetwork(true);
+            ActivePhotorealisticCity.Open(
+                city.gameObject,
+                "Londres",
+                () => null,
+                city.GetComponent<CesiumCameraManager>(),
+                eyes,
+                ride: true);
+
+            yield return null;
+            yield return null;
+            Assert.AreEqual(CityPhase.WaitingForMesh, city.Phase);
+            Assert.IsFalse(city.Available);
+            Assert.IsFalse(city.MeshVisible);
+            if (guide.PlacesTab != null)
+                Assert.IsFalse(guide.PlacesTab.gameObject.activeInHierarchy);
+        }
+
+        [UnityTest]
+        public IEnumerator FullLap_RecordsAVisitOnlyWhenTheCityIsAvailable()
+        {
+            Camera eyes = MainCamera();
+            var visit = new FairgroundVisitState();
+            FairgroundVisit.Deliver(visit);
+
+            var hostObject = new GameObject("Londres");
+            var city = hostObject.AddComponent<ActivePhotorealisticCity>();
+            city.HoldForTest = true;
+            city.AssumeNetwork(true);
+            ActivePhotorealisticCity.Open(hostObject, "Londres", () => null, null, eyes, ride: true);
+
+            var rideObject = new GameObject("FerrisWheelGame");
+            var rig = rideObject.AddComponent<FerrisWheelRigView>();
+            var wheel = new GameObject("Wheel");
+            wheel.transform.SetParent(rideObject.transform, false);
+            rig.Configure(wheel.transform, new[] { wheel.transform });
+            rig.PassengerOnBoard = true;
+            var host = rideObject.AddComponent<FerrisWheelAttractionHost>();
+            host.Configure(rig, 1, new FerrisWheelViewModel(360f));
+
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => host.ViewModel != null && host.ViewModel.CircuitComplete,
+                3f,
+                "The fast test lap did not complete.");
+            yield return null;
+            Assert.IsFalse(city.Available);
+            Assert.IsFalse(visit.Progress.IsExplored(AttractionId.FerrisWheel));
+
+            var mesh = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            mesh.name = "LondonVisitMesh";
+            mesh.transform.position = eyes.transform.position + eyes.transform.forward * 2f;
+            city.AcceptTile(city.LoadGeneration, null, mesh);
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => city.Available,
+                2f,
+                "The held London tile did not become available.");
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => visit.Progress.IsExplored(AttractionId.FerrisWheel),
+                2f,
+                "A full lap with an available city did not record the visit.");
+            Assert.AreEqual(1, visit.Progress.ExploredCount);
+            visit.Progress.RecordRide(AttractionId.FerrisWheel);
+            Assert.AreEqual(1, visit.Progress.ExploredCount);
+
+            Object.Destroy(mesh);
+            Object.Destroy(rideObject);
+            Object.Destroy(hostObject);
+            if (_camera != null)
+                Object.Destroy(_camera);
+        }
+
         [UnityTest]
         public IEnumerator GuideCanReopenAndBothPanelsFollowTheCabin()
         {
@@ -60,13 +155,10 @@ namespace Fairground.Tests.PlayMode.Attractions
                 Assert.IsNotNull(guide.PlacesHit);
                 Assert.IsNotNull(guide.PlaceHit("westminster"));
                 Assert.IsNotNull(cabin.transform.Find("Lugares"));
-                for (int i = 0; i < 2; i++)
-                {
-                    yield return GazeInput.LookAndPress(guide.PlacesHit);
-                    Assert.IsTrue(guide.LabelsHidden);
-                    yield return GazeInput.LookAndPress(guide.PlacesHit);
-                    Assert.IsFalse(guide.LabelsHidden);
-                }
+                yield return GazeInput.LookAndPress(guide.PlaceHit("westminster"));
+                Assert.IsTrue(guide.ReadingOpen);
+                yield return GazeInput.LookAndPress(guide.ReadingCard.GetComponentInChildren<HudSignPanel>().transform);
+                Assert.IsFalse(guide.ReadingOpen);
 
                 yield return GazeInput.LookAndPress(guide.PlaceHit("thames-westminster"));
                 Assert.IsTrue(guide.ReadingOpen);
@@ -111,6 +203,22 @@ namespace Fairground.Tests.PlayMode.Attractions
             float delta = Mathf.DeltaAngle(controller.ViewModel.AngleDegrees, wheelZ);
             Assert.Less(Mathf.Abs(delta), 1f);
             Assert.Greater(Vector3.Dot(rig.GetCabin(0).up, Vector3.up), 0.98f);
+        }
+
+        GameObject _camera;
+
+        Camera MainCamera()
+        {
+            Camera current = Camera.main;
+            if (current != null)
+                current.tag = "Untagged";
+
+            _camera = new GameObject("FerrisVisitCamera");
+            _camera.tag = "MainCamera";
+            Camera camera = _camera.AddComponent<Camera>();
+            camera.transform.position = new Vector3(0f, 1.6f, -2f);
+            camera.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
+            return camera;
         }
     }
 }

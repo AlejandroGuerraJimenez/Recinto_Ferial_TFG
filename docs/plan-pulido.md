@@ -1,6 +1,6 @@
 # Plan de pulido y validación en Quest 3
 
-Se trabaja sobre la APK piloto. Antes de cada comparación se registra su hash, el estado del progreso, la red y la frecuencia del visor. Las pruebas de Unity y las observaciones en Quest se registran por separado.
+La referencia actual es la [APK piloto V11](evaluacion/piloto-v11.md) y su [checklist de Quest 3](evaluacion/checklist-v11-quest3.html). Antes de cada comparación se registra su hash, el estado del progreso, la red y la frecuencia del visor. Las pruebas de Unity y las observaciones en Quest se registran por separado.
 
 | Fase | Trabajo | Criterio de aceptación |
 |---|---|---|
@@ -22,7 +22,7 @@ Se trabaja sobre la APK piloto. Antes de cada comparación se registra su hash, 
 | Android | Compilación correcta para arm64-v8a, firma v2 verificada, 11 audios y dos mallas del botón incluidos |
 | Quest 3 | Pendiente. ADB no detectó un visor conectado durante la verificación |
 
-El SHA-256 de `build/Feria_TFG_Piloto.apk` es `E81CB84EDA8B5AD821C53F0C472500A9779ACCEBE78ADDAC22C07A5EA2E0F3F7`. Si cambia, registrar el nuevo identificador antes de comparar resultados. Los informes locales están en `Logs/final-EditMode.xml`, `Logs/final-PlayMode.xml` y `Logs/final-pilot.log`.
+El SHA-256 histórico de `build/Feria_TFG_Piloto.apk` es `E81CB84EDA8B5AD821C53F0C472500A9779ACCEBE78ADDAC22C07A5EA2E0F3F7`. Si cambia, registrar el nuevo identificador antes de comparar resultados. Los informes locales están en `Logs/final-EditMode.xml`, `Logs/final-PlayMode.xml` y `Logs/final-pilot.log`.
 
 ## Comprobaciones por escena
 

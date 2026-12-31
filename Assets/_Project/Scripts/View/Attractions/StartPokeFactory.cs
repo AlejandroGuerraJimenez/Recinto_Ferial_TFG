@@ -53,6 +53,7 @@ namespace Fairground.View.Attractions
             var shell = tip.AddComponent<SphereCollider>();
             shell.isTrigger = true;
             shell.radius = TipRadius;
+            AttractionPhysicsLayers.MarkHand(tip);
 
             var body = tip.AddComponent<Rigidbody>();
             body.isKinematic = true;

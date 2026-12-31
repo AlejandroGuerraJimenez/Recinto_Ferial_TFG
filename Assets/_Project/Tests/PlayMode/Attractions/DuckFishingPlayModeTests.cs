@@ -42,6 +42,27 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             Assert.AreEqual(MatchPhase.NotStarted, host.ViewModel.Phase);
             Assert.AreEqual("Pulsa INICIO", DuckFishingHud.Status(host.ViewModel));
+            bool hudShowsStart = false;
+            foreach (var label in host.GetComponentsInChildren<TMPro.TextMeshProUGUI>(true))
+            {
+                if (label != null && label.text.IndexOf("INICIO", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    hudShowsStart = true;
+            }
+
+            if (!hudShowsStart)
+            {
+                var hud = UnityEngine.Object.FindAnyObjectByType<BoothHudView>();
+                if (hud != null)
+                {
+                    foreach (var label in hud.GetComponentsInChildren<TMPro.TextMeshProUGUI>(true))
+                    {
+                        if (label != null && label.text.IndexOf("INICIO", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                            hudShowsStart = true;
+                    }
+                }
+            }
+
+            Assert.IsTrue(hudShowsStart, "The duck scoreboard hid the start line.");
             int before = host.ViewModel.SecondsLeft;
             yield return new WaitForSeconds(0.35f);
             Assert.AreEqual(before, host.ViewModel.SecondsLeft, "The clock ran before START.");
@@ -299,17 +320,21 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.AreEqual(0, host.ViewModel.DucksCaught);
             AssertDucksRearmed(ducks);
             AssertEvenPondRing(ducks);
-            Assert.AreEqual(DuckFishingMachineLayout.HardRadialAmplitude, ducks[0].RadialAmplitude);
-            Assert.AreEqual(DuckFishingMachineLayout.HardRadialAmplitude, ducks[1].RadialAmplitude);
+            Assert.Greater(ducks[0].RadialAmplitude, 0f);
+            Assert.Greater(ducks[1].RadialAmplitude, 0f);
+            Assert.AreNotEqual(ducks[0].RadialAmplitude, ducks[1].RadialAmplitude);
+            Assert.IsFalse(ducks[0].Motion.IsEasyCircle);
 
             yield return new WaitForSeconds(0.8f);
             float evenRadius = PlanarRadius(ducks[0]);
             float oddRadius = PlanarRadius(ducks[1]);
             Assert.Greater(Mathf.Abs(evenRadius - oddRadius), 0.02f, "Hard ducks did not sway apart radially.");
             Assert.Less(MaxReach(ducks), DuckFishingMachineLayout.TankRadius);
+            Assert.Greater(MinPlanarSeparation(ducks), 0.45f, "Hard ducks bunched after the round started.");
 
-            yield return CatchDuck(hook, ducks[5]);
+            yield return CatchWithoutJerk(hook, ducks, 5);
             yield return new WaitForSeconds(0.25f);
+            Assert.Greater(MinPlanarSeparation(LiveDucks(ducks)), 0.45f, "The pond bunched after a catch.");
             yield return CatchDuck(hook, ducks[0]);
             host.RestartMatch();
             Assert.AreEqual(1.5f, host.ViewModel.SpeedScale);
@@ -329,8 +354,73 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.AreEqual(1f, host.ViewModel.SpeedScale);
             Assert.AreEqual(DuckFishingBalance.RoundSeconds, host.ViewModel.SecondsLeft);
             Assert.AreEqual(0f, ducks[0].RadialAmplitude);
+            Assert.IsTrue(ducks[0].Motion.IsEasyCircle);
             AssertDucksRearmed(ducks);
             AssertEvenPondRing(ducks);
+            FairgroundVisit.Close();
+        }
+
+        [UnityTest]
+        public IEnumerator DuckFishing_HardCatchAndRoundChange_DoNotClusterRemainingDucks()
+        {
+            var visit = new FairgroundVisitState();
+            visit.Remember(
+                new DetectedPlane(
+                    "floor",
+                    PlanePose.Identity,
+                    System.Array.Empty<PlanePoint>(),
+                    PlaneSemanticClassification.Floor,
+                    PlaneAlignmentKind.HorizontalUp),
+                AttractionId.DuckFishing,
+                AttractionDifficulty.Easy);
+            yield return AttractionSceneTestHelper.LoadAttractionScene(AttractionCatalog.DuckFishing.SceneName);
+            FairgroundVisit.Deliver(visit);
+
+            var host = AttractionSceneTestHelper.Require<DuckFishingAttractionHost>();
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => host.ViewModel != null,
+                3f,
+                "DuckFishing ViewModel was not created.");
+
+            host.PressStart();
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => host.ViewModel.IsPlaying,
+                3f,
+                "The easy round did not start.");
+
+            var hook = AttractionSceneTestHelper.Require<FishingHookView>();
+            DuckTargetView[] ducks = SortedDucks();
+            for (int i = 0; i < ducks.Length; i++)
+                yield return CatchDuck(hook, ducks[i]);
+
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => host.ViewModel.Phase == MatchPhase.Won,
+                3f,
+                "Clearing the pond did not win.");
+
+            visit.SetDifficulty(AttractionDifficulty.Hard);
+            host.PressStart();
+            Assert.IsTrue(host.ViewModel.IsPlaying, "The hard round did not start.");
+
+            ducks = SortedDucks();
+            AssertDucksRearmed(ducks);
+            AssertEvenPondRing(ducks);
+            yield return new WaitForSeconds(1.1f);
+            Assert.Greater(MinPlanarSeparation(ducks), 0.45f);
+            Assert.Less(MaxReach(ducks), DuckFishingMachineLayout.TankRadius);
+
+            yield return CatchWithoutJerk(hook, ducks, 2);
+            yield return new WaitForSeconds(0.9f);
+            DuckTargetView[] live = LiveDucks(ducks);
+            Assert.AreEqual(5, live.Length);
+            Assert.Greater(MinPlanarSeparation(live), 0.45f, "Remaining hard ducks clustered after a catch.");
+            Assert.Less(MaxReach(live), DuckFishingMachineLayout.TankRadius);
+
+            host.RestartMatch();
+            Assert.AreEqual(1.5f, host.ViewModel.SpeedScale);
+            AssertDucksRearmed(ducks);
+            AssertEvenPondRing(ducks);
+            Assert.AreEqual(0f, ducks[0].OrbitTime, 0.0001f);
             FairgroundVisit.Close();
         }
 
@@ -346,6 +436,16 @@ namespace Fairground.Tests.PlayMode.Attractions
             yield return AttractionSceneTestHelper.WaitUntil(() => hook.CanStartDip, 2f, "Hook did not return");
             Assert.IsTrue(hook.TryStartDip());
             Assert.IsTrue(hook.TryCatch(duck));
+        }
+
+        static IEnumerator CatchWithoutJerk(FishingHookView hook, DuckTargetView[] ducks, int index)
+        {
+            yield return AttractionSceneTestHelper.WaitUntil(() => hook.CanStartDip, 2f, "Hook did not return");
+            Vector3[] beforeCatch = LocalPlanar(ducks);
+            Assert.IsTrue(hook.TryStartDip());
+            Assert.IsTrue(hook.TryCatch(ducks[index]));
+            yield return null;
+            AssertRemainingDidNotJump(ducks, beforeCatch, index);
         }
 
         static void AssertDucksRearmed(DuckTargetView[] ducks)
@@ -403,6 +503,67 @@ namespace Fairground.Tests.PlayMode.Attractions
             }
 
             return max;
+        }
+
+        static float MinPlanarSeparation(DuckTargetView[] ducks)
+        {
+            float min = 9f;
+            for (int i = 0; i < ducks.Length; i++)
+            {
+                Vector3 a = ducks[i].transform.localPosition;
+                for (int j = i + 1; j < ducks.Length; j++)
+                {
+                    Vector3 b = ducks[j].transform.localPosition;
+                    float dx = a.x - b.x;
+                    float dz = a.z - b.z;
+                    min = Mathf.Min(min, Mathf.Sqrt(dx * dx + dz * dz));
+                }
+            }
+
+            return min;
+        }
+
+        static DuckTargetView[] LiveDucks(DuckTargetView[] ducks)
+        {
+            int count = 0;
+            for (int i = 0; i < ducks.Length; i++)
+            {
+                if (!ducks[i].IsCaught)
+                    count++;
+            }
+
+            var live = new DuckTargetView[count];
+            int n = 0;
+            for (int i = 0; i < ducks.Length; i++)
+            {
+                if (!ducks[i].IsCaught)
+                    live[n++] = ducks[i];
+            }
+
+            return live;
+        }
+
+        static Vector3[] LocalPlanar(DuckTargetView[] ducks)
+        {
+            var positions = new Vector3[ducks.Length];
+            for (int i = 0; i < ducks.Length; i++)
+                positions[i] = ducks[i].transform.localPosition;
+            return positions;
+        }
+
+        static void AssertRemainingDidNotJump(DuckTargetView[] ducks, Vector3[] before, int caughtIndex)
+        {
+            for (int i = 0; i < ducks.Length; i++)
+            {
+                if (i == caughtIndex || ducks[i].IsCaught)
+                    continue;
+
+                Vector3 now = ducks[i].transform.localPosition;
+                float dx = now.x - before[i].x;
+                float dz = now.z - before[i].z;
+                float jump = Mathf.Sqrt(dx * dx + dz * dz);
+                Assert.Less(jump, 0.12f, "Catching a duck jerked duck " + i);
+            }
         }
     }
 }

@@ -26,7 +26,7 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.IsFalse(AttractionExit.IsBusy);
             var notice = Object.FindAnyObjectByType<PlaneDetectionStatusView>();
             Assert.IsNotNull(notice);
-            StringAssert.Contains("volver a intentarlo", notice.GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+            StringAssert.Contains("volver a intentarlo", notice.GetComponentInChildren<TMPro.TextMeshPro>().text);
             if (existing == null) Object.Destroy(notice.gameObject);
         }
 
@@ -192,9 +192,71 @@ namespace Fairground.Tests.PlayMode.Attractions
             ActivePhotorealisticCity.Open(other, "Sydney", () => null, null, eyes);
             city.AcceptTile(settled, null, mesh);
             Assert.IsFalse(next.MeshVisible);
+            Assert.IsFalse(next.Available);
             Object.Destroy(other);
             Object.Destroy(gap);
             Object.Destroy(mesh);
+        }
+
+        [UnityTest]
+        public IEnumerator EmptyRenderer_DoesNotMakeTheCityAvailable()
+        {
+            Camera eyes = MainCamera();
+            _host = new GameObject("Empty tile");
+            var city = _host.AddComponent<ActivePhotorealisticCity>();
+            city.HoldForTest = true;
+            city.AssumeNetwork(true);
+            ActivePhotorealisticCity.Open(_host, "Londres", () => null, null, eyes, ride: true);
+
+            var empty = new GameObject("EmptyRenderer");
+            empty.transform.position = eyes.transform.position + 2f * eyes.transform.forward;
+            empty.AddComponent<MeshRenderer>();
+            city.AcceptTile(city.LoadGeneration, null, empty);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(city.MeshVisible);
+            Assert.IsFalse(city.Available);
+            Assert.AreEqual(CityPhase.WaitingForMesh, city.Phase);
+
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cube.transform.position = eyes.transform.position + 2f * eyes.transform.forward;
+            city.AcceptTile(city.LoadGeneration, null, cube);
+            yield return AttractionSceneTestHelper.WaitUntil(
+                () => city.Available,
+                2f,
+                "A usable cube mesh did not make the city available.");
+            Assert.IsTrue(city.MeshVisible);
+            Assert.AreEqual(CityPhase.Available, city.Phase);
+            Object.Destroy(empty);
+            Object.Destroy(cube);
+        }
+
+        [UnityTest]
+        public IEnumerator CancelledRequest_IgnoresALateFailure()
+        {
+            Camera eyes = MainCamera();
+            _host = new GameObject("London");
+            var city = _host.AddComponent<ActivePhotorealisticCity>();
+            city.HoldForTest = true;
+            city.AssumeNetwork(true);
+            ActivePhotorealisticCity.Open(_host, "Londres", () => null, null, eyes, ride: true);
+            int first = city.LoadGeneration;
+            city.AssumeElapsed(CityRecovery.SlowAfterSeconds + 1f);
+            yield return Shown();
+            city.Retry();
+            int second = city.LoadGeneration;
+            Assert.AreNotEqual(first, second);
+            var stale = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            stale.transform.position = eyes.transform.position + 2f * eyes.transform.forward;
+            city.AcceptTile(first, null, stale);
+            city.AcceptFailure(first, null);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(city.Available);
+            Assert.AreEqual(CityPhase.WaitingForMesh, city.Phase);
+            Assert.AreNotEqual(CityFault.TilesetFailed, city.Fault);
+            Assert.IsTrue(city.LoadBusy);
+            Object.Destroy(stale);
         }
 
         IEnumerator Shown()

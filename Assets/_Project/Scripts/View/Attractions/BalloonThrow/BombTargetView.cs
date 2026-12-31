@@ -1,4 +1,5 @@
 using System;
+using Fairground.View.Attractions;
 using UnityEngine;
 
 namespace Fairground.View.Attractions.BalloonThrow
@@ -38,7 +39,7 @@ namespace Fairground.View.Attractions.BalloonThrow
 
         public bool TryRegisterHitFrom(ThrowableBallView dart)
         {
-            if (_exploded || dart == null || !dart.IsThrown)
+            if (_exploded || dart == null || !dart.IsThrown || !PlayAreaGuard.AllowsReleasedAction(dart.ThrowFromValidPose))
                 return false;
 
             ApplyExplosion();
@@ -64,7 +65,7 @@ namespace Fairground.View.Attractions.BalloonThrow
                 return;
 
             var dart = other.GetComponentInParent<ThrowableBallView>();
-            if (dart == null || !dart.IsThrown)
+            if (dart == null || !dart.IsThrown || !PlayAreaGuard.AllowsReleasedAction(dart.ThrowFromValidPose))
                 return;
 
             ApplyExplosion();

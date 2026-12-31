@@ -1,3 +1,4 @@
+using Fairground.View.Attractions;
 using UnityEngine;
 
 namespace Fairground.View.Attractions.DuckFishing.Factories
@@ -70,6 +71,7 @@ namespace Fairground.View.Attractions.DuckFishing.Factories
             var hole = ring.AddComponent<SphereCollider>();
             hole.isTrigger = true;
             hole.radius = RingRadius * 0.75f;
+            AttractionPhysicsLayers.MarkTrigger(ring.gameObject);
             return ring.transform;
         }
     }

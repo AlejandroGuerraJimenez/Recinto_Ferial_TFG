@@ -15,12 +15,11 @@ namespace Fairground.View.Attractions.DuckFishing
         [SerializeField] float bobSpeed = 2.4f;
 
         int _index;
+        int _count = DuckPondLimits.DuckCount;
         float _slotAngle;
-        float _swayPhase;
         float _orbitTime;
         float _angle;
-        float _radialAmplitude;
-        float _swaySpeed;
+        DuckMotionProfile _profile = DuckMotionBalance.Easy;
         bool _caught;
         bool _cruise;
         Vector3 _restScale;
@@ -33,7 +32,8 @@ namespace Fairground.View.Attractions.DuckFishing
         public int SlotIndex => _index;
         public float OrbitTime => _orbitTime;
         public float OrbitAngle => _angle;
-        public float RadialAmplitude => _radialAmplitude;
+        public float RadialAmplitude => DuckOrbit.RadialAmplitude(_index, _profile);
+        public DuckMotionProfile Motion => _profile;
         public Vector3 RingPosition => _ring != null ? _ring.position : transform.position;
 
         public void AssignRing(Transform ring)
@@ -47,9 +47,8 @@ namespace Fairground.View.Attractions.DuckFishing
         public void AssignSlot(int index, int count)
         {
             _index = index;
-            int safeCount = count < 1 ? 1 : count;
-            _slotAngle = DuckOrbit.SlotAngle(_index, safeCount);
-            _swayPhase = DuckOrbit.SwayPhase(_index);
+            _count = count < 1 ? 1 : count;
+            _slotAngle = DuckOrbit.SlotAngle(_index, _count);
         }
 
         public void Configure(int index, int count, float radius, float speed)
@@ -57,20 +56,17 @@ namespace Fairground.View.Attractions.DuckFishing
             AssignSlot(index, count);
             pathRadius = radius;
             pathSpeed = speed;
-            _radialAmplitude = 0f;
-            _swaySpeed = 0f;
+            _profile = DuckMotionBalance.Easy;
             Rearm();
         }
 
-        /// <summary>The pond only moves while the match clock is running, at that mode's speed.</summary>
-        public void SetCruise(bool moving, float speed, float radialAmplitude = 0f, float swaySpeed = 0f)
+        /// <summary>The pond only moves while the match clock is running, on that mode's profile.</summary>
+        public void SetCruise(bool moving, DuckMotionProfile profile)
         {
             _cruise = moving;
-            if (speed > 0f)
-                pathSpeed = speed;
-
-            _radialAmplitude = radialAmplitude > 0f ? radialAmplitude : 0f;
-            _swaySpeed = _radialAmplitude > 0f ? swaySpeed : 0f;
+            _profile = profile;
+            if (profile.SpeedScale > 0f)
+                pathSpeed = DuckPondLimits.PathSpeed * profile.SpeedScale;
         }
 
         void Awake()
@@ -125,6 +121,16 @@ namespace Fairground.View.Attractions.DuckFishing
             ClearTint();
         }
 
+        /// <summary>Keeps the ring and body on the corrected pond pose after a separation pass.</summary>
+        public void ApplyPlanarCorrection(float localX, float localZ)
+        {
+            if (_caught)
+                return;
+
+            Vector3 local = transform.localPosition;
+            transform.localPosition = new Vector3(localX, local.y, localZ);
+        }
+
         /// <summary>
         /// Circles the parent, which sits on the pond, so the ducks stay in the water
         /// when the booth turns toward the square.
@@ -133,13 +139,10 @@ namespace Fairground.View.Attractions.DuckFishing
         {
             _orbitTime += deltaTime;
             DuckOrbit.Evaluate(
-                _slotAngle,
+                _index,
+                _count,
                 _orbitTime,
-                pathSpeed,
-                pathRadius,
-                _radialAmplitude,
-                _swaySpeed,
-                _swayPhase,
+                _profile,
                 out float x,
                 out float z,
                 out float tangentX,
@@ -147,7 +150,7 @@ namespace Fairground.View.Attractions.DuckFishing
                 out _angle,
                 out _);
 
-            float y = Mathf.Sin((Time.time + _angle) * bobSpeed) * bobAmplitude;
+            float y = Mathf.Sin((_orbitTime + _slotAngle) * bobSpeed) * bobAmplitude;
             transform.localPosition = new Vector3(x, y, z);
 
             Vector3 tangent = new Vector3(tangentX, 0f, tangentZ);

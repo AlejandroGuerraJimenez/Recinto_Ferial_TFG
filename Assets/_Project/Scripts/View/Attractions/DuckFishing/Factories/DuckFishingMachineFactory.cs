@@ -1,3 +1,4 @@
+using Fairground.View.Attractions;
 using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -78,6 +79,7 @@ namespace Fairground.View.Attractions.DuckFishing.Factories
             node.SetParent(parent, false);
             node.localPosition = centre;
             node.gameObject.AddComponent<BoxCollider>().size = size;
+            AttractionPhysicsLayers.MarkSolid(node.gameObject);
         }
     }
 }

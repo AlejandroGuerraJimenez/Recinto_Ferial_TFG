@@ -122,7 +122,6 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             ThrowableBallView ball = (ThrowableBallView)spawner.CurrentBall;
             Vector3 target = balloon.transform.position;
-            ball.transform.position = target + Vector3.back * 0.8f;
             Vector3 toTarget = (target - ball.transform.position).normalized;
             spawner.LaunchCurrentBall(toTarget * 12f);
 

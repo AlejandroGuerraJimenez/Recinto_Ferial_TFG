@@ -1,3 +1,4 @@
+using Fairground.View.Attractions;
 using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 
@@ -38,6 +39,7 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
             BlenderLighting.AddStageLamps(root.transform, BlenderLighting.Arcade);
 
             AttachMachine(root.transform);
+            BuildColliders(root.transform);
             BuildStartButton(root.transform);
             PunchPadView pad = HangBag(root.transform, HangPoint);
             AttachArm(root, pad != null ? pad.transform : null);
@@ -47,6 +49,20 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
         static void AttachMachine(Transform root)
         {
             SpawnPart(root, MachineResource, "Machine", Vector3.zero);
+        }
+
+        /// <summary>Simple cabinet volumes. The hanging pad stays outside these boxes so a punch can still land.</summary>
+        static void BuildColliders(Transform root)
+        {
+            var holder = new GameObject("Colliders").transform;
+            holder.SetParent(root, false);
+            AttractionCollider.SolidBox(holder, "Base", new Vector3(-0.04f, 0.11f, -0.08f), new Vector3(1.88f, 0.22f, 1.56f));
+            AttractionCollider.SolidBox(holder, "Cabinet", new Vector3(-0.03f, 1.18f, 0.29f), new Vector3(1.10f, 2.00f, 0.66f));
+            AttractionCollider.SolidBox(holder, "LeftCheek", new Vector3(-0.68f, 1.18f, 0.08f), new Vector3(0.32f, 2.00f, 0.64f));
+            AttractionCollider.SolidBox(holder, "RightCheek", new Vector3(0.63f, 1.18f, 0.09f), new Vector3(0.34f, 2.00f, 0.62f));
+            AttractionCollider.SolidBox(holder, "Header", new Vector3(-0.03f, 2.43f, 0.08f), new Vector3(1.74f, 0.62f, 1.16f));
+            AttractionCollider.SolidBox(holder, "LeftPedestal", new Vector3(-0.38f, 0.52f, -0.47f), new Vector3(0.48f, 0.72f, 0.58f));
+            AttractionCollider.SolidBox(holder, "RightPedestal", new Vector3(0.31f, 0.57f, -0.42f), new Vector3(0.50f, 0.82f, 0.56f));
         }
 
         /// <summary>Static cabinet and arm pieces share one paint pass. Returns null when the mesh is missing.</summary>
@@ -133,6 +149,7 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
             var collider = button.GetComponent<Collider>();
             if (collider != null)
                 collider.isTrigger = true;
+            AttractionPhysicsLayers.MarkTrigger(button);
 
             var view = button.AddComponent<PunchStartButtonView>();
             view.Assign(button.GetComponent<Renderer>());
@@ -147,6 +164,7 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
             var capsule = bag.AddComponent<CapsuleCollider>();
             capsule.isTrigger = true;
             capsule.direction = 1;
+            AttractionPhysicsLayers.MarkTrigger(bag);
             var body = bag.AddComponent<Rigidbody>();
             body.isKinematic = true;
             body.useGravity = false;

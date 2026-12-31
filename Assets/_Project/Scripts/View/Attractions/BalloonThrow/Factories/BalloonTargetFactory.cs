@@ -1,3 +1,4 @@
+using Fairground.View.Attractions;
 using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 
@@ -37,6 +38,7 @@ namespace Fairground.View.Attractions.BalloonThrow.Factories
 
             var body = root.AddComponent<SphereCollider>();
             body.radius = BalloonThrowMachineLayout.TargetRadius;
+            AttractionPhysicsLayers.MarkTrigger(root);
             ConfigureBody(root.AddComponent<Rigidbody>());
             if (BalloonThrowMachineParts.Spawn(root.transform, "Target", "Model", Vector3.zero) == null)
                 AddFallbackDisc(root.transform);

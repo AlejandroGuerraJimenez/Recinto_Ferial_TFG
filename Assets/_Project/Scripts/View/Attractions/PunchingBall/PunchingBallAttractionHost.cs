@@ -58,6 +58,7 @@ namespace Fairground.View.Attractions.PunchingBall
         {
             _controls?.Tick();
             Preview();
+            UpdatePadAvailability();
         }
 
         void OnDestroy()
@@ -100,7 +101,7 @@ namespace Fairground.View.Attractions.PunchingBall
             if (_viewModel == null)
                 return;
 
-            if (!_viewModel.TryRegisterPunch(impactSpeed))
+            if (!PlayAreaGuard.AllowsScore() || !_viewModel.TryRegisterPunch(impactSpeed))
                 return;
 
             FairFeedback.Play(FairCue.Punch, Mathf.Clamp(impactSpeed * 0.05f, 0.12f, 0.45f));
@@ -121,7 +122,7 @@ namespace Fairground.View.Attractions.PunchingBall
 
             // Punches only count once the arm is out in front.
             bool armReady = _arm == null || _arm.IsExtended;
-            punchPad.SetAcceptingPunches(_armed && armReady && _viewModel.CanPunch);
+            punchPad.SetAcceptingPunches(_armed && armReady && _viewModel.CanPunch && PlayAreaGuard.AllowsScore());
             startButton?.SetArmed(_armed && _viewModel.IsPlaying);
         }
 

@@ -32,6 +32,12 @@ namespace Fairground.View.Attractions.DuckFishing.Builders
 
         protected override void OnRigReady(GameObject xrOrigin) => new StartPokeFactory().Attach(xrOrigin);
 
+        protected override void OnBoothReady()
+        {
+            if (Machine != null)
+                PlayAreaGuard.Attach(XrOrigin, Machine.transform, PlayAreaCatalog.DuckFishing());
+        }
+
         protected override void BuildGameplay()
         {
             Machine = _machineFactory.Create();

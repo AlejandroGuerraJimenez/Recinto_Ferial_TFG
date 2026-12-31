@@ -7,24 +7,17 @@ using UnityEngine.InputSystem;
 namespace Fairground.View.Attractions.FerrisWheel
 {
     /// <summary>
-    /// Cabin panel lists the London places. World labels only mark the landscape.
-    /// The rider opens a reading from the panel, without aiming at a distant sign.
+    /// Cabin panel lists the London places. The rider opens a reading from the panel.
     /// </summary>
     public sealed class LondonLandmarkGuide : MonoBehaviour
     {
-        const float MaxDistanceMeters = 1500f;
-        const float MinDot = 0.15f;
-        const float Overlap = 0.08f;
-        const float LabelWidthMeters = 18f;
-        const float LabelHeightMeters = 4.2f;
-        const float LabelScaleDistance = 220f;
-        const float LabelMinScale = 0.45f;
-        const float LabelMaxScale = 4f;
         const float PlacesWidthMeters = 0.78f;
         const float HeaderHeightMeters = 0.16f;
         const float RowHeightMeters = 0.15f;
-        const float ReadingWidthMeters = 0.72f;
-        const float ReadingHeightMeters = 0.48f;
+        const float ReadingWidthMeters = 0.78f;
+        const float ReadingHeightMeters = 0.74f;
+        const float PhotoWidthMeters = 0.66f;
+        const float PhotoHeightMeters = 0.30f;
         const float PanelDistanceMeters = 0.55f;
         const float SelectReachMeters = 8f;
 
@@ -32,10 +25,6 @@ namespace Fairground.View.Attractions.FerrisWheel
         {
             public LondonLandmark Landmark;
             public Transform Anchor;
-            public Transform LabelRoot;
-            public float Distance;
-            public bool InFront;
-            public Vector2 Viewport;
         }
 
         struct PlaceRow
@@ -49,7 +38,11 @@ namespace Fairground.View.Attractions.FerrisWheel
         PlaceRow[] _rows = System.Array.Empty<PlaceRow>();
         Transform _reading;
         Transform _readingSign;
+        Transform _readingPhoto;
+        MeshRenderer _readingPhotoRenderer;
+        Material _readingPhotoMaterial;
         TextMeshPro _readingText;
+        TextMeshPro _readingCredit;
         GameObject _toggle;
         Transform _toggleSign;
         TextMeshPro _headerText;
@@ -57,12 +50,13 @@ namespace Fairground.View.Attractions.FerrisWheel
         Camera _headset;
         ActivePhotorealisticCity _city;
         bool _riding;
-        bool _hidden;
-        internal bool LabelsHidden => _hidden;
+        bool _placesOpen = true;
         internal bool ReadingOpen => _readingOpen;
+        internal bool PlacesOpen => _placesOpen;
         internal Transform PlacesTab => _toggle != null ? _toggle.transform : null;
         internal Transform PlacesHit => _toggleSign;
         internal Transform ReadingCard => _reading;
+        internal Transform ReadingPhoto => _readingPhoto;
         bool _readingOpen;
         InputAction _select;
 
@@ -103,7 +97,7 @@ namespace Fairground.View.Attractions.FerrisWheel
             if (cabin == null)
                 return;
 
-            LondonLandmarkGuide guide = Object.FindAnyObjectByType<LondonLandmarkGuide>();
+            LondonLandmarkGuide guide = FindLive();
             if (guide == null)
                 return;
 
@@ -111,6 +105,26 @@ namespace Fairground.View.Attractions.FerrisWheel
             guide._riding = true;
             if (eyes != null) guide.PlaceControls(cabin, eyes, true);
             guide.RefreshCabin();
+        }
+
+        static LondonLandmarkGuide FindLive()
+        {
+            LondonLandmarkGuide[] guides = Object.FindObjectsByType<LondonLandmarkGuide>(FindObjectsInactive.Exclude);
+            LondonLandmarkGuide fallback = null;
+            for (int i = 0; i < guides.Length; i++)
+            {
+                LondonLandmarkGuide guide = guides[i];
+                if (guide == null)
+                    continue;
+
+                if (fallback == null)
+                    fallback = guide;
+
+                if (guide._city != null && guide._city == ActivePhotorealisticCity.Current)
+                    return guide;
+            }
+
+            return fallback;
         }
 
         void OnEnable()
@@ -128,6 +142,18 @@ namespace Fairground.View.Attractions.FerrisWheel
             _select = null;
         }
 
+        void OnDestroy()
+        {
+            if (_readingPhotoMaterial == null)
+                return;
+
+            if (Application.isPlaying)
+                Destroy(_readingPhotoMaterial);
+            else
+                DestroyImmediate(_readingPhotoMaterial);
+            _readingPhotoMaterial = null;
+        }
+
         void LateUpdate()
         {
             Camera camera = _headset != null ? _headset : Camera.main;
@@ -135,32 +161,7 @@ namespace Fairground.View.Attractions.FerrisWheel
                 return;
 
             if (!CityReady())
-            {
                 ConcealLandmarks();
-                RefreshCabin();
-                TryPress();
-                return;
-            }
-
-            Vector3 forward = camera.transform.forward;
-            for (int i = 0; i < _pins.Length; i++)
-            {
-                Transform anchor = _pins[i].Anchor;
-                Vector3 to = anchor.position - camera.transform.position;
-                _pins[i].Distance = to.magnitude;
-                _pins[i].InFront = LandmarkVisibility.InFront(
-                    forward.x, forward.y, forward.z, to.x, to.y, to.z, MinDot, MaxDistanceMeters);
-                Transform mark = _pins[i].LabelRoot != null ? _pins[i].LabelRoot : anchor;
-                _pins[i].Viewport = camera.WorldToViewportPoint(mark.position);
-                Face(anchor, camera.transform.position);
-                ScaleLabel(i);
-            }
-
-            for (int i = 0; i < _pins.Length; i++)
-            {
-                bool show = !_hidden && _pins[i].InFront && !CoveredByNearer(i);
-                SetPinVisible(i, show);
-            }
 
             TryPress();
             RefreshCabin();
@@ -170,7 +171,7 @@ namespace Fairground.View.Attractions.FerrisWheel
         {
             return _city != null
                 && ActivePhotorealisticCity.Current == _city
-                && _city.MeshVisible
+                && _city.Available
                 && !_city.PlayingPlain;
         }
 
@@ -182,9 +183,6 @@ namespace Fairground.View.Attractions.FerrisWheel
 
         void ConcealLandmarks()
         {
-            for (int i = 0; i < _pins.Length; i++)
-                SetPinVisible(i, false);
-
             if (_readingOpen)
                 CloseReading();
         }
@@ -194,22 +192,27 @@ namespace Fairground.View.Attractions.FerrisWheel
             if (_toggle == null)
                 return;
 
-            bool show = CityReady() || _riding;
+            bool show = CityReady();
             if (_toggle.activeSelf != show)
                 _toggle.SetActive(show);
 
-            bool rows = show && CityReady();
+            bool rows = show && _placesOpen;
             for (int i = 0; i < _rows.Length; i++)
             {
                 if (_rows[i].Root != null && _rows[i].Root.gameObject.activeSelf != rows)
                     _rows[i].Root.gameObject.SetActive(rows);
+                if (rows)
+                    Paint(_rows[i].Sign, Aimed(_rows[i].Sign) || Aimed(_rows[i].Root));
             }
 
-            if (_waiting != null && _waiting.activeSelf == rows)
-                _waiting.SetActive(!rows && show);
+            if (show)
+                Paint(_toggleSign, Aimed(_toggleSign));
+
+            if (_waiting != null)
+                _waiting.SetActive(false);
 
             if (_headerText != null)
-                _headerText.text = _hidden ? "Lugares · marcas ocultas" : "Lugares";
+                _headerText.text = "Lugares";
         }
 
         void TryPress()
@@ -223,49 +226,6 @@ namespace Fairground.View.Attractions.FerrisWheel
             TrySelect();
         }
 
-        void SetPinVisible(int index, bool show)
-        {
-            if (_pins[index].LabelRoot != null && _pins[index].LabelRoot.gameObject.activeSelf != show)
-                _pins[index].LabelRoot.gameObject.SetActive(show);
-        }
-
-        void ScaleLabel(int index)
-        {
-            if (_pins[index].LabelRoot == null)
-                return;
-
-            float scale = Mathf.Clamp(
-                _pins[index].Distance / LabelScaleDistance,
-                LabelMinScale,
-                LabelMaxScale);
-            _pins[index].LabelRoot.localScale = new Vector3(scale, scale, scale);
-        }
-
-        bool CoveredByNearer(int index)
-        {
-            if (!_pins[index].InFront)
-                return false;
-
-            for (int i = 0; i < _pins.Length; i++)
-            {
-                if (i == index || !_pins[i].InFront)
-                    continue;
-
-                if (_pins[i].Distance >= _pins[index].Distance)
-                    continue;
-
-                if (LandmarkVisibility.ScreensOverlap(
-                    _pins[index].Viewport.x,
-                    _pins[index].Viewport.y,
-                    _pins[i].Viewport.x,
-                    _pins[i].Viewport.y,
-                    Overlap))
-                    return true;
-            }
-
-            return false;
-        }
-
         void TrySelect()
         {
             Transform readingHit = _readingSign != null ? _readingSign : _reading;
@@ -277,8 +237,8 @@ namespace Fairground.View.Attractions.FerrisWheel
 
             if (Aimed(_toggleSign))
             {
-                _hidden = !_hidden;
-                if (_hidden)
+                _placesOpen = !_placesOpen;
+                if (!_placesOpen)
                     CloseReading();
                 RefreshCabin();
                 return;
@@ -302,6 +262,14 @@ namespace Fairground.View.Attractions.FerrisWheel
             return target != null && QuestUiAim.HitsAny(target, SelectReachMeters);
         }
 
+        static void Paint(Transform sign, bool aimed)
+        {
+            if (sign == null)
+                return;
+
+            HudSignPanel.SetAimed(sign, aimed);
+        }
+
         internal void OpenReadingForTest()
         {
             if (_pins.Length == 0)
@@ -316,6 +284,7 @@ namespace Fairground.View.Attractions.FerrisWheel
                 return;
 
             _readingText.text = landmark.Name + "\n" + landmark.Reading + "\nCerrar";
+            ShowPhoto(landmark);
             _reading.gameObject.SetActive(true);
             _readingOpen = true;
         }
@@ -348,27 +317,10 @@ namespace Fairground.View.Attractions.FerrisWheel
                 var anchor = new GameObject(landmark.Id);
                 anchor.transform.SetParent(transform, false);
                 anchor.transform.localPosition = new Vector3((float)east, (float)up, (float)north);
-
-                var labelRoot = new GameObject("LabelRoot");
-                labelRoot.transform.SetParent(anchor.transform, false);
-                labelRoot.transform.localPosition = new Vector3(0f, 8f, 0f);
-                Transform sign = HudSignPanel.Create(
-                    labelRoot.transform,
-                    new Vector2(LabelWidthMeters, LabelHeightMeters));
-                BoxCollider mark = sign.GetComponent<BoxCollider>();
-                if (mark != null)
-                    mark.enabled = false;
-                AddCaption(
-                    labelRoot.transform,
-                    landmark.Name,
-                    new Vector2(LabelWidthMeters * 0.9f, LabelHeightMeters * 0.75f),
-                    0.4f,
-                    3.2f);
                 _pins[i] = new Pin
                 {
                     Landmark = landmark,
                     Anchor = anchor.transform,
-                    LabelRoot = labelRoot.transform,
                 };
             }
         }
@@ -380,12 +332,23 @@ namespace Fairground.View.Attractions.FerrisWheel
             _readingSign = HudSignPanel.Create(
                 _reading,
                 new Vector2(ReadingWidthMeters, ReadingHeightMeters));
-            _readingText = AddCaption(
+            BuildPhoto();
+            _readingText = HudSignPanel.Caption(
                 _reading,
                 "",
-                new Vector2(ReadingWidthMeters * 0.88f, ReadingHeightMeters * 0.82f),
-                0.08f,
-                0.22f);
+                new Vector2(ReadingWidthMeters * 0.88f, 0.26f),
+                0.05f,
+                0.12f,
+                Color.white,
+                new Vector3(0f, -0.17f, 0f));
+            _readingCredit = HudSignPanel.Caption(
+                _reading,
+                "",
+                new Vector2(ReadingWidthMeters * 0.88f, 0.05f),
+                0.03f,
+                0.05f,
+                new Color(0.78f, 0.84f, 0.90f),
+                new Vector3(0f, -0.34f, 0f));
             _reading.gameObject.SetActive(false);
 
             _toggle = new GameObject("Lugares");
@@ -395,7 +358,7 @@ namespace Fairground.View.Attractions.FerrisWheel
                 new Vector3(0f, 0.18f, 0f),
                 new Vector2(PlacesWidthMeters, HeaderHeightMeters));
             _toggleSign = header.Find("Sign");
-            _headerText = AddCaption(
+            _headerText = HudSignPanel.Caption(
                 header,
                 "Lugares",
                 new Vector2(PlacesWidthMeters * 0.86f, HeaderHeightMeters * 0.7f),
@@ -412,7 +375,7 @@ namespace Fairground.View.Attractions.FerrisWheel
                     "Place-" + landmarks[i].Id,
                     new Vector3(0f, y, 0f),
                     new Vector2(PlacesWidthMeters, RowHeightMeters));
-                AddCaption(
+                HudSignPanel.Caption(
                     row,
                     landmarks[i].Name,
                     new Vector2(PlacesWidthMeters * 0.86f, RowHeightMeters * 0.7f),
@@ -430,7 +393,7 @@ namespace Fairground.View.Attractions.FerrisWheel
             _waiting = new GameObject("Waiting");
             _waiting.transform.SetParent(_toggle.transform, false);
             _waiting.transform.localPosition = new Vector3(0f, -0.02f, 0f);
-            AddCaption(
+            HudSignPanel.Caption(
                 _waiting.transform,
                 "Londres se está cargando.",
                 new Vector2(PlacesWidthMeters * 0.9f, 0.12f),
@@ -443,6 +406,87 @@ namespace Fairground.View.Attractions.FerrisWheel
                 PlaceControls(xrOrigin.transform, camera, false);
         }
 
+        void BuildPhoto()
+        {
+            var photo = new GameObject("LandmarkPhoto");
+            photo.transform.SetParent(_reading, false);
+            photo.transform.localPosition = new Vector3(0f, 0.16f, -0.02f);
+            photo.transform.localScale = new Vector3(PhotoWidthMeters, PhotoHeightMeters, 1f);
+
+            var filter = photo.AddComponent<MeshFilter>();
+            filter.sharedMesh = PhotoQuad();
+            _readingPhotoRenderer = photo.AddComponent<MeshRenderer>();
+            _readingPhotoRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _readingPhotoRenderer.receiveShadows = false;
+            _readingPhotoMaterial = PhotoMaterial();
+            if (_readingPhotoMaterial != null)
+                _readingPhotoRenderer.sharedMaterial = _readingPhotoMaterial;
+
+            _readingPhoto = photo.transform;
+            photo.SetActive(false);
+        }
+
+        void ShowPhoto(LondonLandmark landmark)
+        {
+            Texture2D texture = landmark != null && !string.IsNullOrEmpty(landmark.PhotoResource)
+                ? Resources.Load<Texture2D>(landmark.PhotoResource)
+                : null;
+
+            if (_readingCredit != null)
+                _readingCredit.text = texture != null ? landmark.PhotoCredit : string.Empty;
+
+            if (_readingPhoto == null || _readingPhotoRenderer == null)
+                return;
+
+            if (texture == null || _readingPhotoMaterial == null)
+            {
+                _readingPhoto.gameObject.SetActive(false);
+                return;
+            }
+
+            _readingPhotoMaterial.SetTexture("_BaseMap", texture);
+            _readingPhotoMaterial.SetTexture("_MainTex", texture);
+            _readingPhoto.gameObject.SetActive(true);
+        }
+
+        static Mesh PhotoQuad()
+        {
+            Mesh quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            if (quad != null)
+                return quad;
+
+            quad = new Mesh { name = "LandmarkPhotoQuad" };
+            quad.vertices = new[]
+            {
+                new Vector3(-0.5f, -0.5f, 0f),
+                new Vector3(0.5f, -0.5f, 0f),
+                new Vector3(-0.5f, 0.5f, 0f),
+                new Vector3(0.5f, 0.5f, 0f),
+            };
+            quad.uv = new[]
+            {
+                new Vector2(0f, 0f),
+                new Vector2(1f, 0f),
+                new Vector2(0f, 1f),
+                new Vector2(1f, 1f),
+            };
+            quad.normals = new[] { Vector3.back, Vector3.back, Vector3.back, Vector3.back };
+            quad.triangles = new[] { 0, 2, 1, 2, 3, 1 };
+            return quad;
+        }
+
+        static Material PhotoMaterial()
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+            if (shader == null)
+                return null;
+
+            var material = new Material(shader);
+            if (material.HasProperty("_Cull"))
+                material.SetFloat("_Cull", 0f);
+            return material;
+        }
+
         static Transform CreatePlate(Transform parent, string name, Vector3 local, Vector2 size)
         {
             var root = new GameObject(name);
@@ -450,28 +494,6 @@ namespace Fairground.View.Attractions.FerrisWheel
             root.transform.localPosition = local;
             HudSignPanel.Create(root.transform, size);
             return root.transform;
-        }
-
-        static TextMeshPro AddCaption(
-            Transform parent,
-            string caption,
-            Vector2 size,
-            float fontMin,
-            float fontMax)
-        {
-            var textObject = new GameObject("Label");
-            textObject.transform.SetParent(parent, false);
-            textObject.transform.localPosition = new Vector3(0f, 0f, -0.04f);
-            var text = textObject.AddComponent<TextMeshPro>();
-            text.font = TmpFontResolver.Font();
-            text.text = caption;
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = Color.white;
-            text.enableAutoSizing = true;
-            text.fontSizeMin = fontMin;
-            text.fontSizeMax = fontMax;
-            text.rectTransform.sizeDelta = size;
-            return text;
         }
 
         void PlaceControls(Transform space, Camera eyes, bool riding)
@@ -488,16 +510,6 @@ namespace Fairground.View.Attractions.FerrisWheel
             if (!riding) return;
             _reading.SetParent(space, true);
             _toggle.transform.SetParent(space, true);
-        }
-
-        static void Face(Transform anchor, Vector3 cameraPosition)
-        {
-            Vector3 away = anchor.position - cameraPosition;
-            away.y = 0f;
-            if (away.sqrMagnitude < 0.0001f)
-                return;
-
-            anchor.rotation = Quaternion.LookRotation(away.normalized, Vector3.up);
         }
     }
 }

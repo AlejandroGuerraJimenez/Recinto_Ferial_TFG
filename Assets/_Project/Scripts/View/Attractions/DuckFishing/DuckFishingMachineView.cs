@@ -1,3 +1,4 @@
+using Fairground.View.Attractions;
 using Fairground.View.Attractions.DuckFishing.Factories;
 using UnityEngine;
 
@@ -32,6 +33,7 @@ namespace Fairground.View.Attractions.DuckFishing
             trigger.center = Vector3.up * 0.029f;
             trigger.size = new Vector3(0.16f, 0.044f, 0.16f);
             trigger.isTrigger = true;
+            AttractionPhysicsLayers.MarkTrigger(cap.gameObject);
             StartButton = cap.gameObject.AddComponent<StartButtonView>();
             return StartButton;
         }

@@ -7,8 +7,31 @@ namespace Fairground.ViewModel.Attractions.RollerCoaster
     /// Workshop session: the track editor, local store, simulation and status notice.
     /// Placement, mesh and input stay on the view. Track rules stay on <see cref="TrackEditor"/>.
     /// </summary>
+    public enum WorkshopPhase
+    {
+        WaitingForAnchor,
+        Editing,
+        Simulation,
+        Recovery
+    }
+
+    public enum WorkshopAnchorOutcome
+    {
+        DesktopPose,
+        AnchorPose,
+        ManualRecovery
+    }
+
     public sealed class CoasterWorkshopViewModel
     {
+        public const string WaitingNotice = "Localizando el anclaje…";
+        public const string MissingSurfaceNotice = "Selecciona una superficie para el taller. El trazado se conserva.";
+        public const string AnchorFailedNotice = "No se pudo recuperar el anclaje. Selecciona una superficie. El trazado se conserva.";
+        public const string TrackingLostNotice = "Se perdió el seguimiento. El trazado se conserva.";
+        public const string RelocateNotice = "Selecciona una superficie para reubicar el taller. El trazado se conserva.";
+        public const string TableTooSmallNotice = "La mesa no cabe en esta superficie. Elige otra. El trazado se conserva.";
+        public const string AnchorRecoveredNotice = "Anclaje recuperado.";
+
         readonly TrackStore _store;
 
         public CoasterWorkshopViewModel(TrackStore store)
@@ -17,6 +40,7 @@ namespace Fairground.ViewModel.Attractions.RollerCoaster
             Editor = new TrackEditor();
             _store.Load(Editor);
             Rate = 1f;
+            Phase = WorkshopPhase.Editing;
         }
 
         public TrackEditor Editor { get; }
@@ -28,6 +52,52 @@ namespace Fairground.ViewModel.Attractions.RollerCoaster
         public string Notice { get; set; } = "";
         public string EditorError => Editor.Error;
         public string StoreError => _store.Error;
+        public WorkshopPhase Phase { get; private set; }
+        public int PointCount => Editor.Points.Count;
+
+        /// <summary>
+        /// Device placement never reuses Fairground scene coordinates. A missing
+        /// anchor asks for a new surface and leaves the design untouched.
+        /// </summary>
+        public static WorkshopAnchorOutcome ResolveAnchor(bool desktop, bool hasPlane, bool anchorLoaded)
+        {
+            if (!hasPlane) return WorkshopAnchorOutcome.ManualRecovery;
+            if (desktop) return WorkshopAnchorOutcome.DesktopPose;
+            return anchorLoaded ? WorkshopAnchorOutcome.AnchorPose : WorkshopAnchorOutcome.ManualRecovery;
+        }
+
+        public void BeginWaitingForAnchor()
+        {
+            Phase = WorkshopPhase.WaitingForAnchor;
+            Notice = WaitingNotice;
+        }
+
+        public void EnterEditing()
+        {
+            Phase = Ride != null ? WorkshopPhase.Simulation : WorkshopPhase.Editing;
+            if (IsPlacementNotice(Notice))
+                Notice = "";
+        }
+
+        public void EnterRecovery(string notice)
+        {
+            CancelReplacement();
+            if (Ride != null)
+                Paused = true;
+            Phase = WorkshopPhase.Recovery;
+            Notice = notice ?? "";
+        }
+
+        static bool IsPlacementNotice(string notice)
+        {
+            return notice == WaitingNotice
+                || notice == MissingSurfaceNotice
+                || notice == AnchorFailedNotice
+                || notice == TrackingLostNotice
+                || notice == RelocateNotice
+                || notice == TableTooSmallNotice
+                || notice == AnchorRecoveredNotice;
+        }
 
         public enum Replacement { Demo, Clear }
         public Replacement? Pending { get; private set; }
@@ -78,6 +148,8 @@ namespace Fairground.ViewModel.Attractions.RollerCoaster
             Paused = false;
             Issue = 0;
             Notice = "";
+            if (Phase != WorkshopPhase.Recovery && Phase != WorkshopPhase.WaitingForAnchor)
+                Phase = WorkshopPhase.Editing;
             if (save)
                 Save();
             if (_store.Error != "No hay un diseño guardado.")
@@ -87,26 +159,40 @@ namespace Fairground.ViewModel.Attractions.RollerCoaster
 
         public bool TryToggleSimulation()
         {
-            if (!Editor.Build().Valid)
+            if (Phase == WorkshopPhase.WaitingForAnchor || Phase == WorkshopPhase.Recovery)
+            {
+                if (string.IsNullOrEmpty(Notice))
+                    Notice = Phase == WorkshopPhase.WaitingForAnchor ? WaitingNotice : RelocateNotice;
+                return false;
+            }
+
+            var geometry = Editor.Build();
+            if (!geometry.Valid)
             {
                 Notice = "Corrige el recorrido antes de simular";
+                Phase = WorkshopPhase.Editing;
                 return false;
             }
 
             if (Ride == null || Ride.Finished)
             {
-                Ride = new CoasterRide(Editor.Build());
+                Ride = new CoasterRide(geometry);
                 Paused = false;
             }
             else
                 Paused = !Paused;
 
+            Phase = WorkshopPhase.Simulation;
+            Notice = "";
             return true;
         }
 
         public void StopSimulation()
         {
             Ride = null;
+            Paused = false;
+            if (Phase == WorkshopPhase.Simulation)
+                Phase = WorkshopPhase.Editing;
         }
 
         public void CycleRate()

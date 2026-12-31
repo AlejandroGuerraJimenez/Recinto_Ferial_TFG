@@ -179,7 +179,7 @@ namespace Fairground.View.Attractions
         bool TryGrabWith(Source source, Camera head)
         {
             Ray ray = RayFor(source, head);
-            if (!Physics.Raycast(ray, out RaycastHit hit, ReachMeters, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            if (!Physics.Raycast(ray, out RaycastHit hit, ReachMeters, AttractionPhysicsLayers.PanelRayMask, QueryTriggerInteraction.Ignore))
                 return false;
 
             if (hit.transform != _sign && !hit.transform.IsChildOf(_sign))

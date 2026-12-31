@@ -1,3 +1,4 @@
+using Fairground.View.Attractions;
 using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 
@@ -29,6 +30,7 @@ namespace Fairground.View.Attractions.BalloonThrow.Factories
 
             var shell = root.AddComponent<SphereCollider>();
             shell.radius = BalloonThrowMachineLayout.MineRadius;
+            AttractionPhysicsLayers.MarkTrigger(root);
             var body = root.AddComponent<Rigidbody>();
             body.isKinematic = true;
             body.useGravity = false;

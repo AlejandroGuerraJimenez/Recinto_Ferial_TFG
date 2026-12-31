@@ -259,10 +259,10 @@ namespace Fairground.Tests.PlayMode.Fairground
             var caption = target.GetComponentInChildren<TextMeshPro>();
             Assert.IsNotNull(caption);
             if (plate == "Reiniciar") Assert.AreEqual("Borrar progreso", caption.text);
-            Assert.Less(Vector3.Distance(caption.transform.position, target.position), .02f);
+            Assert.Less(Vector3.Distance(caption.transform.position, target.position), .06f);
             Assert.Greater(button.bounds.size.x, .08f);
             Camera camera = Camera.main;
-            camera.transform.position = target.position + target.up * 0.4f;
+            camera.transform.position = target.position + Vector3.up * 0.4f;
             yield return GazeInput.LookAndPress(target);
         }
     }

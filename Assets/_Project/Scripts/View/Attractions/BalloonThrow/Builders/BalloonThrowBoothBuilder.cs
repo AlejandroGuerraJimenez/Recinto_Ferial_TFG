@@ -39,6 +39,12 @@ namespace Fairground.View.Attractions.BalloonThrow.Builders
 
         protected override void OnRigReady(GameObject xrOrigin) => _pokeFactory.Attach(xrOrigin);
 
+        protected override void OnBoothReady()
+        {
+            if (Machine != null)
+                PlayAreaGuard.Attach(XrOrigin, Machine.transform, PlayAreaCatalog.BalloonThrow());
+        }
+
         protected override void BuildGameplay()
         {
             Machine = _machineFactory.Create();

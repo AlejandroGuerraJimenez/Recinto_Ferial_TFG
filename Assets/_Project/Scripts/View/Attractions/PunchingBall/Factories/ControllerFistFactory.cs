@@ -1,3 +1,4 @@
+using Fairground.View.Attractions;
 using Fairground.View.Attractions.PunchingBall;
 using UnityEngine;
 
@@ -50,11 +51,16 @@ namespace Fairground.View.Attractions.PunchingBall.Factories
             if (renderer != null)
                 renderer.enabled = false;
 
+            var collider = fist.GetComponent<Collider>();
+            if (collider != null)
+                collider.isTrigger = true;
+
             var body = fist.AddComponent<Rigidbody>();
             body.isKinematic = true;
             body.useGravity = false;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             fist.AddComponent<FistVelocityTracker>();
+            AttractionPhysicsLayers.MarkHand(fist);
         }
     }
 }

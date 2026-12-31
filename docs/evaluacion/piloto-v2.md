@@ -1,5 +1,7 @@
 # Piloto V2 · Quest 3
 
+> Histórico. Para las pruebas actuales usa la [V11](piloto-v11.md). Android puede rechazar la instalación de una versión anterior. Conserva los datos del visor.
+
 Esta repetición conserva la ficha V1. La aplicación sigue apareciendo como **Feria TFG Piloto**. El paquete `com.ulpgc.feria_tfg.piloto` es el mismo que usa el piloto anterior. La actualización ocupa su lugar en el visor. No desinstales la aplicación para actualizarla, pues se podrían perder las partidas y las sesiones locales. Si necesitas preservar una sesión técnica, extráela antes de actualizar.
 
 ## Binario verificado

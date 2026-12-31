@@ -1,3 +1,4 @@
+using Fairground.View.Attractions;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -122,6 +123,7 @@ namespace Fairground.View.Attractions.DuckFishing.Factories
             sphere.isTrigger = true;
             sphere.center = HookBend[2];
             sphere.radius = 0.045f;
+            AttractionPhysicsLayers.MarkTrigger(hook);
 
             var body = hook.AddComponent<Rigidbody>();
             body.isKinematic = true;

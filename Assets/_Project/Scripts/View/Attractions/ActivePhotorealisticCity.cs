@@ -37,6 +37,9 @@ namespace Fairground.View.Attractions
         Transform _retry;
         Transform _map;
         Transform _plain;
+        Vector3 _retryScale;
+        Vector3 _mapScale;
+        Vector3 _plainScale;
         InputAction _select;
         bool _released;
         bool _ride;
@@ -56,6 +59,10 @@ namespace Fairground.View.Attractions
         internal bool HoldForTest;
 
         public CityFault Fault { get; private set; }
+
+        public CityPhase Phase { get; private set; }
+
+        public bool Available => Phase == CityPhase.Available;
 
         public bool PlayingPlain => _playingPlain;
 
@@ -120,7 +127,7 @@ namespace Fairground.View.Attractions
         }
 
         // A terrain probe can succeed before any part of the city is on screen.
-        // Wait for an active renderable tile, including on the London ride.
+        // LoadScene finishing is also not proof. Wait for a usable urban mesh in view.
         void CheckReady()
         {
             if (_signals.TilesetFailed || _signals.MeshVisible)
@@ -148,8 +155,11 @@ namespace Fairground.View.Attractions
                     remaining--;
                     if (!mesh || !mesh.gameObject.activeInHierarchy || !mesh.enabled || mesh.forceRenderingOff ||
                         (_headset.cullingMask & (1 << mesh.gameObject.layer)) == 0 ||
-                        !GeometryUtility.TestPlanesAABB(_frustum, mesh.bounds)) continue;
+                        !GeometryUtility.TestPlanesAABB(_frustum, mesh.bounds) ||
+                        !HasUsableMesh(mesh)) continue;
                     _signals.NoteMesh();
+                    Phase = CityPhase.Available;
+                    Fault = CityFault.None;
                     _renderers.Clear();
                     _pendingTiles.Clear();
                     _gate.Finish(_gate.Generation);
@@ -196,6 +206,8 @@ namespace Fairground.View.Attractions
             _renderers.Clear();
             _pendingTiles.Clear();
             _gate.Finish(_gate.Generation);
+            Phase = CityPhase.Failed;
+            Fault = CityFault.TilesetFailed;
         }
 
         public void Retry()
@@ -208,6 +220,8 @@ namespace Fairground.View.Attractions
             _signals.Reset();
             _cardPlaced = false;
             _openedAt = Time.unscaledTime;
+            Phase = CityPhase.WaitingForMesh;
+            Fault = CityFault.None;
             int generation = _gate.Generation;
             if (HoldForTest)
                 return;
@@ -260,6 +274,8 @@ namespace Fairground.View.Attractions
             _signals.Reset();
             _gate.Cancel();
             DropTileset();
+            Phase = CityPhase.Idle;
+            Fault = CityFault.None;
             EnsurePlainCourt();
         }
 
@@ -272,6 +288,8 @@ namespace Fairground.View.Attractions
             _gate.Cancel();
             DropTileset();
             _createTileset = null;
+            Phase = CityPhase.Idle;
+            Fault = CityFault.None;
 
             int cameras = 0;
             if (_cameras != null && _headset != null && _cameras.additionalCameras.Contains(_headset))
@@ -329,6 +347,7 @@ namespace Fairground.View.Attractions
             if (_gate.Busy && (!network || elapsed >= CityRecovery.SlowAfterSeconds))
                 _gate.Finish(_gate.Generation);
             Fault = _playingPlain ? CityFault.None : _signals.Fault(network, elapsed);
+            Phase = _playingPlain ? CityPhase.Idle : _signals.Phase(network, elapsed);
 
             bool show = Fault != CityFault.None;
             if (_card != null && _card.activeSelf != show)
@@ -348,11 +367,17 @@ namespace Fairground.View.Attractions
                 _plain.gameObject.SetActive(CityRecovery.OffersPlainCourt(_ride));
 
             // Place once. Chasing the gaze every frame slides the buttons off the ray.
-            if (!_cardPlaced)
+            // If the player turns away, put the card back in front.
+            if (!_cardPlaced || Behind(_card.transform))
             {
                 Place(_card.transform);
                 _cardPlaced = true;
             }
+
+            Paint(_retry, _retryScale, QuestUiAim.Hits(_retry, 3f, QueryTriggerInteraction.Collide));
+            Paint(_map, _mapScale, QuestUiAim.Hits(_map, 3f, QueryTriggerInteraction.Collide));
+            if (_plain != null && _plain.gameObject.activeSelf)
+                Paint(_plain, _plainScale, QuestUiAim.Hits(_plain, 3f, QueryTriggerInteraction.Collide));
 
             if (!ExitPrompt.BlocksPlay && QuestSelect.WasPressed(_select))
                 Pick();
@@ -382,19 +407,21 @@ namespace Fairground.View.Attractions
 
             _card = new GameObject("CityRecovery");
             _card.transform.SetParent(transform, false);
-            var textObject = new GameObject("Text");
-            textObject.transform.SetParent(_card.transform, false);
-            textObject.transform.localPosition = new Vector3(0f, 0.22f, 0f);
-            textObject.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            _label = textObject.AddComponent<TextMeshPro>();
-            _label.font = TmpFontResolver.Font();
-            _label.alignment = TextAlignmentOptions.Center;
-            _label.color = new Color(1f, 0.86f, 0.45f, 1f);
-            _label.fontSize = 0.22f;
-            _label.rectTransform.sizeDelta = new Vector2(1.4f, 0.4f);
-            _retry = Choice(_card.transform, "Reintentar", new Vector3(-0.34f, -0.05f, 0f));
-            _map = Choice(_card.transform, "Volver al mapa", new Vector3(0.34f, -0.05f, 0f));
-            _plain = Choice(_card.transform, "Jugar sin ciudad", new Vector3(0f, -0.22f, 0f));
+            HudSignPanel.Create(_card.transform, new Vector2(1.28f, 0.76f), "Board", false);
+            _label = HudSignPanel.Caption(
+                _card.transform,
+                "",
+                new Vector2(1.16f, 0.28f),
+                0.05f,
+                0.12f,
+                new Color(1f, 0.86f, 0.45f, 1f),
+                new Vector3(0f, 0.22f, 0f));
+            _retry = Choice(_card.transform, "Reintentar", new Vector3(-0.30f, -0.04f, 0f));
+            _map = Choice(_card.transform, "Volver al mapa", new Vector3(0.30f, -0.04f, 0f));
+            _plain = Choice(_card.transform, "Jugar sin ciudad", new Vector3(0f, -0.24f, 0f));
+            _retryScale = _retry.localScale;
+            _mapScale = _map.localScale;
+            _plainScale = _plain.localScale;
             _plain.gameObject.SetActive(CityRecovery.OffersPlainCourt(_ride));
             _card.SetActive(false);
         }
@@ -426,25 +453,50 @@ namespace Fairground.View.Attractions
             card.SetPositionAndRotation(position, Quaternion.LookRotation(forward, Vector3.up));
         }
 
+        static bool HasUsableMesh(MeshRenderer renderer)
+        {
+            if (renderer == null)
+                return false;
+
+            MeshFilter filter = renderer.GetComponent<MeshFilter>();
+            Mesh mesh = filter != null ? filter.sharedMesh : null;
+            if (mesh == null)
+                return false;
+
+            Vector3 size = renderer.bounds.size;
+            return CityMeshRules.IsUsable(mesh.vertexCount, size.x, size.y, size.z);
+        }
+
+        bool Behind(Transform card)
+        {
+            if (_headset == null || card == null)
+                return false;
+
+            Vector3 toCard = card.position - _headset.transform.position;
+            toCard.y = 0f;
+            Vector3 forward = _headset.transform.forward;
+            forward.y = 0f;
+            if (toCard.sqrMagnitude < 0.0001f || forward.sqrMagnitude < 0.0001f)
+                return false;
+
+            return Vector3.Dot(forward.normalized, toCard.normalized) < 0.15f;
+        }
+
+        static void Paint(Transform button, Vector3 rest, bool aimed)
+        {
+            if (button == null)
+                return;
+
+            button.localScale = aimed ? rest * 1.08f : rest;
+            HudSignPanel.SetAimed(button, aimed);
+        }
+
         static Transform Choice(Transform parent, string caption, Vector3 local)
         {
-            var plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            plate.name = caption;
-            PrimitiveMaterialApplier.Apply(plate, new Color(0.04f, 0.18f, 0.26f));
-            plate.transform.SetParent(parent, false);
-            plate.transform.localPosition = local;
-            plate.transform.localScale = new Vector3(0.46f, 0.1f, 0.02f);
-            var textObject = new GameObject("Caption");
-            textObject.transform.SetParent(plate.transform, false);
-            textObject.transform.localPosition = new Vector3(0f, 0f, -0.6f);
-            var text = textObject.AddComponent<TextMeshPro>();
-            text.font = TmpFontResolver.Font();
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = Color.white;
-            text.fontSize = 1.8f;
-            text.text = caption;
-            text.rectTransform.sizeDelta = new Vector2(1f, 1f);
-            return plate.transform;
+            Transform plate = HudSignPanel.Create(parent, HudSignPanel.WideButtonSize, caption, true);
+            plate.localPosition = local;
+            HudSignPanel.CaptionOnSign(plate, caption, 0.04f, 0.10f);
+            return plate;
         }
     }
 }

@@ -29,7 +29,7 @@ namespace Fairground.Tests.PlayMode.Attractions
             Assert.IsFalse(controller.ViewModel.CanPunch);
             Assert.AreEqual(PunchingBallBalance.StartingPunches, controller.ViewModel.PunchesRemaining);
             Assert.AreEqual(PunchingBallBalance.WinScoreThreshold, controller.ViewModel.WinScoreThreshold);
-            StringAssert.Contains("Pulsa START", PunchingBallHud.Status(controller.ViewModel));
+            StringAssert.Contains("Pulsa INICIO", PunchingBallHud.Status(controller.ViewModel));
 
             controller.PressStart();
             yield return AttractionSceneTestHelper.WaitUntil(

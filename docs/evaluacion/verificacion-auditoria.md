@@ -24,7 +24,7 @@ La firma v2 es válida con certificado Android Debug. Uso interno. El manifiesto
 
 ## Pendiente en el visor
 
-1. Verificar los [controles de seguridad](seguridad-quest.md) y registrar la huella de la APK instalada. El binario de auditoría citado arriba es histórico. Para repetir los casos de V1 con el piloto actualizado seguir la [guía V2](piloto-v2.md). Ambas versiones comparten identificador de aplicación y una actualiza a la otra en el visor.
+1. Verificar los [controles de seguridad](seguridad-quest.md) y registrar la huella de la APK instalada. El binario de auditoría citado arriba es histórico. Para repetir los casos de V1 con el piloto actualizado seguir la [guía V11](piloto-v11.md). Ambas versiones comparten identificador de aplicación y una actualiza a la otra en el visor.
 2. Conceder y denegar el permiso espacial. Probar ambos mandos por separado, recuperar seguimiento y cambiar de mano. Abrir las cuatro casetas desde el mapa, entrar en la noria y volver desde la cabina. Comprobar la legibilidad con fondos claros.
 3. Cancelar la salida apuntando a un control del fondo. Verificar que se conserva el progreso. En el taller, perder el seguimiento entre las dos pulsaciones de Limpiar y comprobar que la vía sigue intacta.
 4. Probar el entorno con y sin red. Cronometrar la primera interacción útil y la primera malla visible por separado. Repetir el [circuito](visitas_piloto.csv) tres veces a frecuencia fija. Revisar p95, CPU, GPU, asignaciones y memoria tras los regresos. Comparar especialmente 20 explosiones y arrastres con 10, 64 y 128 puntos. La precarga de explosiones reserva memoria al entrar en Globos.

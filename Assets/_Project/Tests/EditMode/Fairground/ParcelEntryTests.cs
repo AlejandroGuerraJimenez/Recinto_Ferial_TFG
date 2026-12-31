@@ -24,9 +24,12 @@ namespace Fairground.Tests.EditMode.Fairground
         }
 
         [Test]
-        public void FerrisWheel_EntersWithoutAConfirm()
+        public void FerrisWheel_NeedsTheEnterButton()
         {
-            Assert.IsTrue(ParcelEntry.TryChoose(true, AttractionId.FerrisWheel, false, out AttractionId chosen));
+            Assert.IsFalse(ParcelEntry.TryChoose(true, AttractionId.FerrisWheel, false, out AttractionId bare));
+            Assert.AreEqual(AttractionId.None, bare);
+
+            Assert.IsTrue(ParcelEntry.TryChoose(true, AttractionId.FerrisWheel, true, out AttractionId chosen));
             Assert.AreEqual(AttractionId.FerrisWheel, chosen);
         }
 

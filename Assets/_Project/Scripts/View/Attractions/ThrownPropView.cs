@@ -20,6 +20,7 @@ namespace Fairground.View.Attractions
         bool _throwReported;
         bool _isThrown;
         bool _resolved;
+        bool _throwFromValidPose = true;
         bool _startKinematic;
         bool _startGravity;
         float _despawnAt = -1f;
@@ -29,6 +30,9 @@ namespace Fairground.View.Attractions
         public event Action<IThrownProp> Resolved;
         public event Action<IThrownProp> Destroyed;
         public bool IsThrown => _isThrown;
+
+        /// <summary>Captured at release. A legal throw keeps this even if the player later leaves the zone.</summary>
+        public bool ThrowFromValidPose => _throwFromValidPose;
 
         /// <summary>
         /// A release below this booth's threshold does not count as a throw. Launch() always counts.
@@ -75,6 +79,7 @@ namespace Fairground.View.Attractions
             _throwReported = false;
             _isThrown = false;
             _resolved = false;
+            _throwFromValidPose = true;
             _despawnAt = -1f;
             transform.SetPositionAndRotation(position, rotation);
             // A kinematic body rejects velocity writes. Clear them only while it can still move.
@@ -102,6 +107,7 @@ namespace Fairground.View.Attractions
             _throwReported = false;
             _isThrown = false;
             _resolved = false;
+            _throwFromValidPose = true;
             _despawnAt = -1f;
             if (_grabInteractable != null)
                 _grabInteractable.enabled = true;
@@ -167,6 +173,7 @@ namespace Fairground.View.Attractions
 
             _throwReported = true;
             _isThrown = true;
+            _throwFromValidPose = PlayAreaGuard.AllowsThrow(transform.position);
             _despawnAt = Time.time + lifetimeSeconds;
             Thrown?.Invoke(this);
         }

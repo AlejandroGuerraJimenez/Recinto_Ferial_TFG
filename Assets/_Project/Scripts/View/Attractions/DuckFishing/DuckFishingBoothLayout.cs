@@ -14,15 +14,15 @@ namespace Fairground.View.Attractions.DuckFishing
         public static readonly Color Sky = new Color(0.45f, 0.68f, 0.9f, 1f);
         public static readonly Color Pavement = new Color(0.42f, 0.43f, 0.46f, 1f);
 
-        /// <summary>Three lines on the 1.9 x 0.65 m scoreboard: 205 units a line at 0.001 world scale. The first one glows yellow.</summary>
+        /// <summary>Four lines on the 1.9 x 0.65 m scoreboard: 120 units a line at 0.001 world scale. The first one glows yellow.</summary>
         public static readonly BoothHudStyle HudStyle = new BoothHudStyle
         {
             WorldScale = 0.001f,
-            FontSize = 150f,
-            FontSizeMin = 60f,
-            LineStep = 205f,
+            FontSize = 96f,
+            FontSizeMin = 48f,
+            LineStep = 120f,
             LabelWidth = 1700f,
-            LabelHeight = 190f,
+            LabelHeight = 110f,
             CanvasWidth = 1750f,
             AutoSize = true,
             Bold = true,
@@ -39,7 +39,7 @@ namespace Fairground.View.Attractions.DuckFishing
                 LogTag = LogTag,
                 Sky = Sky,
                 HudPosition = DuckFishingMachineLayout.HudPosition,
-                HudLines = ScoreboardLines(),
+                HudLines = DuckFishingHud.Opening(),
                 HudStyle = HudStyle,
                 Lighting = new BoothLighting
                 {
@@ -52,13 +52,6 @@ namespace Fairground.View.Attractions.DuckFishing
                     BoothPiece.Plane("Ground", new Vector3(2f, 1f, 2f), Pavement),
                 },
             };
-        }
-
-        /// <summary>Points, time and ducks. The status line stays in the ViewModel; the scoreboard has room for three.</summary>
-        static string[] ScoreboardLines()
-        {
-            string[] lines = DuckFishingHud.Opening();
-            return new[] { lines[0], lines[1], lines[2] };
         }
 
         public static (string ChildPath, string MaterialFile)[] MaterialBindings()

@@ -1,5 +1,6 @@
 using Fairground.Core.Attractions;
 using Fairground.Model.Attractions;
+using Fairground.Model.Attractions.DuckFishing;
 using Fairground.View;
 using Fairground.View.Attractions.DuckFishing.Factories;
 using Fairground.ViewModel;
@@ -73,6 +74,14 @@ namespace Fairground.View.Attractions.DuckFishing
                 rod?.Hook?.TryStartDip();
         }
 
+        void LateUpdate()
+        {
+            if (_controls == null || ExitPrompt.BlocksPlay)
+                return;
+
+            SeparatePond();
+        }
+
         void OnDestroy()
         {
             Unsubscribe();
@@ -123,7 +132,13 @@ namespace Fairground.View.Attractions.DuckFishing
             rod.Hook.DuckSettled -= OnDuckSettled;
         }
 
-        void OnDuckCaught(DuckTargetView duck) => ApplyAndRefresh(_viewModel.TryRegisterCatch);
+        void OnDuckCaught(DuckTargetView duck)
+        {
+            if (!PlayAreaGuard.AllowsScore())
+                return;
+
+            ApplyAndRefresh(_viewModel.TryRegisterCatch);
+        }
 
         void OnDuckSettled(DuckTargetView duck) => pen?.Place(duck);
 
@@ -144,7 +159,7 @@ namespace Fairground.View.Attractions.DuckFishing
             if (rod?.Hook == null || _viewModel == null)
                 return;
 
-            rod.Hook.SetEnabled(_viewModel.CanFish);
+            rod.Hook.SetEnabled(_viewModel.CanFish && PlayAreaGuard.AllowsScore());
         }
 
         void OnStartPressed() => PressStart();
@@ -242,14 +257,54 @@ namespace Fairground.View.Attractions.DuckFishing
                 return;
 
             bool moving = _viewModel.IsPlaying;
-            float speed = DuckFishingMachineLayout.PathSpeed * _viewModel.SpeedScale;
-            bool hard = _viewModel.SpeedScale > DuckFishingBalance.SpeedScale;
-            float amplitude = hard ? DuckFishingMachineLayout.HardRadialAmplitude : 0f;
-            float sway = hard ? DuckFishingMachineLayout.HardSwaySpeed : 0f;
+            DuckMotionProfile profile = _viewModel.Motion;
             for (int i = 0; i < ducks.Length; i++)
             {
                 if (ducks[i] != null)
-                    ducks[i].SetCruise(moving, speed, amplitude, sway);
+                    ducks[i].SetCruise(moving, profile);
+            }
+        }
+
+        /// <summary>
+        /// Eases remaining ducks apart if a pair closes in. Caught ducks stay on the hook.
+        /// </summary>
+        void SeparatePond()
+        {
+            if (ducks == null || _viewModel == null || !_viewModel.IsPlaying)
+                return;
+
+            int count = ducks.Length;
+            var caught = new bool[count];
+            var x = new float[count];
+            var z = new float[count];
+            var radius = new float[count];
+            var angle = new float[count];
+            int live = 0;
+            for (int i = 0; i < count; i++)
+            {
+                DuckTargetView duck = ducks[i];
+                if (duck == null || duck.IsCaught)
+                {
+                    caught[i] = true;
+                    continue;
+                }
+
+                Vector3 local = duck.transform.localPosition;
+                x[i] = local.x;
+                z[i] = local.z;
+                radius[i] = Mathf.Sqrt(local.x * local.x + local.z * local.z);
+                angle[i] = Mathf.Atan2(local.z, local.x);
+                live++;
+            }
+
+            if (live < 2)
+                return;
+
+            DuckOrbit.Separate(count, caught, x, z, radius, angle);
+            for (int i = 0; i < count; i++)
+            {
+                if (ducks[i] != null && !ducks[i].IsCaught)
+                    ducks[i].ApplyPlanarCorrection(x[i], z[i]);
             }
         }
 

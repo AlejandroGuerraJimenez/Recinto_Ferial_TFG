@@ -2,6 +2,7 @@ using System;
 using Fairground.Core.Attractions;
 using Fairground.Model;
 using Fairground.Model.Attractions;
+using Fairground.View;
 using Fairground.ViewModel;
 using UnityEngine;
 
@@ -68,13 +69,16 @@ namespace Fairground.View.Attractions
             if (!FairgroundVisit.TryReceive(out FairgroundVisitState visit) || visit == null)
                 return;
 
-            visit.Progress.RecordMatch(
+            ProgressNotice notice = visit.Progress.RecordMatch(
                 _attraction,
                 _locked,
                 phase == MatchPhase.Won,
                 _score());
             visit.EndRound();
             FairgroundProgressStore.Save(visit.Progress);
+            string sentence = ProgressNoticeText.From(notice);
+            if (!string.IsNullOrEmpty(sentence))
+                PlaneDetectionStatusView.Transition(sentence, 4f);
         }
 
         void Capture()

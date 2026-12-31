@@ -1,6 +1,5 @@
-using System.Collections.Generic;
 using Fairground.Core.Attractions;
-using Fairground.View.Attractions.Rendering;
+using Fairground.View.Attractions;
 using Fairground.ViewModel;
 using TMPro;
 using UnityEngine;
@@ -17,11 +16,6 @@ namespace Fairground.View
         const float CardHeight = 0.40f;
         const float CardLift = 0.22f;
         const float AimScale = 1.08f;
-
-        static readonly Color EnterColor = new Color(0.18f, 0.45f, 0.72f, 1f);
-        static readonly Color BoardColor = new Color(0.08f, 0.1f, 0.16f, 1f);
-
-        readonly List<Material> _fontMaterials = new List<Material>();
 
         Transform _card;
         Transform _bridge;
@@ -61,6 +55,7 @@ namespace Fairground.View
                 return;
 
             _button.localScale = aimedAtButton ? _buttonScale * AimScale : _buttonScale;
+            HudSignPanel.SetAimed(_button, aimedAtButton);
         }
 
         public void Hide()
@@ -74,15 +69,6 @@ namespace Fairground.View
             FaceHeadset();
         }
 
-        void OnDestroy()
-        {
-            for (var i = 0; i < _fontMaterials.Count; i++)
-            {
-                if (_fontMaterials[i] != null)
-                    Destroy(_fontMaterials[i]);
-            }
-        }
-
         void Build(float modelTop)
         {
             _modelTop = modelTop;
@@ -91,8 +77,24 @@ namespace Fairground.View
             _card = card.transform;
 
             Board(card.transform);
-            _title = Label(card.transform, "Title", new Vector3(0f, 0.12f, -0.012f), new Vector2(0.42f, 0.08f), EntryCardText.Title(_attraction));
-            _body = Label(card.transform, "Body", new Vector3(0f, 0.01f, -0.012f), new Vector2(0.42f, 0.16f), "");
+            _title = HudSignPanel.Caption(
+                card.transform,
+                EntryCardText.Title(_attraction),
+                new Vector2(0.42f, 0.08f),
+                0.04f,
+                0.10f,
+                Color.white,
+                new Vector3(0f, 0.12f, 0f));
+            _title.gameObject.name = "Title";
+            _body = HudSignPanel.Caption(
+                card.transform,
+                "",
+                new Vector2(0.42f, 0.16f),
+                0.035f,
+                0.08f,
+                Color.white,
+                new Vector3(0f, 0.01f, 0f));
+            _body.gameObject.name = "Body";
             Button(card.transform);
             Bridge();
             Refresh();
@@ -153,46 +155,17 @@ namespace Fairground.View
 
         static void Board(Transform card)
         {
-            var board = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            board.name = "Board";
-            board.transform.SetParent(card, false);
-            board.transform.localScale = new Vector3(CardWidth, CardHeight, 0.012f);
-            PrimitiveMaterialApplier.Apply(board, BoardColor);
+            HudSignPanel.Create(card, new Vector2(CardWidth, CardHeight), "Board", false);
         }
 
         void Button(Transform card)
         {
-            var button = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            button.name = "Enter";
-            button.transform.SetParent(card, false);
-            button.transform.localPosition = new Vector3(0f, -0.13f, -0.014f);
-            button.transform.localScale = new Vector3(0.28f, 0.09f, 0.02f);
-            PrimitiveMaterialApplier.Apply(button, EnterColor);
-            button.AddComponent<EntryButton>();
-            _button = button.transform;
+            Transform button = HudSignPanel.Create(card, new Vector2(0.28f, 0.09f), "Enter", true);
+            button.localPosition = new Vector3(0f, -0.13f, -0.014f);
+            button.gameObject.AddComponent<EntryButton>();
+            _button = button;
             _buttonScale = _button.localScale;
-            Label(card, "EnterLabel", _button.localPosition + new Vector3(0f, 0f, -0.016f), new Vector2(0.24f, 0.07f), "Entrar");
-        }
-
-        TextMeshPro Label(Transform parent, string name, Vector3 localPosition, Vector2 size, string value)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPosition;
-            go.transform.localRotation = Quaternion.identity;
-            var text = go.AddComponent<TextMeshPro>();
-            text.font = TmpFontResolver.Font();
-            text.text = value;
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = Color.white;
-            text.outlineWidth = 0.2f;
-            text.outlineColor = new Color32(0, 0, 0, 255);
-            text.rectTransform.sizeDelta = size;
-            text.enableAutoSizing = true;
-            text.fontSizeMin = 0.04f;
-            text.fontSizeMax = 0.18f;
-            _fontMaterials.Add(text.fontMaterial);
-            return text;
+            HudSignPanel.CaptionOnSign(button, "Entrar", 0.04f, 0.08f);
         }
 
         void Bridge()

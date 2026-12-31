@@ -1,3 +1,4 @@
+using Fairground.View.Attractions;
 using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 
@@ -80,6 +81,7 @@ namespace Fairground.View.Attractions.BalloonThrow.Factories
             trigger.isTrigger = true;
             trigger.center = new Vector3(0f, 0.045f, 0f);
             trigger.size = new Vector3(0.17f, 0.10f, 0.17f);
+            AttractionPhysicsLayers.MarkTrigger(cap.gameObject);
             return cap.gameObject.AddComponent<StartButtonView>();
         }
 
@@ -112,6 +114,7 @@ namespace Fairground.View.Attractions.BalloonThrow.Factories
             node.SetParent(parent, false);
             node.localPosition = centre;
             node.gameObject.AddComponent<BoxCollider>().size = size;
+            AttractionPhysicsLayers.MarkSolid(node.gameObject);
         }
     }
 }

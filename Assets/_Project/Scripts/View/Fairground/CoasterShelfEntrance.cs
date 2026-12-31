@@ -1,4 +1,5 @@
 using Fairground.Core.Planes;
+using Fairground.View.Attractions;
 using Fairground.View.Attractions.Rendering;
 using TMPro;
 using UnityEngine;
@@ -15,8 +16,6 @@ namespace Fairground.View
         static readonly Color Wood = new Color(0.42f, 0.28f, 0.16f, 1f);
         static readonly Color WoodDark = new Color(0.28f, 0.18f, 0.10f, 1f);
         static readonly Color Accent = new Color(0.20f, 0.86f, 0.95f, 1f);
-        static readonly Color EnterColor = new Color(0.18f, 0.45f, 0.72f, 1f);
-        static readonly Color EnterAimed = new Color(0.25f, 0.92f, 1f, 1f);
 
         Transform _root;
         Transform _enter;
@@ -207,29 +206,12 @@ namespace Fairground.View
 
         void BuildEnter(Transform parent)
         {
-            var button = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            button.name = "Enter";
-            button.transform.SetParent(parent, false);
-            button.transform.localScale = new Vector3(0.22f, 0.07f, 0.03f);
-            button.AddComponent<EntryButton>();
-            _enter = button.transform;
+            Transform button = HudSignPanel.Create(parent, new Vector2(0.28f, 0.09f), "Enter", true);
+            button.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            button.gameObject.AddComponent<EntryButton>();
+            HudSignPanel.CaptionOnSign(button, "Entrar", 0.04f, 0.08f);
+            _enter = button;
             PaintEnter();
-
-            var caption = new GameObject("EnterLabel");
-            caption.transform.SetParent(button.transform, false);
-            caption.transform.localPosition = new Vector3(0f, 0f, 0.6f);
-            caption.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            caption.transform.localScale = new Vector3(
-                1f / button.transform.localScale.x,
-                1f / button.transform.localScale.y,
-                1f / button.transform.localScale.z);
-            var text = caption.AddComponent<TextMeshPro>();
-            text.font = TmpFontResolver.Font();
-            text.text = "Entrar";
-            text.fontSize = 0.045f;
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = Color.white;
-            text.rectTransform.sizeDelta = new Vector2(0.2f, 0.06f);
         }
 
         void PaintEnter()
@@ -237,7 +219,7 @@ namespace Fairground.View
             if (_enter == null)
                 return;
 
-            PrimitiveMaterialApplier.Apply(_enter.gameObject, _confirmAimed || _aimed ? EnterAimed : EnterColor);
+            HudSignPanel.SetAimed(_enter, _confirmAimed || _aimed);
         }
 
         static void FitCollider(Transform root)

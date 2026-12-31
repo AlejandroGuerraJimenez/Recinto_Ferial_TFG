@@ -52,7 +52,7 @@ namespace Fairground.ViewModel.Attractions.PunchingBall
                 return "Desplegando";
 
             if (phase == MatchPhase.NotStarted)
-                return "Pulsa START · " + winScoreThreshold;
+                return "Pulsa INICIO · " + winScoreThreshold;
 
             return MatchHud.Phase(phase, $"¡Supera {winScoreThreshold}!", "¡Fuerza!", "¡Muy flojo!");
         }

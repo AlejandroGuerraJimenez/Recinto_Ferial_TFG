@@ -593,7 +593,7 @@ namespace Fairground.View
             mark.transform.localScale = Vector3.one * 0.35f;
             _visited = mark.AddComponent<TextMeshPro>();
             _visited.font = TmpFontResolver.Font();
-            _visited.text = "✓";
+            _visited.text = "OK";
             _visited.fontSize = 4f;
             _visited.alignment = TextAlignmentOptions.Center;
             _visited.color = new Color(0.98f, 0.82f, 0.28f, 1f);

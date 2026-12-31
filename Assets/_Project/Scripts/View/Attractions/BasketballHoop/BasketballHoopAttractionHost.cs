@@ -117,7 +117,8 @@ namespace Fairground.View.Attractions.BasketballHoop
         void OnBasket(BasketballBallView ball)
         {
             bool playing = _viewModel != null && _viewModel.IsPlaying;
-            bool accepted = playing && _match.ApplyAndRefresh(_viewModel.TryRegisterBasket);
+            bool legal = ball == null || PlayAreaGuard.AllowsReleasedAction(ball.ThrowFromValidPose);
+            bool accepted = playing && legal && _match.ApplyAndRefresh(_viewModel.TryRegisterBasket);
             LogBasket(ball, accepted);
             if (accepted)
                 FairFeedback.Play(FairCue.Basket, 0.2f);

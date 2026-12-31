@@ -44,6 +44,7 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
 
             var shell = root.AddComponent<SphereCollider>();
             shell.radius = BasketballHoopLayout.RampBallRadius;
+            AttractionPhysicsLayers.MarkThrowable(root);
             BasketballMachineFactory.PaintBall(visual);
             root.SetActive(false);
             return root;
@@ -54,6 +55,7 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
             var root = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             root.name = "BasketballTemplate";
             root.transform.localScale = Vector3.one * 0.22f;
+            AttractionPhysicsLayers.MarkThrowable(root);
             root.SetActive(false);
             PrimitiveMaterialApplier.Apply(root, BallColor);
             AddSeam(root.transform, new Vector3(0f, 0f, 90f));

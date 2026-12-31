@@ -49,6 +49,8 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             city.AssumeElapsed(CityRecovery.SlowAfterSeconds + 1f);
             yield return ShownCard();
+            Assert.AreEqual(CityPhase.WaitingForMesh, city.Phase);
+            Assert.IsFalse(city.Available);
             Assert.AreEqual(CityFault.Slow, city.Fault);
             StringAssert.Contains("tarda", city.transform.Find("CityRecovery").GetComponentInChildren<TextMeshPro>().text);
             Assert.IsTrue(city.transform.Find("CityRecovery/Reintentar").gameObject.activeSelf);
@@ -69,6 +71,8 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             yield return ShownCard();
             Assert.AreEqual(CityFault.TilesetFailed, city.Fault);
+            Assert.AreEqual(CityPhase.Failed, city.Phase);
+            Assert.IsFalse(city.Available);
             StringAssert.Contains("no se ha podido cargar", city.transform.Find("CityRecovery").GetComponentInChildren<TextMeshPro>().text);
             Assert.IsTrue(city.transform.Find("CityRecovery/Reintentar").gameObject.activeSelf);
             AssertGuideConcealed(guide);
@@ -78,14 +82,16 @@ namespace Fairground.Tests.PlayMode.Attractions
             yield return null;
             Assert.IsTrue(city.LoadBusy);
             Assert.IsFalse(city.MeshVisible);
+            Assert.AreEqual(CityPhase.WaitingForMesh, city.Phase);
             AssertGuideConcealed(guide);
 
             yield return ShowMesh(city, eyes);
             yield return GuideReady(guide);
             Assert.IsTrue(city.MeshVisible);
+            Assert.IsTrue(city.Available);
+            Assert.AreEqual(CityPhase.Available, city.Phase);
             Assert.AreEqual(CityFault.None, city.Fault);
             Assert.IsTrue(guide.PlacesTab.gameObject.activeInHierarchy);
-            Assert.IsFalse(guide.LabelsHidden);
             Assert.IsNotNull(guide.PlaceHit("westminster"));
             Assert.IsTrue(guide.PlaceHit("westminster").gameObject.activeInHierarchy);
         }
@@ -110,10 +116,9 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             Transform westminster = guide.transform.Find("westminster");
             Assert.IsNotNull(westminster);
-            Assert.IsNotNull(westminster.GetComponentInChildren<HudSignPanel>(true));
-            Assert.IsNotNull(westminster.GetComponentInChildren<TextMeshPro>(true));
-            foreach (BoxCollider box in westminster.GetComponentsInChildren<BoxCollider>(true))
-                Assert.IsFalse(box.enabled, "World labels stay visual and are not click targets.");
+            Assert.IsNull(westminster.GetComponentInChildren<HudSignPanel>(true));
+            Assert.IsNull(westminster.GetComponentInChildren<TextMeshPro>(true));
+            Assert.AreEqual(0, westminster.GetComponentsInChildren<BoxCollider>(true).Length);
         }
 
         [UnityTest]
@@ -127,10 +132,10 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             LondonLandmarkGuide.FollowCabin(_xr.transform);
             yield return null;
-            yield return GazeInput.LookAndPress(guide.PlacesHit);
-            Assert.IsTrue(guide.LabelsHidden);
-            yield return GazeInput.LookAndPress(guide.PlacesHit);
-            Assert.IsFalse(guide.LabelsHidden);
+            yield return GazeInput.LookAndPress(guide.PlaceHit("westminster"));
+            Assert.IsTrue(guide.ReadingOpen);
+            yield return GazeInput.LookAndPress(guide.ReadingCard.GetComponentInChildren<HudSignPanel>().transform);
+            Assert.IsFalse(guide.ReadingOpen);
 
             guide.OpenReadingForTest();
             Assert.IsTrue(guide.ReadingOpen);
@@ -140,38 +145,38 @@ namespace Fairground.Tests.PlayMode.Attractions
             yield return null;
             yield return null;
             Assert.IsFalse(city.MeshVisible);
+            Assert.IsFalse(city.Available);
             Assert.IsFalse(guide.ReadingOpen);
-            AssertLandmarksConcealed(guide);
-            Assert.IsTrue(guide.PlacesTab.gameObject.activeInHierarchy, "The cabin tab stays reachable while the city recovers.");
+            AssertGuideConcealed(guide);
 
             yield return ShowMesh(city, eyes);
             yield return GuideReady(guide);
-            Assert.IsFalse(guide.LabelsHidden);
-
-            yield return GazeInput.LookAndPress(guide.PlacesHit);
-            Assert.IsTrue(guide.LabelsHidden);
-
-            city.Retry();
-            yield return null;
-            yield return ShowMesh(city, eyes);
-            yield return GuideReady(guide);
-            Assert.IsTrue(guide.LabelsHidden, "Recovery must keep the places hidden if the rider had hidden them.");
+            Assert.IsTrue(guide.PlaceHit("westminster").gameObject.activeInHierarchy);
             Assert.IsTrue(guide.PlacesTab.gameObject.activeInHierarchy);
         }
 
         [UnityTest]
-        public IEnumerator CabinTab_AppearsBeforeTheCityMesh()
+        public IEnumerator CabinTab_StaysHiddenUntilTheCityMesh()
         {
             Camera eyes = OpenHeldLondon();
             LondonLandmarkGuide guide = AttachGuide(eyes);
+            ActivePhotorealisticCity city = _host.GetComponent<ActivePhotorealisticCity>();
             yield return null;
-            Assert.IsFalse(guide.PlacesTab.gameObject.activeInHierarchy);
+            Assert.AreEqual(CityPhase.WaitingForMesh, city.Phase);
+            Assert.IsFalse(city.Available);
+            AssertGuideConcealed(guide);
 
             LondonLandmarkGuide.FollowCabin(_xr.transform);
             yield return null;
-            Assert.IsTrue(guide.PlacesTab.gameObject.activeInHierarchy);
+            AssertGuideConcealed(guide);
+            Assert.IsFalse(guide.PlacesTab.gameObject.activeInHierarchy);
             Assert.IsFalse(guide.PlaceHit("westminster").gameObject.activeInHierarchy);
-            AssertLandmarksConcealed(guide);
+
+            yield return ShowMesh(city, eyes);
+            yield return GuideReady(guide);
+            Assert.IsTrue(city.Available);
+            Assert.IsTrue(guide.PlacesTab.gameObject.activeInHierarchy);
+            Assert.IsTrue(guide.PlaceHit("westminster").gameObject.activeInHierarchy);
         }
 
         [UnityTest]
@@ -191,8 +196,48 @@ namespace Fairground.Tests.PlayMode.Attractions
 
             yield return GazeInput.LookAndPress(row);
             Assert.IsTrue(guide.ReadingOpen, "The cabin row did not open the Westminster reading.");
+            AssertReadingPhoto(guide, "Landmarks/westminster");
             yield return GazeInput.LookAndPress(guide.ReadingCard.GetComponentInChildren<HudSignPanel>().transform);
             Assert.IsFalse(guide.ReadingOpen, "The reading card did not close.");
+
+            yield return GazeInput.LookAndPress(guide.PlacesHit);
+            Assert.IsFalse(guide.PlacesOpen, "Lugares did not hide the place rows.");
+            Assert.IsFalse(guide.PlaceHit("westminster").gameObject.activeInHierarchy);
+            yield return GazeInput.LookAndPress(guide.PlacesHit);
+            Assert.IsTrue(guide.PlacesOpen, "Lugares did not restore the place rows.");
+            Assert.IsTrue(guide.PlaceHit("westminster").gameObject.activeInHierarchy);
+        }
+
+        [UnityTest]
+        public IEnumerator ReadingCard_ShowsThePlacePhotoWithoutAnExtraCollider()
+        {
+            Camera eyes = OpenHeldLondon();
+            LondonLandmarkGuide guide = AttachGuide(eyes);
+            ActivePhotorealisticCity city = _host.GetComponent<ActivePhotorealisticCity>();
+            yield return ShowMesh(city, eyes);
+            yield return GuideReady(guide);
+
+            LondonLandmarkGuide.FollowCabin(_xr.transform);
+            yield return null;
+            yield return GazeInput.LookAndPress(guide.PlaceHit("thames-westminster"));
+            Assert.IsTrue(guide.ReadingOpen, "The cabin row did not open the Thames reading.");
+            Assert.AreEqual(1, guide.ReadingCard.GetComponentsInChildren<BoxCollider>(true).Length);
+            AssertReadingPhoto(guide, "Landmarks/thames-westminster");
+        }
+
+        static void AssertReadingPhoto(LondonLandmarkGuide guide, string resource)
+        {
+            Assert.IsNotNull(guide.ReadingPhoto);
+            Assert.IsTrue(guide.ReadingPhoto.gameObject.activeInHierarchy);
+            var renderer = guide.ReadingPhoto.GetComponent<MeshRenderer>();
+            Assert.IsNotNull(renderer);
+            Assert.IsNotNull(renderer.sharedMaterial);
+            Texture expected = Resources.Load<Texture2D>(resource);
+            Assert.IsNotNull(expected, resource);
+            Texture shown = renderer.sharedMaterial.HasProperty("_BaseMap")
+                ? renderer.sharedMaterial.GetTexture("_BaseMap")
+                : renderer.sharedMaterial.mainTexture;
+            Assert.AreEqual(expected, shown);
         }
 
         Camera OpenHeldLondon()

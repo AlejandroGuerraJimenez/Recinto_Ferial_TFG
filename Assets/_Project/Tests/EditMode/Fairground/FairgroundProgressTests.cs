@@ -336,6 +336,10 @@ namespace Fairground.Tests.EditMode.Fairground
             Assert.Less(up, 0d);
             Assert.AreEqual("thames-westminster", LondonLandmarks.ThamesReach.Id);
             Assert.AreNotEqual(LondonLandmarks.Westminster.Latitude, LondonLandmarks.ThamesReach.Latitude);
+            Assert.AreEqual("Landmarks/westminster", LondonLandmarks.Westminster.PhotoResource);
+            Assert.AreEqual("Landmarks/thames-westminster", LondonLandmarks.ThamesReach.PhotoResource);
+            StringAssert.Contains("CC BY-SA", LondonLandmarks.Westminster.PhotoCredit);
+            StringAssert.Contains("CC BY-SA", LondonLandmarks.ThamesReach.PhotoCredit);
         }
 
         [Test]

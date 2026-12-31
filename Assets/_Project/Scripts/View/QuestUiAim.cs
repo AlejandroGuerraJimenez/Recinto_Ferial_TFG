@@ -70,13 +70,13 @@ namespace Fairground.View
                 if (camera == null) return false;
                 ray = new Ray(camera.transform.position, camera.transform.forward);
             }
-            return Physics.Raycast(ray, out var hit, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+            return Physics.Raycast(ray, out var hit, reach, Attractions.AttractionPhysicsLayers.PanelRayMask, QueryTriggerInteraction.Ignore)
                 && hit.transform.GetComponentInParent<Attractions.HudSignPanel>() != null;
         }
 
         static bool RayHits(Ray ray, Transform target, float reach, QueryTriggerInteraction triggers)
         {
-            if (!Physics.Raycast(ray, out RaycastHit hit, reach, Physics.DefaultRaycastLayers, triggers))
+            if (!Physics.Raycast(ray, out RaycastHit hit, reach, Attractions.AttractionPhysicsLayers.PanelRayMask, triggers))
                 return false;
 
             return hit.transform == target || hit.transform.IsChildOf(target);
@@ -88,7 +88,7 @@ namespace Fairground.View
                 ray,
                 HitBuffer,
                 reach,
-                Physics.DefaultRaycastLayers,
+                Attractions.AttractionPhysicsLayers.PanelRayMask,
                 QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {

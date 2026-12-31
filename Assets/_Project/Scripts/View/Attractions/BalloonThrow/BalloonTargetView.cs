@@ -1,4 +1,5 @@
 using System;
+using Fairground.View.Attractions;
 using UnityEngine;
 
 namespace Fairground.View.Attractions.BalloonThrow
@@ -40,7 +41,7 @@ namespace Fairground.View.Attractions.BalloonThrow
         /// </summary>
         public bool TryRegisterPopFrom(ThrowableBallView ball)
         {
-            if (_popped || ball == null || !ball.IsThrown)
+            if (_popped || ball == null || !ball.IsThrown || !PlayAreaGuard.AllowsReleasedAction(ball.ThrowFromValidPose))
                 return false;
 
             ApplyPop();
@@ -82,7 +83,7 @@ namespace Fairground.View.Attractions.BalloonThrow
                 return false;
 
             var ball = other.GetComponentInParent<ThrowableBallView>();
-            return ball != null && ball.IsThrown;
+            return ball != null && ball.IsThrown && PlayAreaGuard.AllowsReleasedAction(ball.ThrowFromValidPose);
         }
 
         void SetDrawn(bool visible)

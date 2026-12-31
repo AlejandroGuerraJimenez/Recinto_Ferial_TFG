@@ -29,6 +29,13 @@ namespace Fairground.View.Attractions.PunchingBall.Builders
             _fistFactory.AttachFists(xrOrigin);
         }
 
+        protected override void OnBoothReady()
+        {
+            Transform machine = Pad != null ? Pad.transform.root : null;
+            if (machine != null)
+                PlayAreaGuard.Attach(XrOrigin, machine, PlayAreaCatalog.PunchingBall());
+        }
+
         protected override void BuildGameplay()
         {
             Pad = _padFactory.Create();

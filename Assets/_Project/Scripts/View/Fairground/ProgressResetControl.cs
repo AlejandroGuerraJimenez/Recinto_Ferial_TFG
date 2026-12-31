@@ -1,4 +1,5 @@
 using Fairground.Model;
+using Fairground.View.Attractions;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -74,20 +75,27 @@ namespace Fairground.View
                 Close();
                 return;
             }
+            bool tabAimed = QuestUiAim.Hits(_tab, Reach);
+            bool cancelAimed = _asking && QuestUiAim.Hits(_cancel, Reach);
+            bool confirmAimed = _asking && QuestUiAim.Hits(_confirm, Reach);
+            HudSignPanel.SetAimed(_tab, tabAimed);
+            HudSignPanel.SetAimed(_cancel, cancelAimed);
+            HudSignPanel.SetAimed(_confirm, confirmAimed);
+
             if (!QuestSelect.WasPressed(_select))
                 return;
 
             if (!_asking)
             {
-                if (QuestUiAim.Hits(_tab, Reach))
+                if (tabAimed)
                     Ask();
 
                 return;
             }
 
-            if (QuestUiAim.Hits(_cancel, Reach))
+            if (cancelAimed)
                 Close();
-            else if (QuestUiAim.Hits(_confirm, Reach))
+            else if (confirmAimed)
                 Confirm();
         }
 

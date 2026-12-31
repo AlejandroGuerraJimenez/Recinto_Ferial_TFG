@@ -22,6 +22,8 @@ namespace Fairground.View.Attractions
             ConfigureFloorOrigin(origin);
             DisableBuiltInLocomotion(origin);
             DisableCharacterController(origin);
+            AttractionPhysicsLayers.ApplySceneMatrix();
+            IncludeThrowableInGrabMasks(origin);
             EnsureComponent<AttractionStickMove>(origin);
             EnsureComponent<AttractionSpawnAlign>(origin);
             EnsureComponent<HeadsetEyeHeight>(origin);
@@ -51,6 +53,21 @@ namespace Fairground.View.Attractions
             Transform locomotion = origin.transform.Find("Locomotion");
             if (locomotion != null)
                 locomotion.gameObject.SetActive(false);
+        }
+
+        static void IncludeThrowableInGrabMasks(GameObject origin)
+        {
+            foreach (var caster in origin.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Interactors.Casters.SphereInteractionCaster>(true))
+                caster.physicsLayerMask = AttractionPhysicsLayers.GrabMask(caster.physicsLayerMask);
+
+            foreach (var caster in origin.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Interactors.Casters.CurveInteractionCaster>(true))
+                caster.raycastMask = AttractionPhysicsLayers.GrabMask(caster.raycastMask);
+
+            foreach (var interactor in origin.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Interactors.XRDirectInteractor>(true))
+                interactor.physicsLayerMask = AttractionPhysicsLayers.GrabMask(interactor.physicsLayerMask);
+
+            foreach (var interactor in origin.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Interactors.XRRayInteractor>(true))
+                interactor.raycastMask = AttractionPhysicsLayers.GrabMask(interactor.raycastMask);
         }
 
         static void DisableCharacterController(GameObject origin)

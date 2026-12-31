@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V11 · Pruebas en Quest 3</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:950px;padding:20px;background:#eff4f4;color:#142f3e;font:16px/1.45 system-ui}header,section{background:white;border-radius:16px;padding:22px;margin-bottom:18px}header{background:#11354a;color:white}h1,h2,p{margin:0 0 10px}h1{font-size:clamp(24px,5vw,36px)}h2{font-size:22px}strong,small{font-weight:700;color:#11655c}header small{color:#86e6ce;letter-spacing:1px}nav{display:flex;flex-wrap:wrap;gap:8px}a,button{background:#d9f3ea;color:#11463e;padding:8px 12px;text-decoration:none;border:0;border-radius:7px;cursor:pointer;font:inherit;font-weight:600}button{background:#135c53;color:white}aside{position:sticky;top:0;background:#eff4f4;padding:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;z-index:1}output{flex:1;font-size:14px;font-weight:700}section{scroll-margin-top:100px}[hidden]{display:none!important}label.row{border-top:1px solid #dfe7ea;display:grid;grid-template-columns:1fr 126px;align-items:center;gap:12px;padding:11px 6px}label[data-r="1"]{background:#e2f6ec}label[data-r="2"]{background:#ffebe7}label[data-r="3"]{background:#fff5d6}select,textarea,input{font:inherit;border:1px solid #97aeb6;border-radius:6px;padding:8px;background:white;color:#142f3e;max-width:100%}textarea{width:100%;min-height:84px;display:block;margin:6px 0;resize:vertical}input{width:100%}.notes{display:block;margin-top:12px;font-weight:600}.paper{display:none}.sub{color:#496572}details{margin:10px 0}summary{cursor:pointer;color:#135c53;font-weight:600}
+@media(max-width:550px){body{padding:9px}header,section{padding:15px}label.row{grid-template-columns:1fr;gap:5px}select{width:100%}button{font-size:14px}output{flex-basis:100%}}
+@media print{body,section,header{background:white;color:black;margin:0;padding:0;font:10pt/1.25 Arial}aside,nav,button,select,textarea,input,details{display:none}header small{color:black}section{break-before:page}#s0{break-before:auto}h1,h2{margin-top:12px}label.row{grid-template-columns:1fr 115px;break-inside:avoid;padding:7px 0}.paper{display:block;white-space:pre-wrap;overflow-wrap:anywhere;min-height:20px}.notes .paper{min-height:42px;border-bottom:1px solid #bbb}}
+</style>
+<header><small>FERIA TFG PILOTO · QUEST 3 · V11 · 1.1-v11 · CÓDIGO 11 · SHA-256 A865D444…</small>
+<h1>Feria VR · 100 pruebas en Quest 3</h1>
+<p>Empieza por los siete casos de V1 con el filtro «Seguimiento V1». Prioriza los rebotes y encestes de Chicago (4.4 y 4.5) y la guía de Londres (5.6). Registra por separado ciudad y controles.</p>
+<p>Haz dos entradas por destino. Primera visita para probar los controles y segunda para repetir fallos, revisar el progreso y probar difícil cuando esté disponible. Si necesitas más rondas, anótalas. Reserva las mediciones del piloto formal para otra sesión.</p>
+<nav><a href="#s0">0. Preparación y mapa</a><a href="#s1">1. Globos</a><a href="#s2">2. Pesca de patos</a><a href="#s3">3. Boxeo</a><a href="#s4">4. Baloncesto</a><a href="#s5">5. Noria</a><a href="#s6">6. Montaña rusa</a><a href="#s7">7. Estabilidad y cierre</a><a href="#s8">8. Controles y límites</a></nav></header>
+<aside><output id="count" aria-live="polite"></output><select id="filter" aria-label="Mostrar pruebas"><option value="all">Todas</option><option value="v1">Seguimiento V1</option><option value="0">Pendientes</option><option value="2">Fallos</option><option value="3">Sin probar</option></select><button id="save">Exportar notas</button><button onclick="window.print()">Imprimir</button></aside>
+<section><h2>En cada visita · repite el bloque 8 en las cuatro casetas</h2>
+<p>Comprueba el color de textos, fondos y botones con cada ojo. Anota si hay objetos rosas, parpadeos, duplicados, retrasos, tirones o molestias. Comprueba el sonido y qué mando vibra al acertar.</p>
+<p>En las cuatro casetas prueba cambiar la dificultad durante la ronda. Debe quedar bloqueada. Al finalizar, comprueba el marcador y los avisos breves de progreso. Repite desde el botón físico y prueba la salida lateral.</p>
+<p>Al volver, espera 15 s. Revisa posición, música, controles y récords. Si debes recolocar el mapa, anótalo. <b>Si hay mareo o riesgo de golpe, detén la prueba.</b></p>
+<p id="status">El navegador guarda las notas localmente si lo permite. Imprimir usa el filtro activo. Exportar incluye los 100 casos. Guarda una copia antes de iniciar otra sesión.</p>
+<label>Sesión, fecha, red, batería y versión <input id="session" placeholder="S01 · fecha · red · batería · mano · nivel · versión"><span class="paper"></span></label>
+<details><summary>Cómo registrar un fallo</summary>Indica visita y número de prueba, acción, resultado esperado y observado, frecuencia, ojo o mando, y si impide continuar. Ejemplo: «Visita 2 · 2.3 · Pulso INICIO con la izquierda. Se hunde pero no arranca. 2 de 3 veces. Bloquea la partida». Anota el minuto de vídeo si grabaste la incidencia.</details><p><button id="reset">Nueva sesión</button></p></section>
+<main></main>
+<script>
+const groups=[
+  [
+    "Preparación y mapa",
+    "Antes de jugar",
+    [
+      "Comprueba que abres Feria TFG Piloto. Anota fecha, batería, red y si ya tienes récords o una vía guardada.",
+      "Desconecta el cable, usa los mandos con correas y despeja el espacio. Detente si hay mareo, dolor o pérdida de equilibrio.",
+      "Abre la aplicación y acepta los permisos espaciales necesarios. Comprueba que se detecta una superficie plana.",
+      "Apunta y pulsa el gatillo para fijar el mapa. Comprueba estabilidad, escala, orientación y música sin cortes.",
+      "Pulsa B para soltar el plano y vuelve a colocarlo. No deben quedar dos mapas ni sonar dos pistas.",
+      "Recorre las parcelas con el mando. Mira otra mientras apuntas. Solo debe responder la señalada. Prueba también el gatillo apuntando al vacío.",
+      "Abre Borrar progreso y pulsa Cancelar. Repite con B y menú izquierdo por separado. Conserva récords y plano. Nunca confirmes el borrado.",
+      "Anota los récords de partida y espera 15 s antes de entrar en Río.",
+      "Pulsa el stick izquierdo y selecciona una parcela con esa mano. Repite con la derecha. Solo el puntero elegido debe activar Entrar.",
+      "Si se pierde el seguimiento del puntero, comprueba la respuesta del otro mando. Al recuperar el primero, evita selecciones dobles o involuntarias.",
+      "Cancela Entrar y después abre y cancela la salida con Y. Debes poder volver a elegir una parcela sin mover el mapa.",
+      "Abre Resumen y regresa al mapa. Comprueba que se leen los récords y las marcas OK de visita, que se resalta solo el botón apuntado y que Borrar progreso queda separado."
+    ]
+  ],
+  [
+    "Globos · Río de Janeiro",
+    "6 globos · 8 dardos en fácil · 7 en difícil",
+    [
+      "Confirma Entrar. Busca el Pan de Azúcar. Comprueba que los globos están quietos en fácil y que el marcador espera al pulsador de inicio.",
+      "Toca INICIO una vez. Debe empezar una sola ronda con 8 dardos. Vuelve a tocarlo durante la partida y comprueba que no se reinicia.",
+      "Coge un dardo, gira la muñeca y suéltalo. Comprueba agarre, orientación y que el dardo sale al soltarlo.",
+      "Lanza al vacío y luego a un globo. Comprueba que cada lanzamiento consume un dardo y un globo suma 10 puntos una sola vez.",
+      "Con al menos 10 puntos, acierta en una bomba. Comprueba la penalización de 5 puntos y el efecto visual.",
+      "Prueba lanzamientos consecutivos. No deben quedar dardos flotando ni bloquearse el dispensador.",
+      "Agota los dardos sin completar el objetivo. Repite con INICIO y verifica que se reponen los objetivos y el contador.",
+      "Completa los 6 globos. Selecciona difícil antes de iniciar otra ronda. Debe haber 7 dardos y los globos deben moverse.",
+      "Comprueba que un dardo que choca contra la caseta sin dar en el objetivo no suma. Tras varios tiros, el siguiente dardo sigue siendo fácil de coger."
+    ]
+  ],
+  [
+    "Pesca de patos · Sídney",
+    "6 capturas · 45 s en fácil · 30 s en difícil",
+    [
+      "Busca la Ópera. Localiza el pulsador cian INICIO, delante a la izquierda. Confirma que el marcador usa el mismo nombre.",
+      "Observa el agua, los aros y los patos con cada ojo. Anota cualquier elemento rosa, invisible o desalineado.",
+      "Comprueba que la caña sigue el mando derecho. Toca INICIO con el izquierdo. El botón debe hundirse, volver y arrancar una sola cuenta de 45 s.",
+      "Pulsa el gatillo lejos de los aros. El anzuelo baja unos 12 cm, vuelve sin sumar y permite otro intento.",
+      "Centra el anzuelo sobre un aro, pulsa y acompaña la recogida. Debe contar una sola captura y colocar el pato en la bandeja.",
+      "Pulsa el gatillo sobre Salir. La caña no debe reaccionar. Espera 5 s, cancela y comprueba que el tiempo se conservó y vuelve a correr.",
+      "Deja agotar el tiempo y vuelve a jugar. Deben vaciarse la bandeja y el contador, y reaparecer los 6 patos.",
+      "Captura los 6 en Fácil. Selecciona Difícil e inicia. Deben aparecer 6 patos, cero capturas y 30 s. Compara el ritmo con Fácil (objetivo ×1,5).",
+      "Pesca tres patos en momentos distintos. En la siguiente ronda observa seis posiciones uniformes, separadas unos 60°. Repite tras agotar el tiempo.",
+      "En Difícil observa una vuelta entera. Los patos varían el recorrido, permanecen en el agua y no forman un grupo persistente. Compruébalo también tras dos capturas.",
+      "Alterna Fácil y Difícil entre rondas. Comprueba el tiempo elegido, la bandeja vacía y que los aros siguen a los patos."
+    ]
+  ],
+  [
+    "Boxeo · Nueva York",
+    "Mejor golpe · 700 en 5 intentos · 850 en 3 intentos",
+    [
+      "Busca el entorno del Madison Square Garden. Comprueba que llegas a INICIO y a la bola sin acercarte a obstáculos reales.",
+      "Pulsa INICIO y espera a que se despliegue el brazo. Comprueba que el movimiento del brazo no consume un golpe.",
+      "Da un golpe corto y controlado. Comprueba que el contador baja una vez y el marcador muestra la potencia.",
+      "Mantén un instante el contacto y retira el mando. Un único contacto no debe consumir varios intentos.",
+      "Espera el retorno y alterna manos y direcciones. Anota si algún contacto claro no se registra o vibra el mando equivocado.",
+      "Compara dos golpes moderados distintos. El mejor resultado debe conservarse, sin sumar las potencias. El máximo es 999.",
+      "Agota los 5 intentos por debajo de 700 y reinicia. Comprueba que el brazo no se atasca.",
+      "Si alcanzas 700, comprueba el desbloqueo. En difícil deben figurar 850 y 3 intentos. No fuerces el movimiento para llegar al umbral.",
+      "Acerca el puño al soporte sin tocar la bola. El soporte no debe contar como golpe. Repite tras el retorno del brazo."
+    ]
+  ],
+  [
+    "Baloncesto · Chicago",
+    "40 s · +2 por acierto · Fácil 10 puntos · Difícil 16 puntos",
+    [
+      "Busca el United Center. Revisa que el aro, la red y el tablero estén alineados y que el tiempo espere al pulsador de inicio.",
+      "Pulsa INICIO. Comprueba 40 s, el suministro de balones y que puedes coger uno sin activar otro.",
+      "Con cada mano, gira la muñeca sin soltar. Haz tiros cortos y largos con impulso previo hacia atrás. La pelota debe seguir el movimiento final hacia delante.",
+      "Compara dos rebotes. Aro y salida hacia fuera suma 0. Tablero y paso completo hacia abajo suma 2 una sola vez.",
+      "Lanza en parábola hacia delante y atraviesa el centro desde arriba. Comprueba el marcador antes y después. Debe sumar exactamente 2 aunque el balón salga rápido.",
+      "Abre Salir, espera 5 s y cancela. Comprueba que el reloj se detuvo y que todavía puedes lanzar.",
+      "Al agotarse el tiempo, comprueba que no se añaden puntos tardíos y que puedes repetir con INICIO.",
+      "Llega a 5 canastas (10 puntos) en Fácil. El reloj sigue hasta el final. En Difícil comprueba el objetivo de 8 canastas (16 puntos) en 40 s.",
+      "Si se presenta un roce lateral o un paso desde abajo que vuelve a caer por el aro, registra cada caso. Ninguno debe sumar.",
+      "Compara un tiro alto y otro rápido que entren por arriba. Cada uno suma 2 una vez. Anota cualquier cruce limpio sin puntos.",
+      "Haz dos lanzamientos seguidos antes de que vuelva el primero. Si entran ambos deben sumar 4, sin bloquear la reposición.",
+      "Recoge un balón ya lanzado y vuelve a tirar. Un nuevo acierto suma 2. Repite tres rondas y comprueba que INICIO restablece tiempo, marcador y balones."
+    ]
+  ],
+  [
+    "Noria · Londres",
+    "Una vuelta completa son 60 s desde el embarque",
+    [
+      "Apunta a la noria sin confirmar. Debes seguir en el mapa. Confirma Entrar y comprueba la taquilla, las cabinas y la rueda en movimiento.",
+      "En una primera visita sin progreso previo, espera más de 60 s en la taquilla y vuelve sin subir. No debe acreditarse la vuelta.",
+      "En la siguiente entrada pulsa No. Debes permanecer fuera y conservar la posibilidad de subir.",
+      "Con el puntero derecho, pulsa A al vacío y el gatillo izquierdo sobre Sí. Ninguno debe embarcar. Usa el gatillo derecho sobre Sí. En otra visita prueba el puntero izquierdo y su gatillo. Prueba A sobre Sí por separado.",
+      "Comprueba el embarque en la cabina inferior, la altura de los ojos, el suelo y que la cabina permanece vertical.",
+      "Con Londres visible, pulsa Lugares dos veces. Las filas se ocultan y reaparecen con fondo legible. Abre una ficha y ciérrala. Comprueba que no quedan letras sueltas.",
+      "Cancela una salida durante el movimiento. Comprueba que sigues en la cabina y anota cualquier tirón o molestia.",
+      "Con ciudad visible y sin molestias, completa algo más de 60 s desde el embarque. Regresa al mapa y comprueba que se acredita la vuelta.",
+      "Si tarda en cargar, espera unos 12 s y anota si ves Támesis y Westminster, cielo vacío o tarjeta de error. Hasta que aparezca la ciudad no debe haber hitos sueltos.",
+      "Mueve la guía y Salir con el agarre. Pulsa el stick derecho. Salir vuelve a la izquierda y la guía a la derecha, sin solaparse al girar la cabina.",
+      "Abre Westminster y luego el Támesis. Comprueba que cada foto corresponde al lugar, se lee el crédito y la imagen no tapa el texto ni bloquea Cerrar. Revisa ambos ojos.",
+      "En una visita sin ciudad comprueba Reintentar y volver al mapa. No debe ofrecer jugar sin ciudad ni acreditar una vuelta en vacío. Verifica el progreso si aún no la completaste."
+    ]
+  ],
+  [
+    "Montaña rusa · Taller",
+    "Usa una vía de prueba. Los cambios se guardan automáticamente.",
+    [
+      "Con el mapa fijado, pulsa y suelta X en el mando izquierdo. Debe aparecer la mesa o pedir una superficie. Comprueba altura, escala y lectura. Usa el puntero derecho en las pruebas de edición iniciales.",
+      "Si ya hay una vía propia, anota longitud y puntos y evita modificarla. Si está vacío, crea una Demo con el gatillo derecho.",
+      "Con una vía existente, pulsa Demo una sola vez y cancela con B. Pulsa Limpiar una vez y espera más de 6 s. Ni puntos ni longitud deben cambiar.",
+      "Si se pierde el seguimiento durante una confirmación, comprueba que se cancela. Recupera el mando y suelta los controles. Debe exigir una pulsación nueva.",
+      "Solo en un diseño de prueba, añade un punto con A, muévelo con el agarre derecho y elimina un punto manteniendo A sobre él.",
+      "Prueba X para deshacer y el botón Rehacer. Verifica que recuperas las posiciones. Prueba Centrar y la rotación con el joystick izquierdo.",
+      "Abre y cierra la vía. Revisa Avisos e intenta simular una vía inválida. Debe explicar el problema sin bloquearse.",
+      "En una vía válida comprueba Simular, Pausa y Reanudar. Las etiquetas cambian con el estado. Comprueba el multiplicador de velocidad y Detener. El carro debe seguir el raíl sin saltar al reanudar.",
+      "Prueba Reubicar y vuelve a fijar la mesa. Debe mantenerse el diseño. Si hay pérdida de seguimiento, comprueba la recuperación.",
+      "Solo con una vía desechable, confirma Limpiar con una segunda pulsación deliberada antes de 6 s. Deshaz y comprueba la recuperación.",
+      "Anota longitud y puntos. Pulsa Salir y cancela. Repite y confirma la vuelta al mapa. Vuelve con X y comprueba el diseño y la posición antes de editar.",
+      "Entra desde la estantería. Comprueba que hay una sola mesa. Si falla el anclaje, vuelve a elegir superficie y verifica que el diseño se conserva.",
+      "Pulsa A cerca de un tramo libre para insertar un punto. Sujétalo, ajusta la altura con el stick principal y prueba el ajuste fino pulsando ese stick. Deshaz y vuelve a aplicar el cambio.",
+      "Con Limpiar pendiente, abre la salida con Y y cancélala. El aviso anterior desaparece y el diseño sigue intacto.",
+      "En una vía de prueba confirma Demo dos veces, revisa el circuito y deshaz. Deja un borrador abierto, sal y reinicia. Deben conservarse los puntos y el estado abierto.",
+      "Selecciona la mano izquierda en el mapa y vuelve a entrar. Comprueba el puntero y el agarre con esa mano, sin arrastres residuales ni acciones duplicadas."
+    ]
+  ],
+  [
+    "Estabilidad y cierre",
+    "En una sesión aparte del piloto cronometrado",
+    [
+      "En una caseta, prueba entrar sin red. Revisa que se pueda reintentar, jugar sin ciudad o volver al mapa. Comprueba el color de los botones.",
+      "Recupera la conexión y reintenta. Comprueba que no se duplican ciudad, máquinas ni mandos. En Londres verifica la vuelta al mapa si falla la carga.",
+      "Abre el menú del visor y reanuda. Comprueba imagen, sonido, seguimiento, posición y respuesta de los mandos.",
+      "Completa una ronda y anota el récord. Abandona otra a medias. Cierra y abre la aplicación. Comprueba récords, desbloqueos y diseño del taller.",
+      "Si estás cómodo, encadena las 12 visitas. Compara los tiempos y tirones del principio y el final. No atribuyas FPS concretos sin medición.",
+      "Exporta las notas. Para la captura técnica, deja la aplicación en segundo plano, conecta el USB y sigue el protocolo de extracción.",
+      "Haz una captura técnica aparte. Visita dos veces seguidas cada destino en el orden de esta hoja. Espera 15 s en el mapa al inicio y tras cada regreso.",
+      "Tras extraer, verifica version.txt con 1.1-v11, los dos CSV, 12 visitas y 24 transiciones en orden. Anota avisos de muestras perdidas, frecuencia, CPU o GPU.",
+      "Sin red y con la tarjeta de carga visible, gira suavemente la vista. Comprueba que la tarjeta sigue accesible, que solo se ilumina la opción apuntada y que un reintento no ejecuta dos acciones."
+    ]
+  ],
+  [
+    "Controles y límites comunes",
+    "Repite en las cuatro casetas. Anota el nombre de cada una en las incidencias. Mantente dentro del espacio real despejado.",
+    [
+      "Usa el stick izquierdo para avanzar contra el frontal y luego en diagonal. Debes parar o deslizarte a lo largo del sólido sin atravesarlo ni quedar atrapado.",
+      "Gira con el stick derecho. Pulsa el izquierdo para alternar giro continuo y pasos de 30°. Mantenerlo inclinado en modo por pasos debe dar un giro hasta volver al centro.",
+      "Si aparece «Vuelve a la zona de juego», comprueba que la cámara sigue tu cabeza y se bloquean las acciones nuevas de puntuación. No fuerces el aviso acercándote al límite físico.",
+      "Vuelve a la zona válida. El aviso desaparece y puedes seguir jugando sin reiniciar. Si un tiro válido ya estaba en vuelo, comprueba que conserva su resultado.",
+      "Mueve Salir y Dificultad con el agarre y recupéralos pulsando el stick derecho. No debe dispararse un botón, un lanzamiento ni una captura al moverlos.",
+      "Prueba el pulsador de inicio con cada mano por separado. Un contacto debe iniciar una sola ronda. Comprueba que los objetos de juego aún se pueden agarrar o usar junto a los sólidos.",
+      "Durante la ronda intenta cambiar la dificultad. Comprueba que la partida mantiene las reglas de inicio y que puedes volver a elegir al terminar.",
+      "Abre Salir, cancela y sigue jugando. Después confirma el regreso. No deben persistir avisos, instrumentos, música de la caseta ni mandos duplicados en el mapa.",
+      "Antes de ganar en Fácil, intenta elegir Difícil. Comprueba la explicación del bloqueo. Al ganar, revisa el aviso de desbloqueo y la opción disponible para la siguiente ronda.",
+      "Revisa las líneas de cada marcador, especialmente las cuatro de pesca. Comprueba que el aviso de primera visita, récord o mapa completo corresponde al logro y deja seguir jugando sin tapar controles."
+    ]
+  ]
+];
+const states=['Pendiente','Correcto','Fallo','Sin probar'];
+const key='feria-quest3-v11-code11';
+let data={};
+try{data=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
+const main=document.querySelector('main');
+groups.forEach(([title,sub,tasks],i)=>{
+ const part=document.createElement('section');part.id='s'+i;
+ part.innerHTML='<small>BLOQUE 0'+i+'</small><h2>'+title+'</h2><p class="sub">'+sub+'</p>';
+ tasks.forEach((task,j)=>{
+ const code=i+'.'+(j+1);
+ part.innerHTML+='<label class="row"><span><strong>'+code+'</strong> '+task+'</span><select id="r'+code+'">'+states.map((x,k)=>'<option value="'+k+'">'+x+'</option>').join('')+'</select><span class="paper"></span></label>';
+ });
+ if(i>0&&i<7) for(let n=1;n<=2;n++)part.innerHTML+='<label class="notes">Visita '+n+' · tiempos en segundos<input id="v'+i+'-'+n+'" placeholder="Primer control / ciudad o mesa visible / regreso / molestias"><span class="paper"></span></label>';
+ part.innerHTML+='<label class="notes">Incidencias y repeticiones<textarea id="n'+i+'" placeholder="Visita, prueba, qué ocurrió, cuántas veces y si impide continuar"></textarea><span class="paper"></span></label>';
+ main.append(part);
+});
+const fields=[...document.querySelectorAll('main select,input,textarea')];
+const filter=document.querySelector('#filter');
+const priority=['0.7','2.4','2.8','4.3','4.4','4.5','5.6'];
+function update(){
+ const mode=filter.value;
+ for(const part of main.children){
+  let shown=0;
+  for(const row of part.querySelectorAll('.row')){
+   const control=row.querySelector('select');
+   row.hidden=!(mode==='all'||mode===control.value||(mode==='v1'&&priority.includes(control.id.slice(1))));
+   if(!row.hidden)shown++;
+  }
+  part.hidden=!shown;
+  document.querySelector('a[href="#'+part.id+'"]').hidden=!shown;
+ }
+ const counts=[0,0,0,0];
+ for(const f of fields){
+  let t=f.value;
+  if(f.tagName==='SELECT'){counts[+t]++;f.parentNode.dataset.r=t;t=t==='0'?'□ OK   □ Fallo   □ N/P':states[t]}
+  f.nextElementSibling.textContent=t;
+ }
+ document.querySelector('#count').textContent='Total · '+counts[1]+' correctas · '+counts[2]+' fallos · '+counts[0]+' pendientes · '+counts[3]+' sin probar';
+}
+for(const f of fields){
+ if(data[f.id]!=null)f.value=data[f.id];
+ f.oninput=()=>{data[f.id]=f.value;try{localStorage.setItem(key,JSON.stringify(data))}catch{document.querySelector('#status').textContent='Sin guardado local. Exporta las notas antes de cerrar.'}update()};
+}
+filter.onchange=update;
+document.querySelector('#reset').onclick=()=>{
+ if(!confirm('¿Has exportado las notas? Se borrarán solo las respuestas locales de V11.'))return;
+ data={};
+ for(const f of fields)f.value=f.tagName==='SELECT'?'0':'';
+ try{localStorage.removeItem(key)}catch{}
+ filter.value='all';update();
+};
+update();
+document.querySelector('#save').onclick=()=>{
+ const lines=['Feria TFG Piloto · Quest 3 · 1.1-v11 (11)','APK de referencia · SHA-256 A865D44485BE5598A0DA765AA20A563D211AE894BE547A61A516390280015572',document.querySelector('#session').value,document.querySelector('#count').textContent];
+ for(const section of main.children){
+ lines.push('',section.querySelector('h2').textContent);
+ for(const f of section.querySelectorAll('select,input,textarea')){
+ lines.push(f.parentNode.firstChild.textContent+' — '+(f.tagName==='SELECT'?states[+f.value]:f.value));
+ }}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));a.download='Quest3-V11-'+new Date().toISOString().slice(0,16).replace(':','-')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+</script></html>

@@ -27,6 +27,12 @@ namespace Fairground.View.Attractions.BasketballHoop.Builders
 
         protected override void OnRigReady(GameObject xrOrigin) => _pokeFactory.Attach(xrOrigin);
 
+        protected override void OnBoothReady()
+        {
+            if (Machine != null)
+                PlayAreaGuard.Attach(XrOrigin, Machine.transform, PlayAreaCatalog.BasketballHoop());
+        }
+
         protected override void BuildGameplay()
         {
             Hoop = _machineFactory.Create();

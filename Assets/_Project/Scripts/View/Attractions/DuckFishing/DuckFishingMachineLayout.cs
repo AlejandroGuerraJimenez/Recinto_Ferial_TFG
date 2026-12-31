@@ -1,3 +1,4 @@
+using Fairground.Model.Attractions.DuckFishing;
 using UnityEngine;
 
 namespace Fairground.View.Attractions.DuckFishing
@@ -20,17 +21,11 @@ namespace Fairground.View.Attractions.DuckFishing
         public const float DuckFloatY = 0.04f;
 
         /// <summary>The tank is 0.9 m in radius; the ducks circle well inside it.</summary>
-        public const float TankRadius = 0.90f;
+        public const float TankRadius = DuckPondLimits.TankRadius;
 
-        public const float PathRadius = 0.60f;
+        public const float PathRadius = DuckPondLimits.PathRadius;
 
-        public const float PathSpeed = 0.8f;
-
-        /// <summary>Hard-mode radial sway, in metres. Easy stays on <see cref="PathRadius"/>.</summary>
-        public const float HardRadialAmplitude = 0.05f;
-
-        /// <summary>Hard-mode sway rate, in radians per second. Alternate slots use opposite phases.</summary>
-        public const float HardSwaySpeed = 0.8f;
+        public const float PathSpeed = DuckPondLimits.PathSpeed;
 
         /// <summary>Counter top: the hook is held over it.</summary>
         public const float CounterTop = 0.98f;

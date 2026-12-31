@@ -104,7 +104,9 @@ namespace Fairground.View.Attractions
                 planar.Normalize();
 
             Vector3 world = Quaternion.Euler(0f, _head.eulerAngles.y, 0f) * planar;
-            transform.position += world * _moveSpeed * Time.deltaTime;
+            Vector3 delta = world * _moveSpeed * Time.deltaTime;
+            Vector3 allowed = AttractionLocomotion.Resolve(_head.position, delta, AttractionPhysicsLayers.LocomotionMask);
+            transform.position += allowed;
             ClampToConfine();
         }
 

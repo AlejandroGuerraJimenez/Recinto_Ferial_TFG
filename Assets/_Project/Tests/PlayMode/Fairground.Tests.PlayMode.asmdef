@@ -6,6 +6,7 @@
         "Fairground.Model",
         "Fairground.ViewModel",
         "Fairground.View",
+        "Unity.XR.Interaction.Toolkit",
         "Unity.InputSystem",
         "Unity.TextMeshPro",
         "CesiumForUnity",

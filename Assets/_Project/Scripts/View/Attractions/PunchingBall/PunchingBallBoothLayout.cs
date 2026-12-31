@@ -17,12 +17,12 @@ namespace Fairground.View.Attractions.PunchingBall
         public static readonly BoothHudStyle HudStyle = new BoothHudStyle
         {
             WorldScale = 0.001f,
-            FontSize = 64f,
-            FontSizeMin = 32f,
-            LineStep = 100f,
-            LabelWidth = 220f,
-            LabelHeight = 90f,
-            CanvasWidth = 240f,
+            FontSize = 56f,
+            FontSizeMin = 28f,
+            LineStep = 88f,
+            LabelWidth = 420f,
+            LabelHeight = 80f,
+            CanvasWidth = 440f,
             AutoSize = true,
             Bold = true,
             Color = new Color(0.9f, 0.97f, 1f, 1f),

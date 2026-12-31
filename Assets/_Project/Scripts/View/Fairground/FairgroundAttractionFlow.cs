@@ -7,8 +7,8 @@ using UnityEngine;
 namespace Fairground.View
 {
     /// <summary>
-    /// Keeps parcels on the surface the user confirmed. The wheel loads when aimed.
-    /// The other attractions load once the user confirms Entrar. They start on easy.
+    /// Keeps parcels on the surface the user confirmed. Every destination loads once the user confirms Entrar.
+    /// Scored booths start on easy.
     /// The roller-coaster workshop opens from the upright shelf beside the map.
     /// </summary>
     [DisallowMultipleComponent]

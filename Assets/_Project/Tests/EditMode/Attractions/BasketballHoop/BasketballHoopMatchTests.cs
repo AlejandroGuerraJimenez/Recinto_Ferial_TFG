@@ -137,7 +137,7 @@ namespace Fairground.Tests.EditMode.Attractions.BasketballHoop
             Assert.IsFalse(vm.CanThrow);
             Assert.IsFalse(vm.TryRegisterThrow());
             Assert.IsFalse(vm.TryRegisterBasket());
-            Assert.AreEqual("Derrota", BasketballHoopHud.Status(vm));
+            Assert.AreEqual("¡Sin tiempo!", BasketballHoopHud.Status(vm));
             vm.Restart();
             Assert.IsTrue(vm.CanThrow);
             Assert.AreEqual(8, vm.SecondsLeft);

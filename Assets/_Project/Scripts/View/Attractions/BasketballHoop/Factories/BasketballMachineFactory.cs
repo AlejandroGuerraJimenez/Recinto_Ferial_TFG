@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Fairground.View.Attractions;
 using Fairground.View.Attractions.Rendering;
 using UnityEngine;
 
@@ -178,6 +179,7 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
                 capsule.direction = 1;
                 capsule.radius = BasketballHoopLayout.RimTubeRadius;
                 capsule.height = height;
+                AttractionPhysicsLayers.MarkSolid(node.gameObject);
                 node.gameObject.AddComponent<BallReboundDamper>().Configure(RimKeep);
             }
 
@@ -187,6 +189,7 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
                 "RimBrace",
                 new Vector3(0f, 0f, BasketballHoopLayout.RimMajorRadius + 0.02f),
                 new Vector3(0.20f, 0.034f, 0.08f));
+            AttractionPhysicsLayers.MarkSolid(brace.gameObject);
             brace.gameObject.AddComponent<BallReboundDamper>().Configure(RimKeep);
         }
 
@@ -208,6 +211,7 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
             trigger.isTrigger = true;
             trigger.center = new Vector3(0f, 0.045f, 0f);
             trigger.size = new Vector3(0.17f, 0.10f, 0.17f);
+            AttractionPhysicsLayers.MarkTrigger(cap.gameObject);
             return cap.gameObject.AddComponent<StartButtonView>();
         }
 
@@ -221,6 +225,7 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
             var panel = gate.gameObject.AddComponent<BoxCollider>();
             panel.center = BasketballHoopLayout.GateColliderCenter;
             panel.size = BasketballHoopLayout.GateColliderSize;
+            AttractionPhysicsLayers.MarkSolid(gate.gameObject);
             var view = gate.gameObject.AddComponent<BallGateView>();
             view.Configure(BasketballHoopLayout.GateOpenDegrees);
             return view;
@@ -388,6 +393,7 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
             node.localPosition = centre;
             node.localRotation = rotation;
             node.gameObject.AddComponent<BoxCollider>().size = size;
+            AttractionPhysicsLayers.MarkSolid(node.gameObject);
             return node;
         }
 
@@ -409,6 +415,7 @@ namespace Fairground.View.Attractions.BasketballHoop.Factories
             box.isTrigger = true;
             box.center = new Vector3(0f, -0.05f, 0f);
             box.size = new Vector3(0.34f, 0.30f, 0.34f);
+            AttractionPhysicsLayers.MarkTrigger(trigger);
             var body = trigger.AddComponent<Rigidbody>();
             body.isKinematic = true;
             body.useGravity = false;

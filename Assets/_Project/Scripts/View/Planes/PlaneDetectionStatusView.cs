@@ -1,6 +1,6 @@
+using Fairground.View.Attractions;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Fairground.View
 {
@@ -11,10 +11,9 @@ namespace Fairground.View
     public sealed class PlaneDetectionStatusView : MonoBehaviour
     {
         const float Distance = 1.15f;
-        const float CanvasScale = 0.0012f;
 
-        TextMeshProUGUI _text;
-        Canvas _canvas;
+        TextMeshPro _text;
+        Transform _sign;
         Transform _camera;
         bool _temporary;
         string _notice;
@@ -54,47 +53,26 @@ namespace Fairground.View
         public void Present(string message)
         {
             FollowCamera();
-            if (_canvas == null || _text == null) return;
+            if (_text == null) return;
             if (Time.unscaledTime < _until) message = _notice;
-            _canvas.enabled = !ExitPrompt.IsOpen && !string.IsNullOrEmpty(message);
-            if (_text.text == message || !_canvas.enabled) return;
+            bool show = !ExitPrompt.IsOpen && !string.IsNullOrEmpty(message);
+            if (_sign != null && _sign.gameObject.activeSelf != show)
+                _sign.gameObject.SetActive(show);
+            if (_text.gameObject.activeSelf != show)
+                _text.gameObject.SetActive(show);
+            if (!show || _text.text == message) return;
             _text.text = message;
-            float height = Mathf.Clamp(_text.GetPreferredValues(message, 1240f, Mathf.Infinity).y + 40f, 90f, 340f);
-            ((RectTransform)transform).sizeDelta = new Vector2(1300f, height);
         }
 
         void BuildLabel()
         {
-            _canvas = gameObject.AddComponent<Canvas>();
-            _canvas.renderMode = RenderMode.WorldSpace;
-            gameObject.AddComponent<CanvasScaler>();
-
-            var rect = gameObject.GetComponent<RectTransform>();
-            rect.sizeDelta = new Vector2(1300f, 240f);
-            transform.localScale = Vector3.one * CanvasScale;
-            var background = gameObject.AddComponent<Image>();
-            background.color = new Color(0.035f, 0.06f, 0.11f, 0.88f);
-            background.raycastTarget = false;
-
-            var label = new GameObject("Label");
-            label.transform.SetParent(transform, false);
-            _text = label.AddComponent<TextMeshProUGUI>();
-            _text.font = TmpFontResolver.Font();
-            _text.fontSize = 36;
-            _text.enableAutoSizing = true;
-            _text.fontSizeMin = 28;
-            _text.fontSizeMax = 36;
-            _text.alignment = TextAlignmentOptions.Center;
-            _text.color = Color.white;
-            _text.textWrappingMode = TextWrappingModes.Normal;
-            _text.overflowMode = TextOverflowModes.Ellipsis;
-            _text.raycastTarget = false;
-
-            var labelRect = label.GetComponent<RectTransform>();
-            labelRect.anchorMin = Vector2.zero;
-            labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = new Vector2(30f, 14f);
-            labelRect.offsetMax = -labelRect.offsetMin;
+            _sign = HudSignPanel.Create(transform, HudSignPanel.TallNoticeSize, "Sign", false);
+            _text = HudSignPanel.Caption(
+                transform,
+                "",
+                new Vector2(HudSignPanel.TallNoticeSize.x * 0.90f, HudSignPanel.TallNoticeSize.y * 0.78f),
+                0.045f,
+                0.10f);
         }
 
         void FollowCamera()
@@ -110,10 +88,7 @@ namespace Fairground.View
                 forward = _camera.forward;
             forward.Normalize();
 
-            if (_canvas != null && _canvas.worldCamera == null)
-                _canvas.worldCamera = _camera.GetComponent<Camera>();
-
-            transform.position = _camera.position + forward * Distance + Vector3.down * 0.28f;
+            transform.position = _camera.position + forward * Distance + Vector3.down * 0.34f;
             transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
         }
 
