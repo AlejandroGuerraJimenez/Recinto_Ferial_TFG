@@ -7,6 +7,7 @@ Shader "Fairground/HudSignPanel"
         _FrameColor ("Frame", Color) = (0.20, 0.86, 0.95, 1)
         _Glow ("Glow", Range(0, 3)) = 1
         _Aspect ("Aspect", Float) = 1.85
+        _Button ("Button", Float) = 0
     }
 
     SubShader
@@ -42,6 +43,7 @@ Shader "Fairground/HudSignPanel"
                 float4 _FrameColor;
                 float _Glow;
                 float _Aspect;
+                float _Button;
             CBUFFER_END
 
             struct Attributes
@@ -117,16 +119,17 @@ Shader "Fairground/HudSignPanel"
                 float2 p = uv - 0.5;
                 p.x *= _Aspect;
 
-                float margin = 0.075;
+                float button = step(0.5, _Button);
+                float margin = lerp(0.075, 0.045, button);
                 float2 b = float2(0.5 * _Aspect - margin, 0.5 - margin);
-                float frame = 0.052;
-                float chamfer = 0.095;
+                float frame = lerp(0.052, 0.034, button);
+                float chamfer = lerp(0.095, 0.055, button);
 
                 float outer = SdChamferBox(p, b, chamfer);
                 float2 bInner = max(b - frame, float2(0.06, 0.06));
                 float chamferInner = min(chamfer * 0.62, min(bInner.x, bInner.y) * 0.75);
                 float inner = SdChamferBox(p, bInner, chamferInner);
-                float notch = SideNotch(p, b);
+                float notch = SideNotch(p, b) * (1.0 - button);
                 outer = max(outer, -notch);
                 inner = max(inner, -notch);
 
@@ -156,7 +159,8 @@ Shader "Fairground/HudSignPanel"
                 float innerWash = exp(min(inner, 0.0) * 14.0) * insideInner;
                 body += frameCol * innerWash * 0.4;
                 float2 spiralCenter = float2(-b.x + 0.22, b.y - 0.19);
-                body += frameCol * Spiral(p - spiralCenter) * 0.55;
+                body += frameCol * Spiral(p - spiralCenter) * 0.55 * (1.0 - button);
+                body = lerp(body, fill * 1.15 + frameCol * 0.08, button);
 
                 float2 edgeUv = abs(uv - 0.5) * 2.0;
                 float edgeFade = smoothstep(1.0, 0.78, max(edgeUv.x, edgeUv.y));

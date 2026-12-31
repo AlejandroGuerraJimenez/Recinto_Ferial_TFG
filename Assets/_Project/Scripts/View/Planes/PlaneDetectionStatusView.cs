@@ -71,8 +71,8 @@ namespace Fairground.View
                 transform,
                 "",
                 new Vector2(HudSignPanel.TallNoticeSize.x * 0.90f, HudSignPanel.TallNoticeSize.y * 0.78f),
-                0.045f,
-                0.10f);
+                0.055f,
+                0.12f);
         }
 
         void FollowCamera()

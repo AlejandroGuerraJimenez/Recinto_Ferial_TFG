@@ -12,8 +12,8 @@ namespace Fairground.View
     /// </summary>
     sealed class EntryPopup : MonoBehaviour
     {
-        const float CardWidth = 0.48f;
-        const float CardHeight = 0.40f;
+        const float CardWidth = 0.52f;
+        const float CardHeight = 0.44f;
         const float CardLift = 0.22f;
         const float AimScale = 1.08f;
 
@@ -80,18 +80,18 @@ namespace Fairground.View
             _title = HudSignPanel.Caption(
                 card.transform,
                 EntryCardText.Title(_attraction),
-                new Vector2(0.42f, 0.08f),
-                0.04f,
-                0.10f,
+                new Vector2(0.46f, 0.09f),
+                0.055f,
+                0.12f,
                 Color.white,
                 new Vector3(0f, 0.12f, 0f));
             _title.gameObject.name = "Title";
             _body = HudSignPanel.Caption(
                 card.transform,
                 "",
-                new Vector2(0.42f, 0.16f),
-                0.035f,
-                0.08f,
+                new Vector2(0.46f, 0.18f),
+                0.045f,
+                0.09f,
                 Color.white,
                 new Vector3(0f, 0.01f, 0f));
             _body.gameObject.name = "Body";
@@ -160,12 +160,12 @@ namespace Fairground.View
 
         void Button(Transform card)
         {
-            Transform button = HudSignPanel.Create(card, new Vector2(0.28f, 0.09f), "Enter", true);
-            button.localPosition = new Vector3(0f, -0.13f, -0.014f);
+            Transform button = HudSignPanel.CreateButton(card, new Vector2(0.30f, 0.10f), "Enter");
+            button.localPosition = new Vector3(0f, -0.14f, -0.014f);
             button.gameObject.AddComponent<EntryButton>();
             _button = button;
             _buttonScale = _button.localScale;
-            HudSignPanel.CaptionOnSign(button, "Entrar", 0.04f, 0.08f);
+            HudSignPanel.CaptionOnSign(button, "Entrar", 0.05f, 0.09f);
         }
 
         void Bridge()

@@ -37,8 +37,34 @@ namespace Fairground.View
         public void Place(Vector3 local)
         {
             transform.localPosition = local;
-            if (_card != null)
-                _card.transform.localPosition = local + new Vector3(0f, 0.12f, 0.12f);
+            FaceCard();
+        }
+
+        void LateUpdate()
+        {
+            if (_asking)
+                FaceCard();
+        }
+
+        void FaceCard()
+        {
+            if (_card == null)
+                return;
+
+            Camera camera = QuestUiAim.MainCamera;
+            Vector3 origin = transform.position + Vector3.up * 0.28f;
+            _card.transform.position = origin;
+            if (camera == null)
+            {
+                _card.transform.rotation = Quaternion.identity;
+                return;
+            }
+
+            Vector3 away = _card.transform.position - camera.transform.position;
+            if (away.sqrMagnitude < 0.0001f)
+                return;
+
+            _card.transform.rotation = Quaternion.LookRotation(away, Vector3.up);
         }
 
         void OnEnable()
@@ -104,7 +130,10 @@ namespace Fairground.View
             _active = this;
             _asking = true;
             if (_card != null)
+            {
                 _card.SetActive(true);
+                FaceCard();
+            }
         }
 
         void Close()

@@ -26,6 +26,7 @@ namespace Fairground.View.Attractions
 
         static readonly int GlowId = Shader.PropertyToID("_Glow");
         static readonly int AspectId = Shader.PropertyToID("_Aspect");
+        static readonly int ButtonId = Shader.PropertyToID("_Button");
 
         static Mesh _quad;
         Material _material;
@@ -36,6 +37,21 @@ namespace Fairground.View.Attractions
         }
 
         public static Transform Create(Transform parent, Vector2 sizeMeters, string objectName, bool clickable)
+        {
+            return Create(parent, sizeMeters, objectName, clickable, false);
+        }
+
+        public static Transform CreateButton(Transform parent, Vector2 sizeMeters, string objectName)
+        {
+            return Create(parent, sizeMeters, objectName, true, true);
+        }
+
+        public static Transform Create(
+            Transform parent,
+            Vector2 sizeMeters,
+            string objectName,
+            bool clickable,
+            bool button)
         {
             var sign = new GameObject(string.IsNullOrEmpty(objectName) ? "Sign" : objectName);
             sign.transform.SetParent(parent, false);
@@ -55,7 +71,7 @@ namespace Fairground.View.Attractions
 
             var panel = sign.AddComponent<HudSignPanel>();
             float aspect = sizeMeters.y > 0.0001f ? sizeMeters.x / sizeMeters.y : 1f;
-            panel._material = CreateMaterial(aspect);
+            panel._material = CreateMaterial(aspect, button);
             if (panel._material != null)
                 renderer.sharedMaterial = panel._material;
 
@@ -115,7 +131,7 @@ namespace Fairground.View.Attractions
             TextMeshPro text = Caption(
                 sign,
                 value,
-                new Vector2(sx * 0.86f, sy * 0.70f),
+                new Vector2(sx * 0.88f, sy * 0.78f),
                 fontMin,
                 fontMax);
             text.transform.localScale = new Vector3(1f / sx, 1f / sy, 1f);
@@ -148,7 +164,7 @@ namespace Fairground.View.Attractions
                 DestroyImmediate(_material);
         }
 
-        static Material CreateMaterial(float aspect)
+        static Material CreateMaterial(float aspect, bool button)
         {
             var source = Resources.Load<Material>(TemplateResourceName);
             var shader = source != null ? source.shader : null;
@@ -168,6 +184,8 @@ namespace Fairground.View.Attractions
             var material = source != null ? new Material(source) : new Material(shader);
             material.SetFloat(AspectId, aspect);
             material.SetFloat(GlowId, GlowRest);
+            if (material.HasProperty(ButtonId))
+                material.SetFloat(ButtonId, button ? 1f : 0f);
             return material;
         }
 

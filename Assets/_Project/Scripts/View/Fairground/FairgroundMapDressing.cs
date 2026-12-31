@@ -191,38 +191,42 @@ namespace Fairground.View
 
         void BuildSummary()
         {
-            Transform tab = MapPlate(_root, "Resumen", new Vector2(0.18f, 0.09f), "Resumen", true);
+            Transform tab = MapButton(_root, "Resumen", new Vector2(0.20f, 0.10f), "Resumen");
             tab.gameObject.AddComponent<SummaryTab>();
             _summaryTab = tab;
 
             _summaryCard = new GameObject("SummaryCard");
             _summaryCard.transform.SetParent(_root, false);
-            Transform summaryBoard = MapPlate(_summaryCard.transform, "Board", new Vector2(0.48f, 0.22f), null, false);
-            _summary = HudSignPanel.CaptionOnSign(summaryBoard, "", 0.035f, 0.07f);
-            _summary.rectTransform.sizeDelta = new Vector2(0.44f, 0.18f);
+            Transform summaryBoard = MapPlate(_summaryCard.transform, "Board", new Vector2(0.50f, 0.24f), null, false);
+            _summary = HudSignPanel.CaptionOnSign(summaryBoard, "", 0.045f, 0.085f);
+            _summary.rectTransform.sizeDelta = new Vector2(0.46f, 0.20f);
             _summary.gameObject.name = "SummaryText";
             _summaryCard.SetActive(false);
         }
 
         void BuildReset()
         {
-            Transform tab = MapPlate(_root, "Reiniciar", new Vector2(0.28f, 0.09f), "Borrar progreso", true);
+            Transform tab = MapButton(_root, "Reiniciar", new Vector2(0.30f, 0.10f), "Borrar progreso");
 
             var card = new GameObject("ResetCard");
             card.transform.SetParent(_root, false);
-            Transform backing = MapPlate(card.transform, "ResetBacking", new Vector2(0.56f, 0.26f), null, false);
-            TextMeshPro warning = HudSignPanel.CaptionOnSign(
-                backing,
+            Transform backing = HudSignPanel.Create(card.transform, new Vector2(0.62f, 0.34f), "ResetBacking", false);
+            TextMeshPro warning = HudSignPanel.Caption(
+                card.transform,
                 "Se perderán los récords, los desbloqueos y las visitas.",
-                0.03f,
-                0.05f);
-            warning.rectTransform.sizeDelta = new Vector2(0.52f, 0.10f);
-            warning.transform.localPosition = new Vector3(0f, 0.06f / 0.26f, -0.04f);
+                new Vector2(0.56f, 0.12f),
+                0.04f,
+                0.07f,
+                Color.white,
+                new Vector3(0f, 0.08f, 0f));
+            warning.gameObject.name = "ResetWarning";
 
-            Transform cancel = MapPlate(card.transform, "Cancelar", new Vector2(0.20f, 0.08f), "Cancelar", true);
-            cancel.localPosition = new Vector3(-0.13f, 0.01f, -0.07f);
-            Transform confirm = MapPlate(card.transform, "Confirmar", new Vector2(0.20f, 0.08f), "Confirmar", true);
-            confirm.localPosition = new Vector3(0.13f, 0.01f, -0.07f);
+            Transform cancel = HudSignPanel.CreateButton(card.transform, new Vector2(0.24f, 0.10f), "Cancelar");
+            cancel.localPosition = new Vector3(-0.15f, -0.09f, -0.02f);
+            HudSignPanel.CaptionOnSign(cancel, "Cancelar", 0.04f, 0.075f);
+            Transform confirm = HudSignPanel.CreateButton(card.transform, new Vector2(0.24f, 0.10f), "Confirmar");
+            confirm.localPosition = new Vector3(0.15f, -0.09f, -0.02f);
+            HudSignPanel.CaptionOnSign(confirm, "Confirmar", 0.04f, 0.075f);
 
             card.SetActive(false);
             _reset = tab.gameObject.AddComponent<ProgressResetControl>();
@@ -234,7 +238,15 @@ namespace Fairground.View
             Transform plate = HudSignPanel.Create(parent, size, name, clickable);
             plate.localRotation = Quaternion.Euler(90f, 0f, 0f);
             if (!string.IsNullOrEmpty(caption))
-                HudSignPanel.CaptionOnSign(plate, caption, 0.028f, 0.06f);
+                HudSignPanel.CaptionOnSign(plate, caption, 0.04f, 0.075f);
+            return plate;
+        }
+
+        static Transform MapButton(Transform parent, string name, Vector2 size, string caption)
+        {
+            Transform plate = HudSignPanel.CreateButton(parent, size, name);
+            plate.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            HudSignPanel.CaptionOnSign(plate, caption, 0.04f, 0.075f);
             return plate;
         }
 

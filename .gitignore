@@ -129,6 +129,9 @@ InitTestScene*.unity*
 # The prefab .meta stays tracked so the scene keeps the same guid.
 Assets/_Project/Prefabs/Attractions/**/*BoothEnvironment.prefab
 
+# Local notes, plans, and evaluation material. Kept on disk, not in the repo.
+/docs/
+
 # Cesium ion access token (not committed)
 Assets/_Project/Settings/cesium-ion-token.txt
 Assets/_Project/Settings/cesium-ion-token.txt.meta

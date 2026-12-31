@@ -156,8 +156,8 @@ namespace Fairground.View.Attractions
                 transform,
                 "",
                 new Vector2(HudSignPanel.StageSize.x * 0.86f, HudSignPanel.StageSize.y * 0.80f),
-                0.06f,
-                0.16f);
+                0.07f,
+                0.18f);
             Paint();
         }
 

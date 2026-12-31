@@ -493,9 +493,9 @@ namespace Fairground.View.Attractions
 
         static Transform Choice(Transform parent, string caption, Vector3 local)
         {
-            Transform plate = HudSignPanel.Create(parent, HudSignPanel.WideButtonSize, caption, true);
+            Transform plate = HudSignPanel.CreateButton(parent, HudSignPanel.WideButtonSize, caption);
             plate.localPosition = local;
-            HudSignPanel.CaptionOnSign(plate, caption, 0.04f, 0.10f);
+            HudSignPanel.CaptionOnSign(plate, caption, 0.05f, 0.11f);
             return plate;
         }
     }

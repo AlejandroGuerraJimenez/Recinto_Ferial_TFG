@@ -42,7 +42,7 @@ namespace Fairground.View
         {
             get
             {
-                if (IsOpen || Time.frameCount == _closedFrame) return true;
+                if (IsOpen || AttractionExitButton.IsAsking || Time.frameCount == _closedFrame) return true;
                 if (_rearm) _rearm = ButtonHeld();
                 return _rearm;
             }
@@ -216,9 +216,9 @@ namespace Fairground.View
 
         static Transform Button(Transform parent, string name, Vector3 localPosition, string caption)
         {
-            Transform button = HudSignPanel.Create(parent, HudSignPanel.ButtonSize, name, true);
+            Transform button = HudSignPanel.CreateButton(parent, HudSignPanel.ButtonSize, name);
             button.localPosition = localPosition;
-            HudSignPanel.CaptionOnSign(button, caption, 0.05f, 0.12f);
+            HudSignPanel.CaptionOnSign(button, caption, 0.055f, 0.12f);
             return button;
         }
 

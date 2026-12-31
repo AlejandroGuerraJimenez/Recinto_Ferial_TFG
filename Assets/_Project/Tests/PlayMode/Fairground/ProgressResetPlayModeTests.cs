@@ -262,7 +262,7 @@ namespace Fairground.Tests.PlayMode.Fairground
             Assert.Less(Vector3.Distance(caption.transform.position, target.position), .06f);
             Assert.Greater(button.bounds.size.x, .08f);
             Camera camera = Camera.main;
-            camera.transform.position = target.position + Vector3.up * 0.4f;
+            camera.transform.position = target.position - target.forward * 0.45f;
             yield return GazeInput.LookAndPress(target);
         }
     }

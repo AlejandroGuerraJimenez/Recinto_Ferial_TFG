@@ -206,10 +206,10 @@ namespace Fairground.View
 
         void BuildEnter(Transform parent)
         {
-            Transform button = HudSignPanel.Create(parent, new Vector2(0.28f, 0.09f), "Enter", true);
+            Transform button = HudSignPanel.CreateButton(parent, new Vector2(0.30f, 0.10f), "Enter");
             button.localRotation = Quaternion.Euler(0f, 180f, 0f);
             button.gameObject.AddComponent<EntryButton>();
-            HudSignPanel.CaptionOnSign(button, "Entrar", 0.04f, 0.08f);
+            HudSignPanel.CaptionOnSign(button, "Entrar", 0.05f, 0.09f);
             _enter = button;
             PaintEnter();
         }

@@ -1,4 +1,5 @@
 using Fairground.ViewModel;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -7,20 +8,36 @@ namespace Fairground.View.Attractions
     /// <summary>
     /// Exit panel that floats one meter to the player's left, like a Meta window.
     /// The player can grab it (see <see cref="MovablePanel"/>) and carry it around the stage.
-    /// Aiming it and pressing the trigger (or clicking it) asks before leaving.
+    /// Aiming Salir asks on the same panel: Salir confirms, Cancelar dismisses.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AttractionExitButton : MonoBehaviour
     {
         const float ReachMeters = 24f;
         const float LeftSide = -1f;
+        static readonly Vector2 IdleSize = new Vector2(0.50f, 0.24f);
+        static readonly Vector2 AskSize = new Vector2(0.72f, 0.40f);
+
+        static AttractionExitButton _live;
 
         Transform _rig;
         Transform _sign;
         Vector3 _signScale;
         MovablePanel _mover;
         bool _placed;
+        bool _asking;
         InputAction _select;
+        TextMeshPro _idleLabel;
+        TextMeshPro _hint;
+        TextMeshPro _question;
+        Transform _confirm;
+        Transform _cancel;
+        Vector3 _confirmScale;
+        Vector3 _cancelScale;
+        FairgroundVisitState _visit;
+        bool _cancelHeld;
+
+        public static bool IsAsking => _live != null && _live._asking;
 
         public static void Attach(GameObject xrOrigin)
         {
@@ -58,6 +75,7 @@ namespace Fairground.View.Attractions
 
         void OnEnable()
         {
+            _live = this;
             if (_select != null)
             {
                 _select.Enable();
@@ -72,11 +90,15 @@ namespace Fairground.View.Attractions
 
         void OnDisable()
         {
+            if (_live == this)
+                _live = null;
             _select?.Disable();
         }
 
         void OnDestroy()
         {
+            if (_live == this)
+                _live = null;
             _select?.Dispose();
             _select = null;
         }
@@ -91,15 +113,72 @@ namespace Fairground.View.Attractions
                 return;
 
             bool dragging = _mover != null && _mover.Dragging;
+            if (_asking)
+            {
+                TickAsk(dragging);
+                return;
+            }
+
             bool aimed = dragging || QuestUiAim.Hits(_sign, ReachMeters);
             _sign.localScale = aimed ? _signScale * 1.08f : _signScale;
             HudSignPanel.SetAimed(_sign, aimed);
             if (dragging || !aimed || ExitPrompt.BlocksPlay || !QuestSelect.WasPressed(_select))
                 return;
 
-            FairgroundVisit.TryReceive(out FairgroundVisitState visit);
-            ExitPrompt.ToggleLeave(visit);
+            FairgroundVisit.TryReceive(out _visit);
+            Ask();
             FairFeedback.Play(FairCue.Click, 0.1f);
+        }
+
+        void TickAsk(bool dragging)
+        {
+            bool cancel = QuestSelect.SecondaryHeld(true) || QuestSelect.MenuHeld(false);
+            if ((cancel && !_cancelHeld) || Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            {
+                Dismiss();
+                return;
+            }
+
+            _cancelHeld = cancel;
+            bool confirmAimed = QuestUiAim.HitsAny(_confirm, ReachMeters);
+            bool cancelAimed = QuestUiAim.HitsAny(_cancel, ReachMeters);
+            Paint(_confirm, _confirmScale, confirmAimed);
+            Paint(_cancel, _cancelScale, cancelAimed);
+            if (dragging || !QuestSelect.WasPressed(_select))
+                return;
+
+            if (cancelAimed)
+            {
+                Dismiss();
+                FairFeedback.Play(FairCue.Click, 0.1f);
+                return;
+            }
+
+            if (!confirmAimed)
+                return;
+
+            FairgroundVisitState visit = _visit;
+            Dismiss();
+            AttractionExit.ReturnToFairground(visit);
+            FairFeedback.Play(FairCue.Click, 0.1f);
+        }
+
+        void Ask()
+        {
+            _asking = true;
+            _cancelHeld = QuestSelect.SecondaryHeld(true) || QuestSelect.MenuHeld(false);
+            SetIdleVisible(false);
+            SetAskVisible(true);
+            Resize(AskSize);
+        }
+
+        void Dismiss()
+        {
+            _asking = false;
+            _visit = null;
+            SetAskVisible(false);
+            SetIdleVisible(true);
+            Resize(IdleSize);
         }
 
         bool TryPlace()
@@ -121,24 +200,79 @@ namespace Fairground.View.Attractions
 
         void Build()
         {
-            _sign = HudSignPanel.Create(transform, HudSignPanel.StageSize);
+            _sign = HudSignPanel.Create(transform, IdleSize);
             _signScale = _sign.localScale;
-            HudSignPanel.Caption(
+            _idleLabel = HudSignPanel.Caption(
                 transform,
                 "Salir",
-                new Vector2(HudSignPanel.StageSize.x * 0.72f, HudSignPanel.StageSize.y * 0.42f),
+                new Vector2(IdleSize.x * 0.78f, IdleSize.y * 0.62f),
                 0.08f,
-                0.22f,
-                Color.white,
-                new Vector3(0f, 0.06f, 0f));
-            HudSignPanel.Caption(
+                0.16f);
+            _hint = HudSignPanel.Caption(
                 transform,
                 "Grip para mover",
-                new Vector2(HudSignPanel.StageSize.x * 0.78f, 0.10f),
-                0.03f,
-                0.06f,
+                new Vector2(IdleSize.x * 0.82f, 0.07f),
+                0.028f,
+                0.05f,
                 new Color(0.75f, 0.88f, 0.95f, 1f),
-                new Vector3(0f, -0.14f, 0f));
+                new Vector3(0f, -0.07f, 0f));
+            _question = HudSignPanel.Caption(
+                transform,
+                "¿Salir de la atracción?",
+                new Vector2(AskSize.x * 0.86f, 0.12f),
+                0.05f,
+                0.10f,
+                Color.white,
+                new Vector3(0f, 0.10f, 0f));
+            _confirm = Button("Confirm", new Vector3(-0.16f, -0.10f, 0f), "Salir");
+            _cancel = Button("Cancel", new Vector3(0.16f, -0.10f, 0f), "Cancelar");
+            _confirmScale = _confirm.localScale;
+            _cancelScale = _cancel.localScale;
+            SetAskVisible(false);
+        }
+
+        Transform Button(string name, Vector3 localPosition, string caption)
+        {
+            Transform button = HudSignPanel.CreateButton(transform, new Vector2(0.26f, 0.11f), name);
+            button.localPosition = localPosition;
+            HudSignPanel.CaptionOnSign(button, caption, 0.045f, 0.085f);
+            return button;
+        }
+
+        void Resize(Vector2 size)
+        {
+            if (_sign == null)
+                return;
+
+            _sign.localScale = new Vector3(size.x, size.y, 1f);
+            _signScale = _sign.localScale;
+        }
+
+        void SetIdleVisible(bool visible)
+        {
+            if (_idleLabel != null)
+                _idleLabel.gameObject.SetActive(visible);
+            if (_hint != null)
+                _hint.gameObject.SetActive(visible);
+        }
+
+        void SetAskVisible(bool visible)
+        {
+            if (_question != null)
+                _question.gameObject.SetActive(visible);
+            if (_confirm != null)
+                _confirm.gameObject.SetActive(visible);
+            if (_cancel != null)
+                _cancel.gameObject.SetActive(visible);
+        }
+
+        static void Paint(Transform button, Vector3 rest, bool aimed)
+        {
+            if (button == null)
+                return;
+
+            button.localScale = aimed ? rest * 1.08f : rest;
+            HudSignPanel.SetAimed(button, aimed);
         }
 
         static Camera Headset()
