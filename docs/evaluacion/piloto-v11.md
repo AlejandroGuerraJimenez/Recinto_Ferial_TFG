@@ -10,8 +10,8 @@ Abre la [checklist interactiva](checklist-v11-quest3.html) en el ordenador o imp
 | Nombre en el visor | Feria TFG Piloto |
 | Paquete | `com.ulpgc.feria_tfg.piloto` |
 | Versión de Android | `1.1-v11` · código `11` · ARM64 |
-| Tamaño | 72 425 813 bytes |
-| SHA-256 | `A865D44485BE5598A0DA765AA20A563D211AE894BE547A61A516390280015572` |
+| Tamaño | 72 425 809 bytes |
+| SHA-256 | `31FDA4D279101A8E1E7EF27AC10CFD999036E63416877EC69EA0D7FCA15813A4` |
 
 El archivo anterior llamado V11 aún se identificaba como `1.1-v2`, código 2. La copia local `Feria_TFG_Piloto_V11_previa_codigo2.apk` se conserva para comparar. Usa la versión y la huella al identificar una prueba.
 
